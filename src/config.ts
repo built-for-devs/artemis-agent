@@ -1,0 +1,176 @@
+// Agent configuration: zod-validated, loaded from artemis.config.ts (or the built
+// dist/artemis.config.js on hosted runtimes). Secrets come from the host's environment
+// through env(); nothing secret is committed.
+import { existsSync, statSync } from "node:fs";
+import { resolve } from "node:path";
+import { pathToFileURL } from "node:url";
+import { z } from "zod";
+import { ConfigError } from "./errors.ts";
+import { packageRoot } from "./paths.ts";
+
+const missingEnv = new Set<string>();
+
+/** Reads an environment variable. Unset variables are remembered so validation can name them. */
+export function env(name: string): string | undefined {
+  const value = process.env[name];
+  if (value === undefined || value === "") {
+    missingEnv.add(name);
+    return undefined;
+  }
+  return value;
+}
+
+export const PROVIDERS = ["anthropic", "openai", "google", "openrouter"] as const;
+export const ProviderSchema = z.enum(PROVIDERS);
+export type Provider = z.infer<typeof ProviderSchema>;
+
+const PriceSchema = z.object({
+  inputPerMTok: z.number().nonnegative(),
+  outputPerMTok: z.number().nonnegative(),
+});
+
+const isTimeZone = (tz: string): boolean => {
+  try {
+    new Intl.DateTimeFormat("en-US", { timeZone: tz });
+    return true;
+  } catch {
+    return false;
+  }
+};
+
+const ModelsSchema = z
+  .object({
+    provider: ProviderSchema.default("anthropic"),
+    design: z.string().min(1).default("claude-opus-5-5"),
+    draft: z.string().min(1).default("claude-sonnet-5-5"),
+    judge: z.string().min(1).default("claude-haiku-5-5"),
+    keys: z
+      .object({
+        anthropic: z.string().min(1).optional(),
+        openai: z.string().min(1).optional(),
+        google: z.string().min(1).optional(),
+        openrouter: z.string().min(1).optional(),
+      })
+      .prefault({}),
+    review: z.object({ provider: ProviderSchema, model: z.string().min(1) }).optional(),
+    prices: z.record(z.string(), PriceSchema).default({}),
+    spend: z
+      .object({
+        perJobUsd: z.number().positive().default(2),
+        perDayUsd: z.number().positive().default(20),
+      })
+      .prefault({}),
+  })
+  .refine((m) => Boolean(m.keys[m.provider]), {
+    message: "models.keys must hold a key for models.provider",
+    path: ["keys"],
+  })
+  .refine((m) => m.spend.perJobUsd <= m.spend.perDayUsd, {
+    message: "models.spend.perJobUsd must not exceed perDayUsd",
+    path: ["spend"],
+  });
+
+const GovernanceSchema = z.object({
+  kind: z.literal("swytchcode"),
+  url: z.url(),
+  token: z.string().min(1),
+  tool: z.string().min(1),
+});
+
+export const ConfigSchema = z.object({
+  quiver: z.object({ url: z.url(), key: z.string().min(1) }),
+  models: ModelsSchema,
+  host: z.enum(["local", "vercel", "netlify", "railway"]).default("local"),
+  scoring: z
+    .object({ high: z.number().min(0).max(10).default(8), low: z.number().min(0).max(10).default(5) })
+    .prefault({})
+    .refine((s) => s.low < s.high, { message: "scoring.low must be below scoring.high" }),
+  carryout: z.object({ everyMinutes: z.number().int().min(1).max(1440).default(30) }).prefault({}),
+  watch: z
+    .object({
+      repos: z.array(z.string().regex(/^[\w.-]+\/[\w.-]+$/, "repos are owner/name")).default([]),
+      branch: z.string().min(1).default("main"),
+      deployHookSecret: z.string().min(16, "deployHookSecret must be at least 16 characters").optional(),
+    })
+    .prefault({}),
+  connectors: z
+    .object({
+      github: z.string().min(1).optional(),
+      linkedin: z.string().min(1).optional(),
+      linkedinAuthor: z.string().regex(/^urn:li:(person|organization):\S+$/).optional(),
+      linkedinVersion: z.string().regex(/^\d{6}$/).default("202611"),
+      x: z.string().min(1).optional(),
+      email: z.string().min(1).optional(),
+      emailFrom: z.string().min(3).optional(),
+      governance: GovernanceSchema.optional(),
+    })
+    .prefault({}),
+  treg: z.object({ token: z.string().min(1).optional(), org: z.string().min(1).optional() }).prefault({}),
+  notify: z.object({ webhook: z.url().optional() }).prefault({}),
+  logs: z
+    .object({ dir: z.string().min(1).default("runs"), retentionDays: z.number().int().positive().default(30) })
+    .prefault({}),
+  vercel: z.object({ plan: z.enum(["hobby", "pro"]).default("hobby") }).prefault({}),
+  timezone: z.string().refine(isTimeZone, "timezone must be an IANA zone such as Europe/Dublin").default("UTC"),
+});
+
+export type ArtemisConfig = z.output<typeof ConfigSchema>;
+export type ArtemisConfigInput = z.input<typeof ConfigSchema>;
+
+/** Identity helper that gives artemis.config.ts its types. */
+export function defineConfig(config: ArtemisConfigInput): ArtemisConfigInput {
+  return config;
+}
+
+export function parseConfig(raw: unknown): ArtemisConfig {
+  const result = ConfigSchema.safeParse(raw);
+  if (result.success) return result.data;
+  const lines = result.error.issues.map((i) => `- ${i.path.join(".") || "(root)"}: ${i.message}`);
+  if (missingEnv.size > 0) lines.push(`Unset environment variables: ${[...missingEnv].sort().join(", ")}`);
+  throw new ConfigError(`artemis config is invalid:\n${lines.join("\n")}`);
+}
+
+/**
+ * Candidate config files, in the order they are tried. A built copy (dist/artemis.config.js)
+ * is preferred over the TypeScript file when it is at least as new, so Node versions without
+ * type stripping run the compiled config. Hosted deploys that do not commit artemis.config.ts
+ * fall back to artemis.config.example.ts, which reads everything from the environment.
+ */
+export function configCandidates(explicit?: string): string[] {
+  const root = packageRoot();
+  const list: string[] = [];
+  if (explicit) list.push(resolve(explicit));
+  if (process.env["ARTEMIS_CONFIG"]) list.push(resolve(process.env["ARTEMIS_CONFIG"]));
+  const ts = resolve(process.cwd(), "artemis.config.ts");
+  const built = resolve(root, "dist", "artemis.config.js");
+  if (existsSync(built) && existsSync(ts) && statSync(built).mtimeMs >= statSync(ts).mtimeMs) list.push(built);
+  list.push(ts, resolve(root, "artemis.config.ts"), built);
+  list.push(resolve(root, "dist", "artemis.config.example.js"), resolve(root, "artemis.config.example.ts"));
+  return [...new Set(list)];
+}
+
+export async function loadConfig(explicit?: string): Promise<ArtemisConfig> {
+  const file = configCandidates(explicit).find((p) => existsSync(p));
+  if (!file) {
+    throw new ConfigError("No artemis.config.ts found. Copy artemis.config.example.ts to artemis.config.ts and fill it in.");
+  }
+  const mod = (await import(pathToFileURL(file).href)) as { default?: unknown };
+  if (!mod.default) throw new ConfigError(`${file} has no default export`);
+  return parseConfig(mod.default);
+}
+
+/** Every secret value in the config, for the log redactor. */
+export function secretsOf(config: ArtemisConfig): string[] {
+  const values = [
+    config.quiver.key,
+    ...Object.values(config.models.keys),
+    config.connectors.github,
+    config.connectors.linkedin,
+    config.connectors.x,
+    config.connectors.email,
+    config.connectors.governance?.token,
+    config.treg.token,
+    config.watch.deployHookSecret,
+  ];
+  return values.filter((v): v is string => typeof v === "string" && v.length >= 6);
+}

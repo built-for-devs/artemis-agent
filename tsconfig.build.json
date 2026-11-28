@@ -1,0 +1,5 @@
+{
+  "extends": "./tsconfig.json",
+  "include": ["src", "jobs", "artemis.config.ts", "artemis.config.example.ts"],
+  "exclude": ["tests", "node_modules", "dist"]
+}
