@@ -12,6 +12,7 @@ export const CODE_ONLY_TOOLS: readonly string[] = Object.freeze([
   "create_decision",
   "complete_decision",
   "list_decisions",
+  "get_decision",
   "run_started",
   "run_finished",
   "pause_job",

@@ -71,6 +71,24 @@ describe("doctor", () => {
     expect(ok.find((c) => c.name === "resumed weekly-report")).toBeTruthy();
   });
 
+  it("resumes a paused carry-out connector only once doctor has verified its key", async () => {
+    const { client, fake } = await fakeQuiver();
+    fake.paused.set("carryout-x", "auth x");
+    fake.paused.set("carryout-email", "auth email");
+    const config = makeConfig({ connectors: { x: "x_token_123456", email: "re_123456789012345678", emailFrom: "team@relaywire.dev" } });
+    const fetch = async (url: string) => (url === "https://api.x.com/2/users/me" ? Response.json({ data: { id: "1" } }) : new Response("bad", { status: 401 }));
+    const checks = await doctor(config, [], { connectQuiver: async () => client, plugin: PLUGIN, fetch, env: {}, which: () => true });
+    expect(checks.find((c) => c.service === "x" && c.name === "token accepted")!.ok).toBe(true);
+    expect(fake.paused.has("carryout-x")).toBe(false);
+    expect(fake.paused.has("carryout-email")).toBe(true);
+    expect(checks.find((c) => c.name === "carryout-email still paused")!.ok).toBe(false);
+
+    const bad = await fakeQuiver();
+    bad.fake.paused.set("carryout-x", "auth x");
+    await doctor(config, [], { connectQuiver: async () => bad.client, plugin: PLUGIN, fetch: async () => new Response("bad", { status: 401 }), env: {}, which: () => true });
+    expect(bad.fake.paused.has("carryout-x")).toBe(true);
+  });
+
   it("reports an unreachable Quiver", async () => {
     const checks = await doctor(makeConfig(), [], { connectQuiver: async () => Promise.reject(new Error("ECONNREFUSED")), plugin: { skills: "/nope", adapters: "/nope" }, env: {}, which: () => true });
     expect(checks.find((c) => c.service === "quiver")!.ok).toBe(false);

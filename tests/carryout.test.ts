@@ -162,6 +162,8 @@ describe("carry-out cycle", () => {
     });
     const outbound = outboundWith(async (url, init) => {
       if (url.endsWith("/repos/o/r")) return Response.json({ default_branch: "main" });
+      if (url.includes("/pulls?")) return Response.json([]);
+      if (url.includes("/git/ref/heads/artemis/")) return new Response("{}", { status: 404 });
       if (url.includes("/git/ref/heads/main")) return Response.json({ object: { sha: "base" } });
       if (url.includes("/contents/") && (!init?.method || init.method === "GET")) return new Response("{}", { status: 404 });
       if (url.endsWith("/pulls")) return Response.json({ html_url: "https://github.com/o/r/pull/7", number: 7 }, { status: 201 });
@@ -180,17 +182,7 @@ describe("carry-out cycle", () => {
     expect(String(lateRow["note"])).toMatch(/Carried out 50h after/);
   });
 
-  it("an auth failure on a connector stops that connector and raises one decision", async () => {
-    const { fake, client } = await fakeQuiver({ now: fixedNow() });
-    for (const i of [1, 2]) {
-      const id = await client.createDecision({ type: "yes_no", question: "Go?", idempotency_key: `k${i}`, created_by: "artemis:x", action: { skill: "s", params: sealPayload({ connector: "x", op: "post", text: `t${i}` }) } });
-      fake.answer(id, { choice: "yes" }, `2026-11-27T09:0${i}:00Z`);
-    }
-    const outbound = outboundWith(() => new Response("bad token", { status: 401 }));
-    const summary = await runCarryout({ quiver: client, outbound, rerunSkill: async () => ({}), sleep: async () => undefined, now: fixedNow() });
-    expect(summary.failed).toHaveLength(1);
-    expect(summary.deferred).toHaveLength(1);
-    expect(summary.deferred[0]!.reason).toBe("auth x");
+  it("names the service in an auth error", () => {
     expect(new AuthError("x", 401).message).toBe("auth x (401)");
   });
 

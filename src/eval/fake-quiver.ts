@@ -73,6 +73,8 @@ export class FakeQuiver {
   readonly writes: { tool: string; args: Record<string, unknown> }[] = [];
   /** Tool name → failure to return: "auth" (403 text), "down" (thrown network error) or any message. */
   readonly failures = new Map<string, string>();
+  /** Tool name → a failure returned for the next `times` calls only. */
+  readonly transient = new Map<string, { message: string; times: number }>();
   daySpend = 0;
   private seq = 0;
   private readonly now: () => Date;
@@ -177,11 +179,21 @@ export class FakeQuiver {
           ),
         }),
       },
+      get_decision: {
+        description: "Get one decision.",
+        handler: (a) => {
+          const d = this.decisions.find((x) => x.id === a["id"]);
+          if (!d) throw new Error(`Decision '${String(a["id"])}' not found.`);
+          return d;
+        },
+      },
       complete_decision: {
         description: "Complete a decision.",
         handler: (a) => {
           const d = this.decisions.find((x) => x.id === a["id"]);
-          if (!d) throw new Error(`no decision ${String(a["id"])}`);
+          if (!d) throw new Error(`Decision '${String(a["id"])}' not found.`);
+          // Quiver Hosted completes only an answered decision, once.
+          if (d.status !== "answered") throw new Error(d.status === "pending" ? "This decision has not been answered yet; only an answered decision can be completed." : `This decision is already ${d.status}.`);
           d.status = a["error"] ? "failed" : "done";
           Object.assign(d, { result_url: a["result_url"] ?? null, error: a["error"] ?? null, note: a["note"] ?? null, completed_at: this.now().toISOString() });
           return { ok: true };
@@ -270,6 +282,11 @@ export class FakeQuiver {
     }));
     server.setRequestHandler(CallToolRequestSchema, async (req) => {
       const name = req.params.name;
+      const once = this.transient.get(name);
+      if (once && once.times > 0) {
+        once.times -= 1;
+        return { isError: true, content: [{ type: "text" as const, text: once.message }] };
+      }
       const failure = this.failures.get(name);
       if (failure === "down") throw new Error("fetch failed: ECONNREFUSED");
       if (failure) return { isError: true, content: [{ type: "text" as const, text: failure === "auth" ? "403 Forbidden: agent key revoked" : failure }] };

@@ -3,7 +3,7 @@
 import { runCarryout, type CarryoutSummary } from "./carryout/index.ts";
 import { realSleep, type Sleep } from "./carryout/backoff.ts";
 import { secretsOf, type ArtemisConfig } from "./config.ts";
-import { Outbound, type GovernanceCheck } from "./connectors/index.ts";
+import { Outbound, type GovernanceCheck, type OutboundResult } from "./connectors/index.ts";
 import type { FetchLike } from "./connectors/http.ts";
 import { errorMessage } from "./errors.ts";
 import { Gateway, type AdapterFactory } from "./gateway/index.ts";
@@ -31,6 +31,8 @@ export interface RuntimeDeps {
   sink?: LogSink;
   jobs?: Map<string, JobDefinition>;
   env?: NodeJS.ProcessEnv;
+  /** Connector results carried across cycles (defaults to one map per process). */
+  results?: Map<string, OutboundResult>;
 }
 
 export async function connectQuiver(config: ArtemisConfig, deps: RuntimeDeps = {}): Promise<QuiverClient> {
@@ -74,7 +76,15 @@ export async function runNamedJob(
 }
 
 const CARRYOUT_JOB = "carryout";
-const CARRYOUT_TIMEOUT_SEC = 900;
+
+/** The cycle's time budget: what the host lets one invocation run (the lock covers it). */
+export function carryoutTimeoutSec(config: ArtemisConfig): number {
+  if (config.host === "vercel") return config.vercel.plan === "pro" ? 800 : 300;
+  return 900; // Netlify background functions stop at 15 minutes; local and Railway use the same budget.
+}
+
+/** Connector results by decision id, kept for the life of the process (Railway, a local daemon). */
+const carriedOut = new Map<string, OutboundResult>();
 const DEFAULT_RERUN_SCOPES = ["quiver.read", "quiver.saveArtifact", "quiver.saveContent", "quiver.research", "quiver.tasks"];
 
 /** One carry-out cycle under its own run (the lock keeps two cycles from overlapping). */
@@ -92,7 +102,9 @@ export async function runCarryoutCycle(config: ArtemisConfig, deps: RuntimeDeps 
     now: now(),
   });
   try {
-    const started = await quiver.runStarted(CARRYOUT_JOB, CARRYOUT_TIMEOUT_SEC, false);
+    const timeoutSec = carryoutTimeoutSec(config);
+    const startedAt = now().getTime();
+    const started = await quiver.runStarted(CARRYOUT_JOB, timeoutSec, false);
     if (started.status === "refused") {
       await tel.end("done");
       return { status: "refused", reason: started.reason };
@@ -108,6 +120,9 @@ export async function runCarryoutCycle(config: ArtemisConfig, deps: RuntimeDeps 
         sleep: deps.sleep ?? realSleep,
         now,
         log: tel.log,
+        deadline: new Date(startedAt + timeoutSec * 1000),
+        results: deps.results ?? carriedOut,
+        rerunMs: (skill) => ([...jobs.values()].find((j) => j.skill === skill)?.timeoutSec ?? 600) * 1000,
         span: (name, attrs, fn) => tel.span(name, attrs, () => fn()),
         rerunSkill: async (skill, inputs) => {
           const job = [...jobs.values()].find((j) => j.skill === skill);
@@ -128,8 +143,8 @@ export async function runCarryoutCycle(config: ArtemisConfig, deps: RuntimeDeps 
         },
       });
       const finding = buildFinding({
-        headline: `${summary.done.length} of ${summary.done.length + summary.failed.length + summary.deferred.length} carried out`,
-        line: `${summary.declined.length} declined, ${summary.deferred.length} left answered for the next cycle, ${summary.failed.length} failed.`,
+        headline: `${summary.done.length} of ${summary.done.length + summary.failed.length + summary.deferred.length + summary.left.length} carried out`,
+        line: `${summary.declined.length} declined, ${summary.deferred.length + summary.left.length} left answered for the next cycle, ${summary.failed.length} failed${summary.stopped ? `; stopped: ${summary.stopped}` : ""}.`,
         produced: summary.newDecisions.map((id) => ({ kind: "decision" as const, id })),
         costUsd: gateway.costUsd,
       });

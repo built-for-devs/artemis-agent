@@ -8,7 +8,7 @@ import { agentLoop } from "../src/runner/loop.ts";
 import { buildRegistry, fetchPage, idsIn, ToolRegistry } from "../src/runner/tools.ts";
 import { buildPrompt } from "../src/runner/prompt.ts";
 import { pickAudience } from "../src/runner/context.ts";
-import { deployWebhook, runCarryoutCycle, runNamedJob } from "../src/runtime.ts";
+import { carryoutTimeoutSec, deployWebhook, runCarryoutCycle, runNamedJob } from "../src/runtime.ts";
 import { loadSkill } from "../src/skills/loader.ts";
 import { MemorySink } from "../src/telemetry/logger.ts";
 import { sign } from "../src/triggers/webhook.ts";
@@ -46,6 +46,14 @@ describe("runtime wiring", () => {
     expect((run.summary as { headline: string }).headline).toBe("1 of 1 carried out");
     const prompt = (adapter.requests[0]!.req.messages[0]!.content[0] as { text: string }).text;
     expect(prompt).toContain('"answer": "last week"');
+    // The lock covers the host's own limit, and the cycle's deadline sits inside it.
+    expect(Date.parse(run.lock_until) - Date.parse(run.started_at)).toBe((900 + 300) * 1000);
+  });
+
+  it("budgets a carry-out cycle to the host's function limit", () => {
+    expect(carryoutTimeoutSec(makeConfig({ host: "vercel" }))).toBe(300);
+    expect(carryoutTimeoutSec(makeConfig({ host: "vercel", vercel: { plan: "pro" } }))).toBe(800);
+    expect(carryoutTimeoutSec(makeConfig({ host: "netlify" }))).toBe(900);
   });
 
   it("runCarryoutCycle refuses while another cycle holds the lock, and reports a Quiver outage", async () => {

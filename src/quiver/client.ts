@@ -279,6 +279,12 @@ export class QuiverClient {
     return unwrapList(raw, "decisions").map((d) => DecisionSchema.parse(d));
   }
 
+  async getDecision(id: string): Promise<Decision> {
+    const raw = (await this.call("get_decision", { id })) as Record<string, unknown> | null;
+    const row = raw && typeof raw === "object" && "decision" in raw ? (raw as { decision: unknown }).decision : raw;
+    return DecisionSchema.parse(row);
+  }
+
   async completeDecision(input: { id: string; resultUrl?: string; error?: string; note?: string }): Promise<void> {
     await this.call("complete_decision", {
       id: input.id,

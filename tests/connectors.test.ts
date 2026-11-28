@@ -82,14 +82,16 @@ describe("connector requests match the providers' documented shapes", () => {
     const r = recorder(() => Response.json({ id: "em_1" }));
     await new Outbound({ config: full, fetch: r.fetch }).execute({ connector: "email", op: "send", to: ["a@b.dev"], subject: "S", text: "T" }, { decisionId: "d9" });
     expect(r.calls[0]!.url).toBe("https://api.resend.com/emails");
-    expect((r.calls[0]!.init!.headers as Record<string, string>)["Idempotency-Key"]).toBe("artemis-d9");
+    expect((r.calls[0]!.init!.headers as Record<string, string>)["Idempotency-Key"]).toBe("decision:d9");
     expect(JSON.parse(String(r.calls[0]!.init!.body))).toEqual({ from: "team@relaywire.dev", to: ["a@b.dev"], subject: "S", text: "T" });
   });
 
   it("GitHub: branch, file, pull request", async () => {
     const r = recorder((url, init) => {
+      if (url.includes("/pulls?")) return Response.json([]);
       if (url.endsWith("/git/ref/heads/main")) return Response.json({ object: { sha: "abc" } });
-      if (url.includes("/contents/docs/a.md?ref=")) return Response.json({ sha: "old" });
+      if (url.includes("/git/ref/heads/artemis/")) return Response.json({ message: "Not Found" }, { status: 404 });
+      if (url.includes("/contents/docs/a.md?ref=")) return Response.json({ sha: "old", content: Buffer.from("before").toString("base64"), encoding: "base64" });
       if (url.endsWith("/pulls")) return Response.json({ html_url: "https://github.com/o/r/pull/3", number: 3 }, { status: 201 });
       return Response.json({ ok: init?.method }, { status: 201 });
     });
@@ -98,17 +100,45 @@ describe("connector requests match the providers' documented shapes", () => {
       { decisionId: "d5" },
     );
     expect(r.calls.map((c) => `${c.init?.method} ${c.url.replace("https://api.github.com", "")}`)).toEqual([
+      "GET /repos/o/r/pulls?head=o%3Aartemis%2Fdecision-d5&state=all&per_page=1",
+      "GET /repos/o/r/git/ref/heads/artemis/decision-d5",
       "GET /repos/o/r/git/ref/heads/main",
       "POST /repos/o/r/git/refs",
       "GET /repos/o/r/contents/docs/a.md?ref=artemis%2Fdecision-d5",
       "PUT /repos/o/r/contents/docs/a.md",
       "POST /repos/o/r/pulls",
     ]);
-    const put = JSON.parse(String(r.calls[3]!.init!.body));
+    const put = JSON.parse(String(r.calls[5]!.init!.body));
     expect(put).toMatchObject({ branch: "artemis/decision-d5", sha: "old", content: Buffer.from("hello").toString("base64") });
-    expect(JSON.parse(String(r.calls[4]!.init!.body)).body).toContain("Artemis decision: d5");
+    expect(JSON.parse(String(r.calls[6]!.init!.body)).body).toContain("Artemis decision: d5");
     expect(res).toEqual({ id: "3", url: "https://github.com/o/r/pull/3" });
     expect((r.calls[0]!.init!.headers as Record<string, string>)["X-GitHub-Api-Version"]).toBe("2022-11-28");
+  });
+
+  it("GitHub resumes: an existing PR for the decision is returned, an existing branch and unchanged files are reused", async () => {
+    const withPr = recorder((url) => (url.includes("/pulls?") ? Response.json([{ html_url: "https://github.com/o/r/pull/8", number: 8 }]) : new Response("unexpected", { status: 500 })));
+    const action: OutboundAction = { connector: "github", op: "pull_request", repo: "o/r", base: "main", title: "t", body: "", files: [{ path: "a.md", content: "same" }] };
+    expect(await new Outbound({ config: full, fetch: withPr.fetch }).execute(action, { decisionId: "d6" })).toEqual({ id: "8", url: "https://github.com/o/r/pull/8" });
+    expect(withPr.calls).toHaveLength(1);
+
+    const branchOnly = recorder((url, init) => {
+      if (url.includes("/pulls?")) return Response.json([]);
+      if (url.includes("/git/ref/heads/")) return Response.json({ object: { sha: "b" } });
+      if (url.includes("/contents/")) return Response.json({ sha: "s", content: Buffer.from("same").toString("base64"), encoding: "base64" });
+      if (url.endsWith("/pulls") && init?.method === "POST") return Response.json({ html_url: "https://github.com/o/r/pull/9", number: 9 }, { status: 201 });
+      return new Response("unexpected", { status: 500 });
+    });
+    expect(await new Outbound({ config: full, fetch: branchOnly.fetch }).execute(action, { decisionId: "d6" })).toEqual({ id: "9", url: "https://github.com/o/r/pull/9" });
+    expect(branchOnly.calls.map((c) => c.init?.method ?? "GET")).toEqual(["GET", "GET", "GET", "POST"]);
+
+    const raced = recorder((url, init) => {
+      if (url.includes("/pulls?")) return Response.json(raced.calls.length > 2 ? [{ html_url: "https://github.com/o/r/pull/10", number: 10 }] : []);
+      if (url.includes("/git/ref/heads/")) return Response.json({ object: { sha: "b" } });
+      if (url.includes("/contents/")) return Response.json({ sha: "s", content: Buffer.from("same").toString("base64"), encoding: "base64" });
+      if (init?.method === "POST") return Response.json({ message: "A pull request already exists" }, { status: 422 });
+      return new Response("unexpected", { status: 500 });
+    });
+    expect(await new Outbound({ config: full, fetch: raced.fetch }).execute(action, { decisionId: "d6" })).toEqual({ id: "10", url: "https://github.com/o/r/pull/10" });
   });
 
   it("GitHub reads used by the change pipeline", async () => {

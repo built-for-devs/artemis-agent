@@ -1,15 +1,26 @@
 // Carry-out: answered decisions → actions. One decision at a time, in order of answer,
 // never in parallel; one connector at a time. A 429 backs off 1 then 5 minutes, then stops
 // that connector and leaves its decisions answered for the next cycle. Per-connector
-// ceilings (adapters/<name>/limits.ts) are counted from decisions completed in Quiver,
-// so no state is kept between cycles.
+// ceilings (adapters/<name>/limits.ts) are counted from decisions completed in Quiver.
+//
+// Safety rules:
+// - The cycle stops picking up decisions when the next one's worst case no longer fits
+//   before the deadline; the rest stay answered.
+// - A connector result is recorded (in memory and in the run log) before complete_decision,
+//   and only complete_decision is retried: the connector call is never made twice.
+// - Every outbound call carries the decision id; posts are skipped when get_decision shows
+//   the decision was already carried out.
+// - A spend cap stops the cycle (one decision a day explains it); a connector 401/403
+//   pauses carryout-<connector> until `artemis doctor` passes for it.
 import { LIMITS } from "../adapters/index.ts";
-import type { ConnectorName, Outbound } from "../connectors/index.ts";
-import { AuthError, errorMessage, QuiverUnreachableError } from "../errors.ts";
+import type { ConnectorName, Outbound, OutboundResult } from "../connectors/index.ts";
+import { AuthError, errorMessage, QuiverUnreachableError, SpendCapError } from "../errors.ts";
 import type { Decision, QuiverClient } from "../quiver/client.ts";
 import type { RunLog } from "../telemetry/logger.ts";
 import { RateLimitStop, withBackoff, type Sleep } from "./backoff.ts";
-import { planFor, type CarryPlan } from "./route.ts";
+import { attemptMs, completionMs, DEFAULT_CALL_TIMEOUT_MS, worstCaseMs } from "./budget.ts";
+import { completeWithRetry } from "./complete.ts";
+import { ACK_SKILL, planFor, RESUME_SKILL, type CarryPlan } from "./route.ts";
 
 export interface CarryoutDeps {
   quiver: QuiverClient;
@@ -21,6 +32,14 @@ export interface CarryoutDeps {
   log?: RunLog;
   /** Wraps each action in a telemetry span. */
   span?: <T>(name: string, attrs: Record<string, string>, fn: () => Promise<T>) => Promise<T>;
+  /** When the cycle must be finished (its lock time). No deadline when omitted. */
+  deadline?: Date;
+  /** The per-call timeout outbound and Quiver calls use, for worst-case estimates. */
+  callTimeoutMs?: number;
+  /** Worst-case time of re-running a skill (its job's timeout). */
+  rerunMs?: (skill: string) => number;
+  /** Connector results already obtained, by decision id; shared across cycles in a long-lived process. */
+  results?: Map<string, OutboundResult>;
 }
 
 export interface CarryoutSummary {
@@ -28,10 +47,22 @@ export interface CarryoutSummary {
   declined: string[];
   failed: string[];
   deferred: { id: string; connector: ConnectorName; reason: string }[];
+  /** Not picked up this cycle (deadline or spend cap); still answered. */
+  left: string[];
+  /** Carried out, but complete_decision kept failing; the result is in the run log. */
+  unrecorded: string[];
   newDecisions: string[];
+  /** Why the cycle stopped early, when it did. */
+  stopped?: string;
 }
 
 const DAY_MS = 86_400_000;
+const DEFAULT_RERUN_MS = 600_000;
+
+/** The job name a connector is paused under (Quiver job names are lowercase slugs, no colon). */
+export function connectorJob(connector: ConnectorName): string {
+  return `carryout-${connector}`;
+}
 
 export function waitNote(d: Decision, now: Date, reason?: string): string | undefined {
   if (!d.answered_at) return undefined;
@@ -41,31 +72,83 @@ export function waitNote(d: Decision, now: Date, reason?: string): string | unde
   return `Carried out ${hours}h after it was answered${reason ? `: ${reason}` : ": the agent's carry-out had not run or was held by connector limits"}.`;
 }
 
-export async function runCarryout(deps: CarryoutDeps): Promise<CarryoutSummary> {
-  const { quiver, outbound, log } = deps;
-  const span = deps.span ?? (async (_n, _a, fn) => fn());
-  const summary: CarryoutSummary = { done: [], declined: [], failed: [], deferred: [], newDecisions: [] };
-  const answered = (await quiver.listDecisions({ status: "answered" })).sort((a, b) =>
-    String(a.answered_at ?? a.created_at ?? "").localeCompare(String(b.answered_at ?? b.created_at ?? "")),
-  );
-  log?.event("carryout.start", { answered: answered.length });
+function rootCause(err: unknown): unknown {
+  let e = err;
+  for (let i = 0; i < 5 && e && typeof e === "object" && "original" in e; i += 1) e = (e as { original: unknown }).original;
+  return e;
+}
 
-  const stopped = new Map<ConnectorName, string>();
-  const usage = new Map<ConnectorName, number>();
+class Cycle {
+  readonly summary: CarryoutSummary = { done: [], declined: [], failed: [], deferred: [], left: [], unrecorded: [], newDecisions: [] };
+  private readonly stopped = new Map<ConnectorName, string>();
+  private readonly usage = new Map<ConnectorName, number>();
+  private readonly results: Map<string, OutboundResult>;
+  private readonly callMs: number;
+  private readonly deps: CarryoutDeps;
 
-  const used = async (connector: ConnectorName): Promise<number> => {
-    const cached = usage.get(connector);
+  constructor(deps: CarryoutDeps) {
+    this.deps = deps;
+    this.results = deps.results ?? new Map();
+    this.callMs = deps.callTimeoutMs ?? DEFAULT_CALL_TIMEOUT_MS;
+  }
+
+  private remainingMs(): number {
+    return this.deps.deadline ? this.deps.deadline.getTime() - this.deps.now().getTime() : Number.POSITIVE_INFINITY;
+  }
+
+  /** A wait fits when the wait, one more attempt and the completion still fit. */
+  private canWait(plan: CarryPlan | null): (ms: number) => boolean {
+    const after = (plan ? attemptMs(plan, this.estimates()) : 0) + completionMs(this.callMs);
+    return (ms) => this.remainingMs() - ms >= after;
+  }
+
+  private estimates() {
+    return { callTimeoutMs: this.callMs, rerunMs: this.deps.rerunMs ?? (() => DEFAULT_RERUN_MS) };
+  }
+
+  /** Connectors paused by an earlier auth failure stay stopped until doctor or an answer resumes them. */
+  async loadPaused(): Promise<void> {
+    const jobs = await this.deps.quiver.listJobs();
+    for (const name of Object.keys(LIMITS) as ConnectorName[]) {
+      const j = jobs.find((x) => x.job === connectorJob(name) && x.paused);
+      if (j) this.stopped.set(name, `paused: ${j.paused_reason ?? `auth ${name}`}`);
+    }
+  }
+
+  async run(answered: Decision[]): Promise<void> {
+    for (const [i, d] of answered.entries()) {
+      const plan = planFor(d);
+      if (this.remainingMs() < worstCaseMs(plan, this.estimates())) {
+        this.leave(answered.slice(i), "deadline: the next decision's worst case does not fit in the lock time left");
+        return;
+      }
+      const go = await this.item(d, plan);
+      if (!go) {
+        this.leave(answered.slice(i), this.summary.stopped ?? "stopped");
+        return;
+      }
+    }
+  }
+
+  private leave(rest: Decision[], reason: string): void {
+    this.summary.left.push(...rest.map((d) => d.id));
+    this.deps.log?.event("carryout.left", { count: rest.length, reason }, "warn");
+  }
+
+  private async used(connector: ConnectorName): Promise<number> {
+    const cached = this.usage.get(connector);
     if (cached !== undefined) return cached;
     const limit = LIMITS[connector];
-    const since = new Date(deps.now().getTime() - limit.windowMinutes * 60_000).toISOString();
-    const done = await quiver.listDecisions({ status: "done", since });
-    const count = done.filter((d) => d.action?.params?.["connector"] === connector && Boolean(d.result_url)).length;
-    usage.set(connector, count);
+    const since = new Date(this.deps.now().getTime() - limit.windowMinutes * 60_000).toISOString();
+    const done = await this.deps.quiver.listDecisions({ status: "done", since });
+    const count = done.filter((x) => x.action?.params?.["connector"] === connector && Boolean(x.result_url)).length;
+    this.usage.set(connector, count);
     return count;
-  };
+  }
 
-  const fail = async (d: Decision, error: string): Promise<void> => {
-    summary.failed.push(d.id);
+  private async fail(d: Decision, error: string): Promise<void> {
+    const { quiver, log } = this.deps;
+    this.summary.failed.push(d.id);
     log?.event("carryout.failed", { decision_id: d.id, error }, "error");
     await quiver.completeDecision({ id: d.id, error });
     const id = await quiver.createDecision({
@@ -76,91 +159,175 @@ export async function runCarryout(deps: CarryoutDeps): Promise<CarryoutSummary> 
       created_by: "artemis:carryout",
       ...(d.action ? { action: d.action } : {}),
     });
-    summary.newDecisions.push(id);
-  };
+    this.summary.newDecisions.push(id);
+  }
 
-  for (const d of answered) {
-    const plan: CarryPlan = planFor(d);
+  private async complete(d: Decision, extra: { resultUrl?: string } = {}): Promise<boolean> {
+    const note = waitNote(d, this.deps.now());
+    const ok = await completeWithRetry(
+      { id: d.id, ...extra, ...(note ? { note } : {}) },
+      { quiver: this.deps.quiver, sleep: this.deps.sleep, log: this.deps.log, canWait: this.canWait(null) },
+    );
+    if (ok) this.results.delete(d.id);
+    else {
+      this.summary.unrecorded.push(d.id);
+      this.deps.log?.event("carryout.unrecorded", { decision_id: d.id, ...(extra.resultUrl ? { result_url: extra.resultUrl } : {}) }, "error");
+    }
+    return ok;
+  }
+
+  /** Returns false when the cycle must stop. */
+  private async item(d: Decision, plan: CarryPlan): Promise<boolean> {
+    const span = this.deps.span ?? (async (_n, _a, fn) => fn());
     try {
       switch (plan.kind) {
         case "complete_no":
-          await quiver.completeDecision({ id: d.id, ...noteFor(d, deps.now()) });
-          summary.declined.push(d.id);
-          break;
+          if (await this.complete(d)) this.summary.declined.push(d.id);
+          return true;
         case "invalid":
-          await fail(d, plan.reason);
-          break;
+          await this.fail(d, plan.reason);
+          return true;
         case "resume_job":
-          await quiver.resumeJob(plan.job);
-          await quiver.completeDecision({ id: d.id, ...noteFor(d, deps.now()) });
-          summary.done.push(d.id);
-          break;
+          await this.deps.quiver.resumeJob(plan.job);
+          if (await this.complete(d)) this.summary.done.push(d.id);
+          return true;
         case "rerun": {
-          const res = await span("carryout.rerun", { "artemis.decision_id": d.id, "artemis.skill": plan.skill }, () => deps.rerunSkill(plan.skill, plan.inputs, d));
-          await quiver.completeDecision({ id: d.id, ...(res.resultUrl ? { resultUrl: res.resultUrl } : {}), ...noteFor(d, deps.now()) });
-          summary.done.push(d.id);
-          break;
+          const res = await span("carryout.rerun", { "artemis.decision_id": d.id, "artemis.skill": plan.skill }, () => this.deps.rerunSkill(plan.skill, plan.inputs, d));
+          if (await this.complete(d, res.resultUrl ? { resultUrl: res.resultUrl } : {})) this.summary.done.push(d.id);
+          return true;
         }
-        case "outbound": {
-          const connector = plan.action.connector;
-          const stop = stopped.get(connector);
-          if (stop) {
-            summary.deferred.push({ id: d.id, connector, reason: stop });
-            continue;
-          }
-          if (!outbound.configured(connector)) {
-            await fail(d, `connector ${connector} is not configured in artemis.config.ts`);
-            break;
-          }
-          const limit = LIMITS[connector];
-          if ((await used(connector)) >= limit.max) {
-            const reason = `${connector} ceiling of ${limit.max} ${limit.unit}s per ${limit.windowMinutes} min reached`;
-            stopped.set(connector, reason);
-            summary.deferred.push({ id: d.id, connector, reason });
-            log?.event("carryout.deferred", { decision_id: d.id, connector, reason });
-            continue;
-          }
-          let result;
-          try {
-            result = await span("carryout.action", { "artemis.decision_id": d.id, "artemis.connector": connector }, () =>
-              withBackoff(() => outbound.execute(plan.action, { decisionId: d.id }), {
-                sleep: deps.sleep,
-                onWait: (ms, attempt) => log?.event("carryout.backoff", { decision_id: d.id, connector, wait_ms: ms, attempt }, "warn"),
-              }),
-            );
-          } catch (err) {
-            if (err instanceof RateLimitStop) {
-              const reason = err.message;
-              stopped.set(connector, reason);
-              summary.deferred.push({ id: d.id, connector, reason });
-              log?.event("carryout.deferred", { decision_id: d.id, connector, reason }, "warn");
-              continue;
-            }
-            throw err;
-          }
-          usage.set(connector, (usage.get(connector) ?? 0) + 1);
-          log?.event("carryout.done", { decision_id: d.id, connector, result_id: result.id });
-          await quiver.completeDecision({ id: d.id, resultUrl: result.url, ...noteFor(d, deps.now()) });
-          summary.done.push(d.id);
-          break;
-        }
+        case "outbound":
+          await this.outbound(d, plan, span);
+          return true;
       }
     } catch (err) {
-      if (err instanceof QuiverUnreachableError || (err instanceof AuthError && err.service === "quiver")) throw err;
-      if (err instanceof AuthError && plan.kind === "outbound") {
-        // A broken connector key stops that connector for the cycle; one decision names it.
-        stopped.set(plan.action.connector, `auth ${err.service}`);
-      }
-      await fail(d, err instanceof AuthError ? `auth ${err.service}` : errorMessage(err)).catch((e: unknown) =>
-        log?.event("carryout.fail_record_failed", { decision_id: d.id, error: errorMessage(e) }, "error"),
-      );
+      return this.onError(d, plan, err);
     }
   }
-  log?.event("carryout.end", { done: summary.done.length, declined: summary.declined.length, failed: summary.failed.length, deferred: summary.deferred.length });
-  return summary;
+
+  private async outbound(d: Decision, plan: Extract<CarryPlan, { kind: "outbound" }>, span: NonNullable<CarryoutDeps["span"]>): Promise<void> {
+    const { quiver, outbound, log } = this.deps;
+    const connector = plan.action.connector;
+    const prior = this.results.get(d.id);
+    if (prior) {
+      // Carried out earlier; only the completion is missing.
+      if (await this.complete(d, { resultUrl: prior.url })) this.summary.done.push(d.id);
+      return;
+    }
+    const stop = this.stopped.get(connector);
+    if (stop) {
+      this.summary.deferred.push({ id: d.id, connector, reason: stop });
+      return;
+    }
+    if (!outbound.configured(connector)) {
+      await this.fail(d, `connector ${connector} is not configured in artemis.config.ts`);
+      return;
+    }
+    const limit = LIMITS[connector];
+    if ((await this.used(connector)) >= limit.max) {
+      const reason = `${connector} ceiling of ${limit.max} ${limit.unit}s per ${limit.windowMinutes} min reached`;
+      this.stopped.set(connector, reason);
+      this.summary.deferred.push({ id: d.id, connector, reason });
+      log?.event("carryout.deferred", { decision_id: d.id, connector, reason });
+      return;
+    }
+    // Another cycle (or a person) may have carried it out since it was listed.
+    const current = await quiver.getDecision(d.id);
+    if (current.status !== "answered" || current.result_url) {
+      log?.event("carryout.already_done", { decision_id: d.id, status: current.status });
+      this.summary.done.push(d.id);
+      return;
+    }
+    let result: OutboundResult;
+    try {
+      result = await span("carryout.action", { "artemis.decision_id": d.id, "artemis.connector": connector }, () =>
+        withBackoff(() => outbound.execute(plan.action, { decisionId: d.id }), {
+          sleep: this.deps.sleep,
+          canWait: this.canWait(plan),
+          onWait: (ms, attempt) => log?.event("carryout.backoff", { decision_id: d.id, connector, wait_ms: ms, attempt }, "warn"),
+        }),
+      );
+    } catch (err) {
+      if (!(err instanceof RateLimitStop)) throw err;
+      this.stopped.set(connector, err.message);
+      this.summary.deferred.push({ id: d.id, connector, reason: err.message });
+      log?.event("carryout.deferred", { decision_id: d.id, connector, reason: err.message }, "warn");
+      return;
+    }
+    // Record the result before anything else can fail, then close the decision.
+    this.results.set(d.id, result);
+    this.usage.set(connector, (this.usage.get(connector) ?? 0) + 1);
+    log?.event("carryout.result", { decision_id: d.id, connector, result_id: result.id, result_url: result.url });
+    if (await this.complete(d, { resultUrl: result.url })) this.summary.done.push(d.id);
+  }
+
+  private async onError(d: Decision, plan: CarryPlan, err: unknown): Promise<boolean> {
+    const { log } = this.deps;
+    const cause = rootCause(err);
+    if (cause instanceof QuiverUnreachableError || (cause instanceof AuthError && cause.service === "quiver")) throw cause;
+    if (cause instanceof SpendCapError) {
+      await this.spendCap(cause);
+      return false;
+    }
+    if (cause instanceof AuthError && plan.kind === "outbound") {
+      await this.connectorAuth(d, plan.action.connector, cause);
+      return true;
+    }
+    await this.fail(d, cause instanceof AuthError ? `auth ${cause.service}` : errorMessage(cause)).catch((e: unknown) =>
+      log?.event("carryout.fail_record_failed", { decision_id: d.id, error: errorMessage(e) }, "error"),
+    );
+    return true;
+  }
+
+  private async spendCap(err: SpendCapError): Promise<void> {
+    const day = this.deps.now().toISOString().slice(0, 10);
+    this.summary.stopped = `spend cap: ${err.message}`;
+    this.deps.log?.event("carryout.spend_cap", { scope: err.scope, cap_usd: err.capUsd, spent_usd: err.spentUsd }, "error");
+    const id = await this.deps.quiver
+      .createDecision({
+        type: "answer",
+        question: `Carry-out stopped at the ${err.scope} spend cap ($${err.capUsd.toFixed(2)}); answered decisions wait for the next cycle. Raise models.spend in artemis.config.ts, or leave it?`,
+        reason: err.message,
+        idempotency_key: `carryout:spend-cap:${day}`,
+        created_by: "artemis:carryout",
+        action: { skill: ACK_SKILL, params: {} },
+      })
+      .catch((e: unknown) => {
+        this.deps.log?.event("carryout.spend_cap_decision_failed", { error: errorMessage(e) }, "error");
+        return null;
+      });
+    if (id && !this.summary.newDecisions.includes(id)) this.summary.newDecisions.push(id);
+  }
+
+  private async connectorAuth(d: Decision, connector: ConnectorName, err: AuthError): Promise<void> {
+    const { quiver, log } = this.deps;
+    const reason = `auth ${connector}`;
+    const job = connectorJob(connector);
+    this.stopped.set(connector, reason);
+    this.summary.deferred.push({ id: d.id, connector, reason });
+    log?.event("carryout.connector_auth", { decision_id: d.id, connector, status: err.status ?? null }, "error");
+    await quiver.pauseJob(job, reason);
+    const id = await quiver.createDecision({
+      type: "answer",
+      question: `Carry-out paused ${connector}: ${connector} rejected the agent's credentials (${err.status ?? "auth"}). Approved ${connector} decisions stay answered. Fix the key and run artemis doctor (or answer this) to resume?`,
+      reason,
+      idempotency_key: `${job}:auth:${d.id}`,
+      created_by: "artemis:carryout",
+      action: { skill: RESUME_SKILL, params: { job, service: connector } },
+    });
+    this.summary.newDecisions.push(id);
+  }
 }
 
-function noteFor(d: Decision, now: Date): { note?: string } {
-  const note = waitNote(d, now);
-  return note ? { note } : {};
+export async function runCarryout(deps: CarryoutDeps): Promise<CarryoutSummary> {
+  const answered = (await deps.quiver.listDecisions({ status: "answered" })).sort((a, b) =>
+    String(a.answered_at ?? a.created_at ?? "").localeCompare(String(b.answered_at ?? b.created_at ?? "")),
+  );
+  deps.log?.event("carryout.start", { answered: answered.length, deadline: deps.deadline?.toISOString() ?? null });
+  const cycle = new Cycle(deps);
+  await cycle.loadPaused();
+  await cycle.run(answered);
+  const s = cycle.summary;
+  deps.log?.event("carryout.end", { done: s.done.length, declined: s.declined.length, failed: s.failed.length, deferred: s.deferred.length, left: s.left.length, unrecorded: s.unrecorded.length });
+  return s;
 }

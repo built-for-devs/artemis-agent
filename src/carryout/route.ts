@@ -12,6 +12,9 @@ export type CarryPlan =
 
 export const RESUME_SKILL = "artemis:resume-job";
 
+/** A notice the agent raised; any answer closes it with nothing to carry out. */
+export const ACK_SKILL = "artemis:acknowledge";
+
 export function isYes(answer: Decision["answer"]): boolean {
   const choice = answer?.choice;
   if (choice === true) return true;
@@ -40,6 +43,7 @@ export function planFor(d: Decision): CarryPlan {
   const originating = stripPrefix(action?.skill ?? d.skill ?? d.created_by ?? "");
   const base = { decision_id: d.id, artifact_id: params["artifact_id"] ?? null };
 
+  if (action?.skill === ACK_SKILL) return { kind: "complete_no" };
   if (action?.skill === RESUME_SKILL) {
     if (d.type === "yes_no" && !isYes(d.answer)) return { kind: "complete_no" };
     const job = params["job"];

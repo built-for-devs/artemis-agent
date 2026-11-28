@@ -149,7 +149,7 @@ export class Outbound {
           subject: parsed.subject,
           ...(parsed.html ? { html: parsed.html } : {}),
           ...(parsed.text ? { text: parsed.text } : {}),
-          idempotencyKey: `artemis-${opts.decisionId}`,
+          idempotencyKey: idempotencyKey(opts.decisionId),
         });
         return { id: r.id, url: `https://resend.com/emails/${r.id}` };
       }

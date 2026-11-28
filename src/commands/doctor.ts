@@ -91,6 +91,15 @@ export async function doctor(config: ArtemisConfig, jobs: JobDefinition[], deps:
       add("github", "token accepted", false, errorMessage(err));
     }
   }
+  if (config.connectors.x) {
+    try {
+      // GET /2/users/me needs users.read, which posting already requires: https://docs.x.com/x-api/users/user-lookup-me
+      await requestJson("x", "https://api.x.com/2/users/me", { headers: { Authorization: `Bearer ${config.connectors.x}` }, ...(deps.fetch ? { fetch: deps.fetch } : {}) });
+      add("x", "token accepted", true, "GET /2/users/me ok");
+    } catch (err) {
+      add("x", "token accepted", false, errorMessage(err));
+    }
+  }
   if (config.connectors.linkedin && !config.connectors.linkedinAuthor) add("linkedin", "author URN set", false, "connectors.linkedinAuthor is required to post");
   if (config.connectors.email && !config.connectors.emailFrom) add("email", "from address set", false, "connectors.emailFrom is required to send");
   if (config.watch.repos.length > 0 && !config.watch.deployHookSecret && config.host !== "local") {
@@ -121,12 +130,19 @@ export async function doctor(config: ArtemisConfig, jobs: JobDefinition[], deps:
     add("telemetry", "mode", true, config.host === "local" || config.host === "railway" ? `local: ${config.logs.dir}/<job>/<run_id>.jsonl` : "local: stdout (host log stream)");
   }
 
-  // Resume jobs paused for a service that now passes.
+  // Resume jobs paused for a service that now passes. A paused carry-out connector
+  // (carryout-<connector>) resumes only when doctor actually checked that connector's key.
   if (quiver) {
     try {
       const failing = new Set(checks.filter((c) => !c.ok).map((c) => c.service));
+      const verified = new Set(checks.filter((c) => c.ok && c.name === "token accepted").map((c) => c.service));
       for (const j of await quiver.listJobs()) {
         const service = /^auth (\S+)/.exec(j.paused_reason ?? "")?.[1];
+        const connectorJob = /^carryout-(\w+)$/.exec(j.job)?.[1];
+        if (j.paused && connectorJob && !verified.has(connectorJob)) {
+          add(connectorJob, `${j.job} still paused`, false, `doctor cannot verify the ${connectorJob} key; answer the carry-out decision to resume`);
+          continue;
+        }
         if (j.paused && service && !failing.has(service)) {
           await quiver.resumeJob(j.job);
           add(service, `resumed ${j.job}`, true, `was paused: ${j.paused_reason}`);
