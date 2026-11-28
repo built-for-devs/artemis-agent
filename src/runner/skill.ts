@@ -1,0 +1,284 @@
+// Steps 2 to 5 for one skill run: load context, build the prompt, run the agent loop,
+// score, review, and create decisions. Run state (steps 1 and 6) lives in runner/index.ts.
+import type { ArtemisConfig } from "../config.ts";
+import type { FetchLike } from "../connectors/http.ts";
+import type { Gateway } from "../gateway/index.ts";
+import type { NewDecision, QuiverClient } from "../quiver/client.ts";
+import { reviewOutput, type ReviewResult } from "../review/index.ts";
+import { route, scoreOutput, type Route, type ScoreResult } from "../scoring/index.ts";
+import { loadSkill, type PluginPaths, type Skill } from "../skills/loader.ts";
+import type { Telemetry } from "../telemetry/index.ts";
+import { loadRunContext, type RunContext } from "./context.ts";
+import { notedLine, type NotedLine, type Produced } from "./finding.ts";
+import { agentLoop } from "./loop.ts";
+import { buildPrompt } from "./prompt.ts";
+import { buildRegistry, type FinishPayload } from "./tools.ts";
+
+export class StepError extends Error {
+  readonly step: string;
+  readonly original: unknown;
+  constructor(step: string, original: unknown) {
+    super(original instanceof Error ? original.message : String(original));
+    this.name = "StepError";
+    this.step = step;
+    this.original = original;
+  }
+}
+
+/** Runs fn and tags any failure with the step it happened in. */
+export async function step<T>(name: string, tel: Telemetry, attrs: Record<string, string | number | boolean>, fn: () => Promise<T>): Promise<T> {
+  try {
+    return await tel.span(`step ${name}`, attrs, fn);
+  } catch (err) {
+    throw err instanceof StepError ? err : new StepError(name, err);
+  }
+}
+
+export interface SkillRunInput {
+  skillName: string;
+  jobName: string;
+  runId: string;
+  scopes: readonly string[];
+  audience: string | undefined;
+  facts: Record<string, unknown>;
+  inputs: Record<string, unknown>;
+  timeoutSec: number;
+}
+
+export interface SkillRunDeps {
+  config: ArtemisConfig;
+  quiver: QuiverClient;
+  gateway: Gateway;
+  telemetry: Telemetry;
+  plugin?: PluginPaths;
+  fetch?: FetchLike;
+  now: () => Date;
+}
+
+export interface SkillRunResult {
+  skill: Skill;
+  context: RunContext;
+  finish: FinishPayload;
+  score: ScoreResult | null;
+  routed: Route | null;
+  review: ReviewResult | null;
+  decisionIds: string[];
+  produced: Produced[];
+  noted: NotedLine[];
+  rubricMissing: boolean;
+}
+
+export async function runSkill(input: SkillRunInput, deps: SkillRunDeps): Promise<SkillRunResult> {
+  const { telemetry: tel, quiver, gateway, config } = deps;
+  const { skill, conventions, context } = await step("context", tel, { "artemis.skill": input.skillName }, async () => {
+    const skill = await loadSkill(input.skillName, deps.plugin);
+    const conventions = await loadSkill("conventions", deps.plugin).then((s) => s.body);
+    const context = await loadRunContext(quiver, skill, input.audience);
+    tel.log.event("context.loaded", { fields: Object.keys(context.fields), pulls: Object.keys(context.pulls), missing: context.missing, rubric: Boolean(context.rubric) });
+    return { skill, conventions, context };
+  });
+
+  const empty = (extra: Partial<SkillRunResult>): SkillRunResult => ({
+    skill,
+    context,
+    finish: { output: "", nothing_new: false, headline: "", line: "", noted: [], produced: [], decisions: [] },
+    score: null,
+    routed: null,
+    review: null,
+    decisionIds: [],
+    produced: [],
+    noted: [],
+    rubricMissing: false,
+    ...extra,
+  });
+
+  // Conventions section 5: in the agent, a missing workspace rubric becomes an answer decision and the run stops.
+  if (skill.contract.outputType && !context.rubric) {
+    const id = await step("decisions", tel, {}, () =>
+      quiver.createDecision({
+        type: "answer",
+        question: `Confirm the rubric for ${skill.contract.outputType} so ${skill.name} can run? The shipped default is in the plugin at skills/${skill.name}/references/; save it or your edit with /artemis:rubric.`,
+        reason: "No workspace rubric for this output type; the agent never scores against a rubric it wrote.",
+        idempotency_key: `${input.runId}:rubric:${skill.contract.outputType}`,
+        created_by: `artemis:${skill.name}`,
+        action: { skill: skill.name, params: { audience: input.audience ?? null } },
+      }),
+    );
+    return empty({
+      rubricMissing: true,
+      decisionIds: [id],
+      produced: [{ kind: "decision", id }],
+      finish: { output: "", nothing_new: false, headline: "0 outputs", line: `No rubric for ${skill.contract.outputType}; asked for one.`, noted: [], produced: [], decisions: [] },
+    });
+  }
+
+  const existingArtifactId = await findTodaysArtifact(quiver, skill.name, input.audience, deps.now());
+  const deadline = Date.now() + input.timeoutSec * 1000;
+  const registry = await step("prompt", tel, {}, () =>
+    buildRegistry({
+      scopes: input.scopes,
+      quiver,
+      skill,
+      config,
+      log: tel.log,
+      ...(deps.plugin ? { plugin: deps.plugin } : {}),
+      ...(deps.fetch ? { fetch: deps.fetch } : {}),
+    }),
+  );
+  const draft = async (feedback?: string): Promise<FinishPayload> => {
+    registry.finished = undefined;
+    const prompt = buildPrompt({
+      conventions,
+      skill,
+      rubric: context.rubric,
+      context,
+      facts: input.facts,
+      inputs: input.inputs,
+      ...(existingArtifactId ? { existingArtifactId } : {}),
+      ...(feedback ? { feedback } : {}),
+    });
+    const res = await step("agent", tel, { "artemis.tools": registry.names().length }, () =>
+      agentLoop({ gateway, registry, system: prompt.system, user: prompt.user, deadline }),
+    );
+    tel.log.event("agent.finished", { turns: res.turns, tools: res.toolCalls, decisions: res.finish.decisions.length, nothing_new: res.finish.nothing_new });
+    return res.finish;
+  };
+
+  let finish = await draft();
+  if (finish.nothing_new) return empty({ finish });
+
+  let score: ScoreResult | null = null;
+  let routed: Route | null = null;
+  const thresholds = { high: context.rubric?.high ?? config.scoring.high, low: context.rubric?.low ?? config.scoring.low };
+  if (context.rubric && finish.output.trim()) {
+    const rubric = context.rubric;
+    score = await step("score", tel, {}, () => scoreOutput({ gateway, rubric, output: finish.output, audience: context.audience?.entry }));
+    routed = route(score, thresholds, { isPublic: skill.contract.public, redrafted: false });
+    if (routed === "redraft") {
+      const weakest = [...score.dimensions].sort((a, b) => a.score - b.score).slice(0, 2);
+      finish = await draft(
+        `The draft scored ${score.score}/10 (low line ${thresholds.low}). Biggest reason: ${score.biggestReason}. Redraft once against the lowest dimensions: ${weakest.map((d) => `${d.name} (${d.score}/5: ${d.reason})`).join("; ")}.\n\nPrevious draft:\n${finish.output}`,
+      );
+      const second = finish;
+      score = await step("score", tel, { "artemis.redraft": true }, () => scoreOutput({ gateway, rubric, output: second.output, audience: context.audience?.entry }));
+      routed = route(score, thresholds, { isPublic: skill.contract.public, redrafted: true });
+    }
+    tel.log.event("score", { score: score.score, total: score.total, max: score.max, auto_low: score.autoLow, route: routed });
+    await logScoreOnArtifact(quiver, finish.artifact_id, score, tel);
+  } else if (skill.contract.public && finish.output.trim()) {
+    routed = "decision";
+  }
+
+  const wantsDecision = routed === "decision" || finish.decisions.length > 0;
+  let review: ReviewResult | null = null;
+  if (wantsDecision && context.rubric && finish.output.trim()) {
+    const rubric = context.rubric;
+    review = await step("review", tel, {}, () => reviewOutput({ gateway, config, rubric, output: finish.output })).catch((err: unknown) => {
+      tel.log.event("review.failed", { error: err instanceof Error ? err.message : String(err) }, "warn");
+      return null;
+    });
+  }
+
+  const planned = planDecisions({ skill, finish, routed, score, review, runId: input.runId });
+  const decisionIds: string[] = [];
+  for (const d of planned) {
+    const id = await step("decisions", tel, { "artemis.decision_type": d.type }, () => quiver.createDecision(d));
+    tel.log.event("decision.created", { id, type: d.type, idempotency_key: d.idempotency_key });
+    decisionIds.push(id);
+  }
+
+  const noted: NotedLine[] = [];
+  for (const n of finish.noted) {
+    if (!n.slug) {
+      noted.push({ metric: n.metric, value: n.value, delta: null, range: "not established" });
+      continue;
+    }
+    const history = await quiver
+      .getMetrics({ metric: n.slug, ...(n.source ? { source: n.source } : {}) })
+      .catch(() => []);
+    // History may already include today's snapshot written by this run; compare against earlier points.
+    const today = deps.now().toISOString().slice(0, 10);
+    noted.push(notedLine(n, history.filter((p) => !p.captured_at.startsWith(today))));
+  }
+
+  const produced: Produced[] = [
+    ...(finish.artifact_id || finish.artifact_url ? [{ kind: "artifact" as const, ...(finish.artifact_id ? { id: finish.artifact_id } : {}), ...(finish.artifact_url ? { url: finish.artifact_url } : {}) }] : []),
+    ...finish.produced.filter((p) => p.kind !== "artifact" && p.kind !== "decision").map((p) => ({ kind: p.kind, ...(p.id ? { id: p.id } : {}), ...(p.url ? { url: p.url } : {}) })),
+    ...decisionIds.map((id) => ({ kind: "decision" as const, id })),
+  ];
+  return { skill, context, finish, score, routed, review, decisionIds, produced, noted, rubricMissing: false };
+}
+
+/** Decisions the run raises: the model's, plus one when routing or publicity requires it and the model raised none. */
+export function planDecisions(p: {
+  skill: Skill;
+  finish: FinishPayload;
+  routed: Route | null;
+  score: ScoreResult | null;
+  review: ReviewResult | null;
+  runId: string;
+}): NewDecision[] {
+  const artifactKey = p.finish.artifact_id ?? "none";
+  const reviewText = p.review && p.review.findings.length > 0 ? `\n\nReview (${p.review.provider} ${p.review.model}):\n${p.review.findings.map((f, i) => `${i + 1}. ${f}`).join("\n")}` : "";
+  const scoreValue = p.score?.score;
+  const base = (i: number) => ({
+    idempotency_key: `${p.runId}:${artifactKey}:${i}`,
+    created_by: `artemis:${p.skill.name}`,
+    ...(scoreValue !== undefined ? { score: scoreValue } : {}),
+  });
+  const list: NewDecision[] = p.finish.decisions.map((d, i) => ({
+    ...base(i),
+    type: d.type,
+    question: d.question,
+    summary: `${d.summary ?? ""}${reviewText}`.trim(),
+    ...(d.recommend ? { recommend: d.recommend } : {}),
+    reason: d.reason ?? p.score?.biggestReason ?? "",
+    ...(d.options ? { options: d.options } : {}),
+    ...(d.evidence_url ? { evidence_url: d.evidence_url } : {}),
+    ...((d.artifact_id ?? p.finish.artifact_id) ? { artifact_id: (d.artifact_id ?? p.finish.artifact_id)! } : {}),
+    action: d.action ?? { skill: p.skill.name, params: { artifact_id: p.finish.artifact_id ?? null } },
+  }));
+  if (list.length === 0 && p.routed === "decision") {
+    const low = p.score ? p.score.autoLow || p.score.score < 5 : false;
+    list.push({
+      ...base(0),
+      type: "yes_no",
+      question: `Accept the ${p.skill.contract.outputType ?? p.skill.name} from ${p.skill.name} as drafted?`,
+      summary: `${p.finish.line}${reviewText}`.trim(),
+      recommend: low ? "no" : "yes",
+      reason: p.score?.biggestReason ?? "public result; a person approves before anything leaves the workspace",
+      ...(p.finish.artifact_id ? { artifact_id: p.finish.artifact_id } : {}),
+      action: { skill: p.skill.name, params: { artifact_id: p.finish.artifact_id ?? null } },
+    });
+  }
+  return list;
+}
+
+async function findTodaysArtifact(quiver: QuiverClient, skill: string, audience: string | undefined, now: Date): Promise<string | undefined> {
+  try {
+    const raw = await quiver.call("list_artifacts", { skill_used: `artemis:${skill}` });
+    const today = now.toISOString().slice(0, 10);
+    const rows = (Array.isArray(raw) ? raw : ((raw as { artifacts?: unknown[] } | null)?.artifacts ?? [])) as Record<string, unknown>[];
+    const hit = rows.find((a) => {
+      const created = String(a["created_at"] ?? a["createdAt"] ?? "");
+      const tags = Array.isArray(a["tags"]) ? (a["tags"] as string[]) : [];
+      return created.startsWith(today) && (!audience || tags.includes(audience)) && (a["skill_used"] === undefined || a["skill_used"] === `artemis:${skill}`);
+    });
+    return hit ? String(hit["id"]) : undefined;
+  } catch (err) {
+    if (["AuthError", "QuiverUnreachableError"].includes((err as Error).name)) throw err;
+    return undefined;
+  }
+}
+
+async function logScoreOnArtifact(quiver: QuiverClient, artifactId: string | undefined, score: ScoreResult, tel: Telemetry): Promise<void> {
+  if (!artifactId) return;
+  try {
+    await quiver.call("update_artifact", {
+      id: artifactId,
+      metadata: { artemis_score: score.score, artemis_score_total: `${score.total}/${score.max}`, artemis_score_reason: score.biggestReason },
+    });
+  } catch (err) {
+    tel.log.event("score.log_failed", { artifact_id: artifactId, error: err instanceof Error ? err.message : String(err) }, "warn");
+  }
+}

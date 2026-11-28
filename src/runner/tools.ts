@@ -1,0 +1,282 @@
+// The tools the model may call during a run, built from the job's declared scopes.
+// Quiver tools use the server's own schemas; forbidden and code-only tools never appear.
+// Outbound connector actions are never model tools: they run only in carry-out.
+import { z } from "zod";
+import { TregClient } from "../adapters/treg/index.ts";
+import type { ArtemisConfig } from "../config.ts";
+import { GitHubConnector } from "../connectors/github.ts";
+import type { FetchLike } from "../connectors/http.ts";
+import { errorMessage } from "../errors.ts";
+import type { ToolCall, ToolDef } from "../gateway/types.ts";
+import type { QuiverClient } from "../quiver/client.ts";
+import { quiverToolsForScopes } from "../quiver/tools.ts";
+import { listSkillReferences, loadAdapter, readSkillFile, type PluginPaths, type Skill } from "../skills/loader.ts";
+import type { RunLog } from "../telemetry/logger.ts";
+
+export const FinishSchema = z.object({
+  output: z.string().default(""),
+  nothing_new: z.boolean().default(false),
+  artifact_id: z.string().optional(),
+  artifact_url: z.string().optional(),
+  headline: z.string().default(""),
+  line: z.string().default(""),
+  noted: z
+    .array(z.object({ metric: z.string(), value: z.number(), source: z.string().optional(), slug: z.string().optional() }))
+    .default([]),
+  produced: z
+    .array(z.object({ kind: z.enum(["artifact", "decision", "content", "research", "task"]), id: z.string().optional(), url: z.string().optional() }))
+    .default([]),
+  decisions: z
+    .array(
+      z.object({
+        type: z.enum(["yes_no", "pick_one", "answer", "yes_with_changes"]),
+        question: z.string().min(1),
+        summary: z.string().optional(),
+        recommend: z.string().optional(),
+        reason: z.string().optional(),
+        options: z.array(z.string()).optional(),
+        evidence_url: z.string().optional(),
+        artifact_id: z.string().optional(),
+        action: z.object({ skill: z.string(), params: z.record(z.string(), z.unknown()).default({}) }).optional(),
+      }),
+    )
+    .default([]),
+});
+export type FinishPayload = z.infer<typeof FinishSchema>;
+
+const FINISH_DEF: ToolDef = {
+  name: "finish",
+  description:
+    "End the run. Pass the deliverable (markdown) as output, the Quiver artifact id you saved, the finding headline (a count or pass ratio) and line, noted metrics, and the decisions this run should raise. Code scores the output and creates the decisions; never call create_decision yourself. Set nothing_new for a recurring run with nothing above its threshold.",
+  inputSchema: {
+    type: "object",
+    properties: {
+      output: { type: "string" },
+      nothing_new: { type: "boolean" },
+      artifact_id: { type: "string" },
+      artifact_url: { type: "string" },
+      headline: { type: "string" },
+      line: { type: "string" },
+      noted: {
+        type: "array",
+        items: {
+          type: "object",
+          properties: { metric: { type: "string" }, value: { type: "number" }, source: { type: "string" }, slug: { type: "string" } },
+          required: ["metric", "value"],
+        },
+      },
+      produced: {
+        type: "array",
+        items: { type: "object", properties: { kind: { type: "string" }, id: { type: "string" }, url: { type: "string" } }, required: ["kind"] },
+      },
+      decisions: {
+        type: "array",
+        items: {
+          type: "object",
+          properties: {
+            type: { type: "string", enum: ["yes_no", "pick_one", "answer", "yes_with_changes"] },
+            question: { type: "string" },
+            summary: { type: "string" },
+            recommend: { type: "string" },
+            reason: { type: "string" },
+            options: { type: "array", items: { type: "string" } },
+            evidence_url: { type: "string" },
+            artifact_id: { type: "string" },
+            action: { type: "object", properties: { skill: { type: "string" }, params: { type: "object" } }, required: ["skill"] },
+          },
+          required: ["type", "question"],
+        },
+      },
+    },
+    required: ["output", "headline", "line"],
+  },
+};
+
+type Handler = (input: Record<string, unknown>) => Promise<unknown>;
+
+export interface ToolResult {
+  output: string;
+  isError: boolean;
+}
+
+const MAX_RESULT_CHARS = 24_000;
+
+export class ToolRegistry {
+  readonly defs: ToolDef[] = [];
+  private readonly handlers = new Map<string, Handler>();
+  finished: FinishPayload | undefined;
+  private readonly log: RunLog | undefined;
+
+  constructor(log?: RunLog) {
+    this.log = log;
+    this.add(FINISH_DEF, async (input) => {
+      this.finished = FinishSchema.parse(input);
+      return { ok: true };
+    });
+  }
+
+  add(def: ToolDef, handler: Handler): void {
+    if (this.handlers.has(def.name)) return;
+    this.defs.push(def);
+    this.handlers.set(def.name, handler);
+  }
+
+  names(): string[] {
+    return this.defs.map((d) => d.name);
+  }
+
+  async execute(call: ToolCall): Promise<ToolResult> {
+    const handler = this.handlers.get(call.name);
+    if (!handler) return { output: `unknown tool ${call.name}; available: ${this.names().join(", ")}`, isError: true };
+    try {
+      const result = await handler(call.input);
+      const text = typeof result === "string" ? result : JSON.stringify(result);
+      this.log?.event("tool.call", { tool: call.name, ok: true, ids: idsIn(result), chars: text.length });
+      return { output: text.length > MAX_RESULT_CHARS ? `${text.slice(0, MAX_RESULT_CHARS)}\n[truncated]` : text, isError: false };
+    } catch (err) {
+      if (["AuthError", "QuiverUnreachableError", "SpendCapError"].includes((err as Error).name)) throw err;
+      this.log?.event("tool.call", { tool: call.name, ok: false, error: errorMessage(err) }, "warn");
+      return { output: errorMessage(err), isError: true };
+    }
+  }
+}
+
+/** Quiver ids touched by a tool result, for logs: ids only, never payloads. */
+export function idsIn(value: unknown, depth = 0): string[] {
+  if (depth > 3 || value === null || typeof value !== "object") return [];
+  if (Array.isArray(value)) return value.slice(0, 20).flatMap((v) => idsIn(v, depth + 1));
+  const out: string[] = [];
+  for (const [k, v] of Object.entries(value)) {
+    if ((k === "id" || k.endsWith("_id")) && typeof v === "string") out.push(v);
+    else if (typeof v === "object") out.push(...idsIn(v, depth + 1));
+  }
+  return [...new Set(out)].slice(0, 20);
+}
+
+export interface RegistryOptions {
+  scopes: readonly string[];
+  quiver: QuiverClient;
+  skill: Skill;
+  config: ArtemisConfig;
+  plugin?: PluginPaths;
+  log?: RunLog;
+  fetch?: FetchLike;
+}
+
+/** Scopes that route through Treg (analytics, search console, social and paid data). */
+const TREG_SCOPES = ["treg.read", "analytics.read", "searchConsole.read", "social.read", "listening.read", "enrichment.read"];
+
+export async function buildRegistry(opts: RegistryOptions): Promise<ToolRegistry> {
+  const reg = new ToolRegistry(opts.log);
+  const allowed = new Set(quiverToolsForScopes(opts.scopes));
+  for (const tool of await opts.quiver.listTools()) {
+    if (!allowed.has(tool.name)) continue;
+    reg.add({ name: tool.name, description: tool.description, inputSchema: stripSchema(tool.inputSchema) }, (input) =>
+      opts.quiver.call(tool.name, input),
+    );
+  }
+
+  reg.add(
+    {
+      name: "read_skill_file",
+      description: `Read a file from this skill's folder, e.g. references/<deliverable>-template.md. Files: ${(await listSkillReferences(opts.skill)).map((f) => `references/${f}`).join(", ") || "none"}.`,
+      inputSchema: { type: "object", properties: { path: { type: "string" } }, required: ["path"] },
+    },
+    async (input) => readSkillFile(opts.skill, String(input["path"] ?? "")),
+  );
+  reg.add(
+    {
+      name: "load_adapter",
+      description: "Read an adapter skill (e.g. analytics-posthog, treg) to learn how a category's operations map onto a tool.",
+      inputSchema: { type: "object", properties: { name: { type: "string" } }, required: ["name"] },
+    },
+    async (input) => (await loadAdapter(String(input["name"] ?? ""), opts.plugin)).body,
+  );
+
+  const f = opts.fetch ? { fetch: opts.fetch } : {};
+  if (opts.scopes.some((s) => TREG_SCOPES.includes(s)) && opts.config.treg.token) {
+    const treg = new TregClient({ token: opts.config.treg.token, ...(opts.config.treg.org ? { org: opts.config.treg.org } : {}), ...f });
+    reg.add(
+      {
+        name: "treg_call",
+        description:
+          "Call a paid data provider through Treg: path is <provider>/<path relative to the provider's base URL>, e.g. dataforseo/serp/google/organic/live/advanced. Method, query and body pass through unchanged.",
+        inputSchema: {
+          type: "object",
+          properties: {
+            path: { type: "string" },
+            method: { type: "string", enum: ["GET", "POST"] },
+            query: { type: "object" },
+            body: {},
+          },
+          required: ["path"],
+        },
+      },
+      async (input) =>
+        treg.call(String(input["path"]), {
+          ...(input["method"] ? { method: input["method"] as "GET" | "POST" } : {}),
+          ...(input["query"] ? { query: input["query"] as Record<string, string> } : {}),
+          ...(input["body"] !== undefined ? { body: input["body"] } : {}),
+        }),
+    );
+  }
+
+  if (opts.scopes.includes("repo.read") && opts.config.connectors.github) {
+    const gh = new GitHubConnector({ token: opts.config.connectors.github, ...f });
+    reg.add(
+      {
+        name: "github_commit",
+        description: "Read one commit of a watched repo: message and changed files with patches.",
+        inputSchema: { type: "object", properties: { repo: { type: "string" }, sha: { type: "string" } }, required: ["repo", "sha"] },
+      },
+      async (input) => gh.getCommit(String(input["repo"]), String(input["sha"])),
+    );
+    reg.add(
+      {
+        name: "github_compare",
+        description: "Compare two refs of a watched repo: changed files with patches.",
+        inputSchema: {
+          type: "object",
+          properties: { repo: { type: "string" }, base: { type: "string" }, head: { type: "string" } },
+          required: ["repo", "base", "head"],
+        },
+      },
+      async (input) => gh.compare(String(input["repo"]), String(input["base"]), String(input["head"])),
+    );
+  }
+
+  if (opts.scopes.includes("browser.read")) {
+    const fetcher = opts.fetch ?? fetch;
+    reg.add(
+      {
+        name: "fetch_page",
+        description: "GET a public URL the way an AI crawler does (no JavaScript). Returns status, headers and up to 60,000 characters of body.",
+        inputSchema: { type: "object", properties: { url: { type: "string" }, user_agent: { type: "string" } }, required: ["url"] },
+      },
+      async (input) => fetchPage(fetcher, String(input["url"]), input["user_agent"] ? String(input["user_agent"]) : undefined),
+    );
+  }
+  return reg;
+}
+
+export async function fetchPage(f: FetchLike, url: string, userAgent?: string): Promise<unknown> {
+  const parsed = new URL(url);
+  if (parsed.protocol !== "https:" && parsed.protocol !== "http:") throw new Error("only http and https URLs");
+  if (/^(localhost|127\.|10\.|192\.168\.|169\.254\.|0\.)/.test(parsed.hostname) || parsed.hostname.endsWith(".internal")) {
+    throw new Error("private addresses are not fetched");
+  }
+  const res = await f(url, { headers: { "User-Agent": userAgent ?? "artemis-agent (+https://github.com/tessak22/artemis-agent)" }, redirect: "follow" });
+  const body = await res.text();
+  return {
+    url,
+    status: res.status,
+    content_type: res.headers.get("content-type"),
+    body: body.slice(0, 60_000),
+    truncated: body.length > 60_000,
+  };
+}
+
+function stripSchema(schema: Record<string, unknown>): Record<string, unknown> {
+  const { $schema: _schema, ...rest } = schema;
+  return rest;
+}
