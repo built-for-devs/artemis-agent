@@ -77,6 +77,28 @@ export class GovernanceRefusedError extends ArtemisError {}
 
 export class TimeoutError extends ArtemisError {}
 
+/** Retry-After as seconds: delta-seconds or an HTTP date (RFC 9110 §10.2.3). Undefined when absent or unreadable. */
+export function parseRetryAfter(value: string | null | undefined, now: Date = new Date()): number | undefined {
+  if (!value) return undefined;
+  const trimmed = value.trim();
+  if (/^\d+$/.test(trimmed)) {
+    const sec = Number(trimmed);
+    return sec > 0 ? sec : undefined;
+  }
+  const at = Date.parse(trimmed);
+  if (!Number.isFinite(at)) return undefined;
+  const sec = Math.ceil((at - now.getTime()) / 1000);
+  return sec > 0 ? sec : undefined;
+}
+
+function headerOf(err: Record<string, unknown>, name: string): string | undefined {
+  const h = err["headers"] ?? (err["response"] as Record<string, unknown> | undefined)?.["headers"];
+  if (!h || typeof h !== "object") return undefined;
+  if (typeof (h as Headers).get === "function") return (h as Headers).get(name) ?? undefined;
+  const v = (h as Record<string, unknown>)[name];
+  return typeof v === "string" ? v : undefined;
+}
+
 /** Reads an HTTP status from the many shapes SDK errors use. */
 export function statusOf(err: unknown): number | undefined {
   if (typeof err !== "object" || err === null) return undefined;
@@ -99,7 +121,10 @@ export function toServiceError(service: string, err: unknown): Error {
   const status = statusOf(err);
   const message = err instanceof Error ? err.message : String(err);
   if (status === 401 || status === 403) return new AuthError(service, status, `auth ${service}: ${message}`, { cause: err });
-  if (status === 429) return new RateLimitError(service, undefined, `rate limited by ${service}: ${message}`);
+  if (status === 429) {
+    const retry = typeof err === "object" && err !== null ? parseRetryAfter(headerOf(err as Record<string, unknown>, "retry-after")) : undefined;
+    return new RateLimitError(service, retry, `rate limited by ${service}: ${message}`);
+  }
   return err instanceof Error ? err : new Error(message);
 }
 

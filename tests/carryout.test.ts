@@ -3,6 +3,7 @@ import { BACKOFF_MS, RateLimitStop, withBackoff } from "../src/carryout/backoff.
 import { runCarryout, waitNote } from "../src/carryout/index.ts";
 import { chosenOption, isYes, planFor, RESUME_SKILL } from "../src/carryout/route.ts";
 import { Outbound } from "../src/connectors/index.ts";
+import { requestJson } from "../src/connectors/http.ts";
 import { AuthError, RateLimitError } from "../src/errors.ts";
 import type { Decision } from "../src/quiver/client.ts";
 import { sealPayload } from "../src/runner/outbound.ts";
@@ -218,5 +219,30 @@ describe("Quiver Hosted decision shapes", () => {
   it("finds the originating skill from the decision's skill field when the action names none", () => {
     const d = { id: "d2", type: "answer", question: "Q?", status: "answered", skill: "artemis:weekly-report", answer: { choice: "text", text: "skip the paid channel" } } as unknown as Decision;
     expect(planFor(d)).toMatchObject({ kind: "rerun", skill: "weekly-report", inputs: { answer: "skip the paid channel" } });
+  });
+});
+
+describe("Retry-After", () => {
+  it("waits the longer of the schedule and Retry-After", async () => {
+    const sleep = vi.fn(async () => undefined);
+    let n = 0;
+    await withBackoff(
+      async () => {
+        n += 1;
+        if (n === 1) throw new RateLimitError("x", 120);
+        if (n === 2) throw new RateLimitError("x", 10);
+        return "ok";
+      },
+      { sleep },
+    );
+    expect(sleep.mock.calls.map((c) => (c as unknown[])[0])).toEqual([120_000, 300_000]);
+  });
+
+  it("parses Retry-After as seconds or an HTTP date", async () => {
+    const at = (value: string) => requestJson("x", "https://x.test", { fetch: async () => new Response("", { status: 429, headers: { "retry-after": value } }) }).catch((e: RateLimitError) => e.retryAfterSec);
+    expect(await at("30")).toBe(30);
+    const inTwoMinutes = new Date(Date.now() + 120_000).toUTCString();
+    expect(await at(inTwoMinutes)).toBeGreaterThanOrEqual(118);
+    expect(await at("soon")).toBeUndefined();
   });
 });

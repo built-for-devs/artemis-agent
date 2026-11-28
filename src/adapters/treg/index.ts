@@ -4,7 +4,7 @@
 // An unknown path is a 404 with X-Treg-Error: 1; a priced call without credit is a 402
 // payment challenge (treated as an auth failure: the team's billing needs fixing).
 // https://treg.to/llms.txt
-import { AuthError, RateLimitError } from "../../errors.ts";
+import { AuthError, parseRetryAfter, RateLimitError } from "../../errors.ts";
 import { DEFAULT_TIMEOUT_MS, timedFetch, type FetchLike } from "../../connectors/http.ts";
 
 export const TREG_BASE = "https://treg.to/call";
@@ -92,7 +92,7 @@ export class TregClient {
     if (res.status === 401 || res.status === 403 || res.status === 402) {
       throw new AuthError("treg", res.status, `auth treg: ${res.status}`);
     }
-    if (res.status === 429) throw new RateLimitError("treg", Number(res.headers.get("retry-after")) || undefined);
+    if (res.status === 429) throw new RateLimitError("treg", parseRetryAfter(res.headers.get("retry-after")));
     if (res.status === 404 && res.headers.get("x-treg-error") === "1") {
       throw new Error(`treg: no catalog tool for ${path}`);
     }

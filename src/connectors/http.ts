@@ -1,6 +1,6 @@
 // Small fetch wrapper for connector REST calls: JSON in and out, and status mapping
 // (401/403 → AuthError, 429 → RateLimitError with Retry-After).
-import { AuthError, RateLimitError, TimeoutError } from "../errors.ts";
+import { AuthError, parseRetryAfter, RateLimitError, TimeoutError } from "../errors.ts";
 
 export type FetchLike = (input: string, init?: RequestInit) => Promise<Response>;
 
@@ -58,8 +58,7 @@ export async function requestJson<T = unknown>(
   }
   if (authStatuses.includes(res.status)) throw new AuthError(service, res.status, `auth ${service}: ${res.status} ${trim(text)}`);
   if (res.status === 429) {
-    const retry = Number(res.headers.get("retry-after"));
-    throw new RateLimitError(service, Number.isFinite(retry) && retry > 0 ? retry : undefined);
+    throw new RateLimitError(service, parseRetryAfter(res.headers.get("retry-after")));
   }
   if (!res.ok) throw new HttpError(service, res.status, trim(text));
   return { status: res.status, headers: res.headers, body: body as T };
