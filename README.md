@@ -71,10 +71,11 @@ export default defineConfig({
 | `scoring` | Default `high` and `low` lines; a workspace rubric's own lines win. |
 | `carryout.everyMinutes` | How often carry-out runs. |
 | `watch` | Repos (`owner/name`) and branch for the deploy webhook and the poll fallback; `deployHookSecret` (16+ characters) verifies `X-Hub-Signature-256`. |
-| `connectors` | Outbound connectors used by carry-out. LinkedIn needs `linkedinAuthor` (`urn:li:person:<id>` or `urn:li:organization:<id>`); `linkedinVersion` defaults to `202611`. Email needs `emailFrom`. `governance` is below. |
+| `connectors` | Outbound connectors used by carry-out. LinkedIn needs `linkedinAuthor` (`urn:li:person:<id>` or `urn:li:organization:<id>`); `linkedinVersion` defaults to `202611`. Email needs `emailFrom`; `emailLists` names the recipient lists the agent may email (besides addresses already in Quiver context or integrations). `governance` is below. |
 | `treg` | Optional. Unlocks the data adapter. |
 | `notify.webhook` | Slack-compatible incoming webhook (`{ "text": ... }`). |
-| `logs` | `dir` (default `runs`) and `retentionDays` (default 30). |
+| `logs` | `dir` (default `runs`), `retentionDays` (default 30) and `content` (default `false`: model calls are logged as sizes and sha256 hashes; `true` logs prompts and output). |
+| `http.timeoutMs` | Timeout for every outbound HTTP call: connectors, Treg, notify, governance and Quiver (default 30000). |
 | `vercel.plan` | `hobby` (default) or `pro`. |
 | `timezone` | IANA zone for every schedule. |
 
@@ -152,7 +153,9 @@ Lists answered decisions and handles them one at a time, in the order they were 
 | `answer` | The originating skill runs with the text. An auth-failure decision resumes its job. |
 | `yes_with_changes` | The originating skill runs with the note and raises a new decision. |
 
-Any failure completes the decision with the error and opens a new `answer` decision describing it. On a 429 carry-out waits one minute, then five, then stops that connector and leaves its remaining decisions `answered` for the next cycle. Per-connector ceilings (`src/adapters/<name>/limits.ts`, counted from decisions completed in Quiver inside the window) spread a burst of yeses across the day. A decision carried out more than 24 hours after it was answered gets a note saying so. Each cycle runs under its own run (`carryout`), so two cycles never overlap.
+An outbound action runs only as the approver saw it: when a run raises it, the agent checks it against the job's tools and the config (email recipients from `connectors.emailLists` or Quiver; pull requests only to `watch.repos`/`watch.siteRepos`, never under `.github/`), writes the full payload into the decision summary and seals it with `params.payload_sha256`; carry-out refuses a missing or changed hash. Every outbound call carries `decision:<id>` (Resend `Idempotency-Key`, the GitHub branch `artemis/decision-<id>`, whose existing PR is returned), posts are skipped when the decision was already carried out, and once a connector call succeeds only `complete_decision` is retried. A cycle stops picking up decisions when the next one's worst case no longer fits before its deadline (the host's function limit), stops at a spend cap (one decision a day explains it), and on a connector 401/403 pauses `carryout-<connector>` with one decision until `artemis doctor` verifies that key or the decision is answered.
+
+Any other failure completes the decision with the error and opens a new `answer` decision describing it. On a 429 carry-out waits one minute, then five, then stops that connector and leaves its remaining decisions `answered` for the next cycle. Per-connector ceilings (`src/adapters/<name>/limits.ts`, counted from decisions completed in Quiver inside the window) spread a burst of yeses across the day. A decision carried out more than 24 hours after it was answered gets a note saying so. Each cycle runs under its own run (`carryout`), so two cycles never overlap.
 
 ### `artemis schedule install [--dry-run | --uninstall]`
 
