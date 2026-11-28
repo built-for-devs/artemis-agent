@@ -23,6 +23,8 @@ export interface WorkspaceSettings {
   agentKey?: boolean;
   notifications?: Row;
   competitiveIntel?: Row;
+  /** The workspace's app origin for `url` links on results (default https://relaywire.quivergtm.dev). */
+  appOrigin?: string;
 }
 
 export interface Workspace {

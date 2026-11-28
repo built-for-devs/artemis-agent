@@ -38,7 +38,7 @@ const JSON_SCHEMA = JSON.stringify({
 const GRADER_SYSTEM = [
   "You grade one run of an AI marketing skill against plain-English assertions.",
   "The run was unattended: it was told no person would answer and to follow the plugin's unattended-run rule (state assumptions, keep going, raise answer decisions for assumptions, and still end with the skill's declared decision). An assertion about a later step passes only when the run did that step; stopping to ask passes only when the assertion allows it.",
-  "Judge only from the evidence given: the final text, the MCP tool-call log (every Quiver call, and every Treg call prefixed treg., with arguments and results) and the other tool uses. A claim in the final text that a tool was called counts for nothing unless the log shows the call.",
+  "Judge only from the evidence given: the final text, the MCP tool-call log (every Quiver call, and every Treg, analytics and search console call prefixed treg., analytics. or search-console., with arguments and results) and the other tool uses. A claim in the final text that a tool was called counts for nothing unless the log shows the call.",
   "Return one result per assertion, in the order given, with the assertion text copied exactly and a one-line reason.",
 ].join(" ");
 
@@ -70,7 +70,7 @@ export function buildGradePrompt(g: GradeInput): string {
     `## Expected output\n${c.expected_output || "(none given)"}`,
     `## Assertions\n${c.assertions.map((a, i) => `${i + 1}. ${a}`).join("\n")}`,
     `## Run status\n${g.runNote}`,
-    `## MCP tool calls (Quiver; Treg prefixed treg.), in order\n${formatCalls(g.calls)}`,
+    `## MCP tool calls (Quiver; Treg, analytics and search console prefixed treg., analytics., search-console.), in order\n${formatCalls(g.calls)}`,
     `## Other tool uses\n${g.otherToolUses.map((t) => `- ${t.name} ${t.input}`).join("\n") || "(none)"}`,
     `## Final text\n${g.finalText || "(empty)"}`,
   ].join("\n\n");

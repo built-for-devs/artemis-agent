@@ -8,6 +8,7 @@ import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { z } from "zod";
+import { originForSlug } from "../../src/eval/fake-quiver-links.ts";
 import type { Workspace } from "../../src/eval/fake-quiver-workspace.ts";
 import { extractJson } from "../../src/util/json.ts";
 import { runClaude } from "./claude-cli.ts";
@@ -122,6 +123,15 @@ export async function synthFor(skill: string, id: number, prompt: string, opts: 
   return rec;
 }
 
+const PLACEHOLDER_NAMES = /^(the )?(company|product|team|business)$/i;
+
+/** The synthesised company's workspace slug: its name as a slug, or "synth" when the prompt names none. */
+export function synthSlug(context: Row | null): string {
+  const name = [context?.["companyName"], context?.["name"], context?.["productName"]].find((v): v is string => typeof v === "string" && v.trim() !== "" && !PLACEHOLDER_NAMES.test(v.trim()));
+  const slug = (name ?? "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40);
+  return slug || "synth";
+}
+
 /**
  * The workspace for a synthesised company: its context, the competitors the prompt names, the
  * workspace's rubrics and integrations, and nothing of the fixture company's research, content,
@@ -159,5 +169,6 @@ export function synthWorkspace(base: Workspace, rec: SynthRecord, now = new Date
     performanceLogs: [],
     sessions: [],
     integrations: {},
+    settings: { ...base.settings, appOrigin: originForSlug(synthSlug(rec.context)) },
   };
 }

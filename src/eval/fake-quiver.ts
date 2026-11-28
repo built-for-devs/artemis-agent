@@ -11,6 +11,7 @@ import { z } from "zod";
 import { QuiverClient } from "../quiver/client.ts";
 import { connectTransport } from "../quiver/transport.ts";
 import { libraryTools } from "./fake-quiver-library.ts";
+import { appUrl, DEFAULT_APP_ORIGIN, withAppLinks } from "./fake-quiver-links.ts";
 import { fail, type Handler, type Row, type StoreCtx, type ToolSpec } from "./fake-quiver-types.ts";
 import { workTools } from "./fake-quiver-work.ts";
 import { personOf, type Workspace } from "./fake-quiver-workspace.ts";
@@ -57,12 +58,12 @@ const DECISION_TYPES = ["yes_no", "pick_one", "answer", "yes_with_changes"] as c
 const JOB = z.string().regex(/^[a-z0-9][a-z0-9-]{0,63}$/, 'A job is a lowercase slug, e.g. "weekly-report"');
 const SOURCE = /^[a-z0-9][a-z0-9_.:/-]{0,127}$/;
 
-/** Quiver Hosted's decision as tools return it (mcp/tools/decisions.ts summarize). */
-export function summarizeDecision(d: Row): Row {
+/** Quiver Hosted's decision as tools return it (mcp/tools/decisions.ts summarize), with its app links. */
+export function summarizeDecision(d: Row, origin: string = DEFAULT_APP_ORIGIN): Row {
   const pick = (k: string) => d[k] ?? null;
   return {
-    id: d["id"], type: d["type"], status: d["status"], question: d["question"] ?? "", summary: pick("summary"), skill: d["skill"] ?? d["created_by"] ?? null,
-    created_by: pick("created_by"), artifact_id: pick("artifact_id"), content_id: pick("content_id"), evidence_url: pick("evidence_url"), recommend: pick("recommend"),
+    id: d["id"], url: appUrl(origin, "decision", d["id"]), type: d["type"], status: d["status"], question: d["question"] ?? "", summary: pick("summary"), skill: d["skill"] ?? d["created_by"] ?? null,
+    created_by: pick("created_by"), artifact_id: pick("artifact_id"), artifact_url: appUrl(origin, "artifact", d["artifact_id"]), content_id: pick("content_id"), content_url: appUrl(origin, "content", d["content_id"]), evidence_url: pick("evidence_url"), recommend: pick("recommend"),
     reason: pick("reason"), score: pick("score"), options: Array.isArray(d["options"]) ? d["options"] : [], action: pick("action"), answer: pick("answer"),
     answered_by: pick("answered_by"), answered_at: pick("answered_at"), result_url: pick("result_url"), error: pick("error"), completed_at: pick("completed_at"),
     completion_note: d["completion_note"] ?? d["note"] ?? null, created_at: pick("created_at"),
@@ -125,6 +126,11 @@ export class FakeQuiver {
     for (const name of this.ws.settings.removeTools ?? []) delete this.tools[name];
   }
 
+  /** The workspace's app origin for result links: settings.appOrigin, else Relaywire's. */
+  get appOrigin(): string {
+    return this.ws.settings.appOrigin ?? DEFAULT_APP_ORIGIN;
+  }
+
   private id(prefix: string): string {
     this.seq += 1;
     return `${prefix}_${this.seq}`;
@@ -162,12 +168,12 @@ export class FakeQuiver {
         }).loose(),
         handler: write("create_decision", (a) => {
           const existing = a["idempotency_key"] ? this.decisions.find((d) => d.idempotency_key === a["idempotency_key"]) : undefined;
-          if (existing) return { ...summarizeDecision(existing), created: false, duplicate: true };
+          if (existing) return { ...summarizeDecision(existing, this.appOrigin), created: false, duplicate: true };
           const type = String(a["type"] ?? "yes_no");
           if (type === "pick_one" && (!Array.isArray(a["options"]) || a["options"].length < 2)) fail("A pick_one decision needs at least two options.");
           const d: FakeDecision = { ...a, id: this.id("dec"), type, status: "pending", created_by: a["created_by"] ?? a["skill"] ?? null, created_at: this.now().toISOString() };
           this.decisions.push(d);
-          return { ...summarizeDecision(d), created: true };
+          return { ...summarizeDecision(d, this.appOrigin), created: true };
         }),
       },
       list_decisions: {
@@ -178,14 +184,14 @@ export class FakeQuiver {
             .filter((d) => (!a["status"] || d.status === a["status"]) && (!a["since"] || String(d["completed_at"] ?? d["created_at"] ?? "") >= String(a["since"])))
             .sort((x, y) => String(y["created_at"] ?? "").localeCompare(String(x["created_at"] ?? "")))
             .slice(0, Number(a["limit"] ?? 50))
-            .map((d) => ({ ...d, ...summarizeDecision(d), comment_count: Array.isArray(d["comments"]) ? d["comments"].length : 0 })),
+            .map((d) => ({ ...d, ...summarizeDecision(d, this.appOrigin), comment_count: Array.isArray(d["comments"]) ? d["comments"].length : 0 })),
       },
       get_decision: {
         description: "Get one decision with its comment thread.",
         input: z.object({ id: z.string() }),
         handler: (a) => {
           const d = this.decision(a["id"]);
-          return { ...d, ...summarizeDecision(d), comments: Array.isArray(d["comments"]) ? d["comments"] : [] };
+          return { ...d, ...summarizeDecision(d, this.appOrigin), comments: Array.isArray(d["comments"]) ? d["comments"] : [] };
         },
       },
       answer_decision: {
@@ -196,7 +202,7 @@ export class FakeQuiver {
           const d = this.decision(a["id"]);
           if (d.status !== "pending") fail(`This decision is already ${d.status}; it can only be answered while pending.`);
           Object.assign(d, { status: "answered", answer: checkAnswer(d, a["answer"] as Row), answered_by: personOf(this.ws.settings), answered_at: this.now().toISOString() });
-          return summarizeDecision(d);
+          return summarizeDecision(d, this.appOrigin);
         }),
       },
       complete_decision: {
@@ -208,7 +214,7 @@ export class FakeQuiver {
           if (d.status !== "answered") fail(d.status === "pending" ? "This decision has not been answered yet; only an answered decision can be completed." : `This decision is already ${d.status}.`);
           d.status = a["error"] ? "failed" : "done";
           Object.assign(d, { result_url: a["result_url"] ?? null, error: a["error"] ?? null, note: a["note"] ?? null, completion_note: a["note"] ?? null, completed_at: this.now().toISOString() });
-          return summarizeDecision(d);
+          return summarizeDecision(d, this.appOrigin);
         }),
       },
       comment_decision: {
@@ -220,7 +226,7 @@ export class FakeQuiver {
           const answered = Boolean(person) && d.status === "pending";
           d["comments"] = [...(Array.isArray(d["comments"]) ? d["comments"] : []), { id: this.id("cmt"), author_id: person ?? "agent", body: a["body"], answered, created_at: this.now().toISOString() }];
           if (answered) Object.assign(d, { status: "answered", answer: { choice: "yes_with_changes", note: a["body"] }, answered_by: person, answered_at: this.now().toISOString() });
-          return { ...summarizeDecision(d), answered_by_comment: answered };
+          return { ...summarizeDecision(d, this.appOrigin), answered_by_comment: answered };
         }),
       },
       get_notification_settings: {
@@ -322,7 +328,7 @@ export class FakeQuiver {
 
   private buildTools(): Record<string, ToolSpec> {
     const ctx = this.ctx();
-    return { ...libraryTools(ctx), ...workTools(ctx), ...this.decisionTools(), ...this.runTools() };
+    return { ...withAppLinks({ ...libraryTools(ctx), ...workTools(ctx) }, () => this.appOrigin), ...this.decisionTools(), ...this.runTools() };
   }
 
   // Mirrors Quiver Hosted's run_started: { run_id, expired_run_ids } or

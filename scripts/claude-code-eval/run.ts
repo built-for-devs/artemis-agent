@@ -14,7 +14,8 @@ import { parseArgs } from "node:util";
 import { loadFixtureWorkspace, loadShippedRubrics, type Workspace } from "../../src/eval/fake-quiver-workspace.ts";
 import { loadEvalCases, type EvalCase } from "../../src/eval/index.ts";
 import { parseStream, runClaude } from "./claude-cli.ts";
-import { brandNames, buildEvalWorkspace, loadOverlay, stripFixtureNote, wantsTreg } from "./eval-workspace.ts";
+import { brandNames, buildEvalWorkspace, loadOverlay, skillAdapters, stripFixtureNote, wantsSource, wantsTreg } from "./eval-workspace.ts";
+import type { SourceKind } from "./fake-sources.ts";
 import { gradeRun, type AssertionResult, type QuiverCall } from "./grade.ts";
 import { readSynth, synthFor, type SynthRecord } from "./synth.ts";
 
@@ -23,6 +24,8 @@ const REPO_ROOT = resolve(HERE, "..", "..");
 const RESULTS_DIR = join(HERE, "results");
 const STDIO_SERVER = join(HERE, "fake-quiver-stdio.ts");
 const TREG_SERVER = join(HERE, "fake-treg-stdio.ts");
+const SOURCE_SERVER = join(HERE, "fake-source-stdio.ts");
+const SOURCE_KINDS: SourceKind[] = ["analytics", "search-console"];
 const SYNTH_DIR = join(REPO_ROOT, "fixtures", "synth");
 
 interface Options {
@@ -46,6 +49,7 @@ interface Prepared {
   workspace: Workspace;
   prompt: string;
   treg: boolean;
+  sources: SourceKind[];
   overlay: boolean;
   synth: SynthRecord | null;
 }
@@ -55,7 +59,7 @@ interface EvalRecord {
   id: number;
   prompt: string;
   status: "graded" | "error";
-  fixture: { overlay: boolean; synth: boolean; treg: boolean };
+  fixture: { overlay: boolean; synth: boolean; treg: boolean; sources?: SourceKind[] };
   error?: string;
   runSubtype?: string;
   numTurns?: number;
@@ -142,7 +146,12 @@ function parseOptions(argv: string[]): Options {
   };
 }
 
-export function runSystemPrompt(skill: string, treg: boolean): string {
+const SOURCE_LINES: Record<SourceKind, string> = {
+  analytics: "Analytics is connected as the `analytics` MCP server: it stands in for the workspace's analytics adapter and its field mapping, so call its query_events, funnel and page_results_by_utm tools directly with the adapter's interface inputs.",
+  "search-console": "Search Console is connected as the `search-console` MCP server: it stands in for the workspace's search-console adapter and its field mapping, so call its get_queries, get_pages and get_positions tools directly with the adapter's interface inputs.",
+};
+
+export function runSystemPrompt(skill: string, treg: boolean, sources: SourceKind[] = []): string {
   return [
     `You are being evaluated running the Artemis plugin skill artemis:${skill}.`,
     "This run is unattended: no person will answer anything in this session.",
@@ -151,6 +160,7 @@ export function runSystemPrompt(skill: string, treg: boolean): string {
     treg
       ? "Treg is connected as the `treg` MCP server: make every Treg call with its call_provider tool (it stands in for https://treg.to/call/<path>), and use catalog_search, catalog_get and balance for the catalog."
       : "Treg is not connected in this workspace.",
+    ...sources.map((k) => SOURCE_LINES[k]),
     `Invoke the artemis:${skill} skill with the Skill tool and follow it, together with the conventions it loads.`,
   ].join(" ");
 }
@@ -182,8 +192,12 @@ async function prepare(skill: string, c: EvalCase, opts: Options, base: Workspac
         : await synthFor(skill, c.id, c.prompt, { cacheDir: SYNTH_DIR, cwd: tmpdir(), timeoutMs: opts.gradeTimeoutMs, ...(opts.graderModel ? { model: opts.graderModel } : {}) });
   }
   const treg = wantsTreg(c, overlay);
-  const workspace = buildEvalWorkspace({ base, shippedRubrics: shipped, synth, overlay, treg });
-  return { workspace, prompt: overlay ? stripFixtureNote(c.prompt) : c.prompt, treg, overlay: Boolean(overlay), synth: synth?.describes_company ? synth : null };
+  const adapters = skillAdapters(readFileSync(join(opts.pluginDir, "skills", skill, "SKILL.md"), "utf8"));
+  const on = Object.fromEntries(SOURCE_KINDS.map((k) => [k, wantsSource(k, adapters, c, overlay)])) as Record<SourceKind, boolean>;
+  // Only a source the skill declares is touched: on adds a server (and a mapping when none), off for a ruled-out source drops its mapping.
+  const declared = Object.fromEntries(SOURCE_KINDS.filter((k) => adapters.includes(k) || overlay?.sources?.[k] !== undefined).map((k) => [k, on[k]]));
+  const workspace = buildEvalWorkspace({ base, shippedRubrics: shipped, synth, overlay, treg, sources: declared });
+  return { workspace, prompt: overlay ? stripFixtureNote(c.prompt) : c.prompt, treg, sources: SOURCE_KINDS.filter((k) => on[k]), overlay: Boolean(overlay), synth: synth?.describes_company ? synth : null };
 }
 
 async function runEval(skill: string, c: EvalCase, opts: Options, prep: Prepared): Promise<EvalRecord> {
@@ -201,10 +215,11 @@ async function runEval(skill: string, c: EvalCase, opts: Options, prep: Prepared
       mcpServers: {
         quiver: { command: process.execPath, args: ["--no-warnings", STDIO_SERVER], env: { QUIVER_CALL_LOG: callLog, QUIVER_WORKSPACE_FILE: wsFile } },
         ...(prep.treg ? { treg: { command: process.execPath, args: ["--no-warnings", TREG_SERVER], env: { TREG_CALL_LOG: callLog, TREG_BRANDS: brandNames(prep.workspace).join(",") } } } : {}),
+        ...Object.fromEntries(prep.sources.map((k) => [k, { command: process.execPath, args: ["--no-warnings", SOURCE_SERVER], env: { SOURCE_KIND: k, SOURCE_CALL_LOG: callLog, QUIVER_WORKSPACE_FILE: wsFile } }])),
       },
     }),
   );
-  const base: EvalRecord = { skill, id: c.id, prompt: prep.prompt, status: "error", fixture: { overlay: prep.overlay, synth: Boolean(prep.synth), treg: prep.treg }, durationMs: 0, finalText: "", quiverCalls: [], otherToolUses: [], results: [] };
+  const base: EvalRecord = { skill, id: c.id, prompt: prep.prompt, status: "error", fixture: { overlay: prep.overlay, synth: Boolean(prep.synth), treg: prep.treg, sources: prep.sources }, durationMs: 0, finalText: "", quiverCalls: [], otherToolUses: [], results: [] };
   try {
     const args = [
       "-p", prep.prompt,
@@ -219,7 +234,7 @@ async function runEval(skill: string, c: EvalCase, opts: Options, prep: Prepared
       "--permission-mode", "bypassPermissions",
       "--max-turns", String(opts.maxTurns),
       "--no-session-persistence",
-      "--append-system-prompt", runSystemPrompt(skill, prep.treg),
+      "--append-system-prompt", runSystemPrompt(skill, prep.treg, prep.sources),
       ...(opts.model ? ["--model", opts.model] : []),
     ];
     const run = await runClaude({ args, cwd, timeoutMs: opts.runTimeoutMs });

@@ -2,9 +2,11 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { FakeQuiver, loadFixtureWorkspace, loadShippedRubrics, mergeOverlay, withShippedRubrics } from "../src/eval/fake-quiver.ts";
 import { guideObject, normalizeRubric } from "../src/eval/fake-quiver-workspace.ts";
-import { brandNames, buildEvalWorkspace, stripFixtureNote, wantsTreg } from "../scripts/claude-code-eval/eval-workspace.ts";
+import { appUrl, originForSlug } from "../src/eval/fake-quiver-links.ts";
+import { brandNames, buildEvalWorkspace, promptRulesOut, skillAdapters, stripFixtureNote, wantsSource, wantsTreg } from "../scripts/claude-code-eval/eval-workspace.ts";
+import { answerSource, dailyValue, eventKind, sourceOperations } from "../scripts/claude-code-eval/fake-sources.ts";
 import { answerTreg } from "../scripts/claude-code-eval/fake-treg.ts";
-import { synthWorkspace } from "../scripts/claude-code-eval/synth.ts";
+import { synthSlug, synthWorkspace } from "../scripts/claude-code-eval/synth.ts";
 import { FIXTURE_WORKSPACE, ROOT } from "./helpers.ts";
 
 const PLUGIN_DIR = join(ROOT, "node_modules", "artemis-plugin");
@@ -158,5 +160,129 @@ describe("eval workspace assembly", () => {
     expect((serp.body as any).tasks[0].result[0].items[0].type).toBe("ai_overview");
     expect(answerTreg({ path: "treg.ai-search.chatgpt.scrape", body: { q: "x" } }, ["A"]).body).toHaveProperty("output.answer");
     expect(answerTreg({ path: "nope/path" }, []).status).toBe(404);
+  });
+});
+
+describe("app links on fake Quiver results", () => {
+  const fake = () => new FakeQuiver(loadFixtureWorkspace(FIXTURE_WORKSPACE), { now: () => new Date("2026-11-27T09:00:00Z") });
+  const O = "https://relaywire.quivergtm.dev";
+
+  it("adds url to artifacts, content, research, campaigns and tasks on Quiver Hosted's routes", async () => {
+    const f = fake();
+    expect((await call(f, "list_artifacts", { limit: 1 })).body[0].url).toBe(`${O}/artifacts/art_101`);
+    expect((await call(f, "get_artifact", { artifact_id: "art_101" })).body.url).toBe(`${O}/artifacts/art_101`);
+    const pieces = (await call(f, "list_content")).body;
+    expect(pieces.every((p: { id: string; url: string }) => p.url === `${O}/content/${p.id}`)).toBe(true);
+    const cal = (await call(f, "get_content_calendar", { from: "2026-11-01", to: "2026-11-30" })).body;
+    expect(cal.scheduled[0].url).toBe(`${O}/content/${cal.scheduled[0].id}`);
+    expect((await call(f, "save_research_entry", { title: "t", source_type: "interview", raw_notes: "n" })).body.url).toMatch(new RegExp(`^${O}/research/res_`));
+    const r = (await call(f, "list_research_entries")).body[0];
+    expect(r.url).toBe(`${O}/research/${r.id}`);
+    expect((await call(f, "list_campaigns")).body[0].url).toBe(`${O}/campaigns/cmp_unassigned`);
+    const t = (await call(f, "list_tasks")).body[0];
+    expect(t.url).toBe(`${O}/tasks?task=${t.id}`);
+    const created = (await call(f, "create_task", { title: "Follow up" })).body;
+    expect(created.url).toBe(`${O}/tasks?task=${created.id}`);
+    expect((await call(f, "get_close_the_loop_queue")).body[0].artifact_url).toMatch(new RegExp(`^${O}/artifacts/`));
+  });
+
+  it("gives decisions url, artifact_url and content_url, and drops a link with no id", async () => {
+    const f = fake();
+    const ds = (await call(f, "list_decisions", { status: "pending" })).body;
+    const withArtifact = ds.find((d: { id: string }) => d.id === "dec_801");
+    expect(withArtifact).toMatchObject({ url: `${O}/decisions`, artifact_url: `${O}/artifacts/art_101` });
+    expect(withArtifact).not.toHaveProperty("content_url");
+    const made = (await call(f, "create_decision", { question: "Ship it?", content_id: "cnt_4" })).body;
+    expect(made).toMatchObject({ url: `${O}/decisions`, content_url: `${O}/content/cnt_4` });
+    expect(appUrl(O, "task", null)).toBeUndefined();
+  });
+
+  it("uses the workspace's own origin, and a synthesised company's slug", async () => {
+    const base = loadFixtureWorkspace(FIXTURE_WORKSPACE);
+    const f = new FakeQuiver({ ...base, settings: { ...base.settings, appOrigin: originForSlug("ferrowire") } });
+    expect((await call(f, "list_artifacts", { limit: 1 })).body[0].url).toBe("https://ferrowire.quivergtm.dev/artifacts/art_101");
+    expect(synthSlug({ companyName: "Ledger Bee" })).toBe("ledger-bee");
+    expect(synthSlug({ name: "the company" })).toBe("synth");
+    const synth = { skill: "x", id: 1, prompt_sha256: "x", describes_company: true, reason: "", context: { name: "Pay Pal Pro" }, competitors: [], generated_at: "" };
+    expect(synthWorkspace(base, synth).settings.appOrigin).toBe("https://pay-pal-pro.quivergtm.dev");
+  });
+});
+
+describe("fake analytics and search-console sources", () => {
+  const ws = () => loadFixtureWorkspace(FIXTURE_WORKSPACE);
+  const body = (r: { body: unknown }) => r.body as any;
+
+  it("answers analytics from the metric snapshot history, and nothing past it", () => {
+    const w = ws();
+    expect(sourceOperations("analytics")).toEqual(["query_events", "funnel", "page_results_by_utm"]);
+    expect(eventKind(w, "user_signed_up")).toBe("signups");
+    expect(eventKind(w, "$pageview")).toBe("sessions");
+    expect(eventKind(w, "checkout")).toBeNull();
+    const daily = body(answerSource("analytics", "query_events", { event: "user_signed_up", from: "2026-11-24", to: "2026-11-27", interval: "day" }, w));
+    const snap = (d: string) => w.metrics.find((m) => m["metric"] === "signups_day" && String(m["captured_at"]).startsWith(d))?.["value"];
+    expect(daily.rows.map((r: { period: string; events: number }) => [r.period, r.events])).toEqual([["2026-11-24", snap("2026-11-24")], ["2026-11-25", snap("2026-11-25")], ["2026-11-26", snap("2026-11-26")]]);
+    // A weekly snapshot spreads over the seven days that end on its capture day.
+    const week = body(answerSource("analytics", "query_events", { event: "$pageview", from: "2026-10-27", to: "2026-11-02" }, w));
+    const weekly = w.metrics.find((m) => m["metric"] === "sessions_7d" && String(m["captured_at"]).startsWith("2026-11-02"))?.["value"];
+    expect(week.total_events).toBe(weekly);
+    expect(dailyValue(w, "analytics", "sessions", Date.parse("2026-01-01T00:00:00Z"))).toBeNull();
+    const broken = body(answerSource("analytics", "query_events", { event: "signed_up", from: "2026-11-26", to: "2026-11-26", breakdown: "$referring_domain" }, w));
+    expect(broken.rows.reduce((a: number, r: { events: number }) => a + r.events, 0)).toBe(broken.total_events);
+    expect(body(answerSource("analytics", "query_events", { event: "checkout", from: "2026-11-01", to: "2026-11-02" }, w))).toEqual({ rows: [], total_events: 0, total_users: 0 });
+  });
+
+  it("follows an overlay's metric rows, so a doubled day reads doubled", () => {
+    const w = mergeOverlay(ws(), { "metrics+": [{ source: "analytics", metric: "signups_day", value: 9, unit: "count", period: "day", captured_at: "2026-11-26T23:00:00.000Z" }] });
+    expect(body(answerSource("analytics", "query_events", { event: "user_signed_up", from: "2026-11-26", to: "2026-11-26" }, w)).total_events).toBe(9);
+  });
+
+  it("computes funnels and UTM page results in the interface's shapes", () => {
+    const w = ws();
+    const f = body(answerSource("analytics", "funnel", { steps: ["$pageview", "user_signed_up", "activated"], from: "2026-11-01", to: "2026-11-26" }, w));
+    expect(f.steps[0]).toMatchObject({ from_previous: 1, from_first: 1 });
+    expect(f.steps[2].users).toBeLessThanOrEqual(f.steps[1].users);
+    expect(answerSource("analytics", "funnel", { steps: ["a"], from: "2026-11-01", to: "2026-11-02" }, w).isError).toBe(true);
+    const utm = body(answerSource("analytics", "page_results_by_utm", { from: "2026-11-20", to: "2026-11-26", goal_event: "user_signed_up", utm_source: "newsletter" }, w));
+    expect(utm.rows.length).toBeGreaterThan(0);
+    expect(utm.rows.every((r: { utm_source: string }) => r.utm_source === "newsletter")).toBe(true);
+    expect(body(answerSource("analytics", "page_results_by_utm", { from: "2026-11-20", to: "2026-11-26" }, w)).rows[0].goal_events).toBeNull();
+  });
+
+  it("answers search console queries, pages and positions from the clicks history", () => {
+    const w = ws();
+    const q = body(answerSource("search-console", "get_queries", { site: "sc-domain:relaywire.dev", from: "2026-11-17", to: "2026-11-23" }, w));
+    const clicks = w.metrics.find((m) => m["metric"] === "search_clicks_7d" && String(m["captured_at"]).startsWith("2026-11-23"))?.["value"] as number;
+    const listed = q.rows.reduce((a: number, r: { clicks: number }) => a + r.clicks, 0);
+    expect(listed).toBe(Math.round(clicks * 0.7));
+    expect(q.rows[0]).toMatchObject({ query: "relaywire" });
+    expect(q.rows.every((r: { ctr: number; position: number }) => r.ctr > 0 && r.ctr < 1 && r.position >= 1)).toBe(true);
+    const pages = body(answerSource("search-console", "get_pages", { from: "2026-11-17", to: "2026-11-23", limit: 2 }, w));
+    expect(pages.rows).toHaveLength(2);
+    expect(pages.rows[0].page).toMatch(/^https:\/\/relaywire\.dev\//);
+    const pos = body(answerSource("search-console", "get_positions", { from: "2026-11-17", to: "2026-11-23", queries: ["webhook retries", "unknown query"] }, w));
+    expect(pos.rows.map((r: { query: string }) => r.query)).toEqual(["webhook retries"]);
+    expect(answerSource("search-console", "get_queries", { site: "sc-domain:other.dev", from: "2026-11-17", to: "2026-11-23" }, w).isError).toBe(true);
+    expect(answerSource("search-console", "get_queries", { from: "nope", to: "2026-11-23" }, w)).toMatchObject({ isError: true, body: { status: 400 } });
+    expect(answerSource("search-console", "nope", {}, w).isError).toBe(true);
+  });
+
+  it("connects a source when the skill declares it and the prompt does not rule it out", () => {
+    const c = (prompt: string) => ({ id: 1, prompt, expected_output: "", assertions: [], files: [] });
+    const adapters = skillAdapters('---\nmetadata:\n  artemis-adapters: "analytics, search-console (optional), crm (optional)"\n---');
+    expect(adapters).toEqual(["analytics", "search-console", "crm"]);
+    expect(wantsSource("analytics", adapters, c("Run the daily review."), null)).toBe(true);
+    expect(wantsSource("analytics", ["crm"], c("Run it."), null)).toBe(false);
+    expect(promptRulesOut("analytics", "We have no analytics yet.")).toBe(true);
+    expect(promptRulesOut("analytics", "PostHog isn't connected.")).toBe(true);
+    expect(promptRulesOut("search-console", "Search Console is missing.")).toBe(true);
+    expect(promptRulesOut("analytics", "Our CRM isn't connected and signups doubled.")).toBe(false);
+    expect(wantsSource("analytics", adapters, c("Run it."), { data: { integrations: { analytics: null } }, synth: false })).toBe(false);
+    expect(wantsSource("search-console", [], c("Run it."), { data: {}, synth: false, sources: { "search-console": true } })).toBe(true);
+    const base = loadFixtureWorkspace(FIXTURE_WORKSPACE);
+    const off = buildEvalWorkspace({ base, shippedRubrics: [], synth: null, overlay: null, treg: false, sources: { analytics: false, "search-console": true } });
+    expect(off.integrations).not.toHaveProperty("analytics");
+    expect(off.integrations["search_console"]).toEqual(base.integrations["search_console"]);
+    const empty = buildEvalWorkspace({ base: { ...base, integrations: {} }, shippedRubrics: [], synth: null, overlay: null, treg: false, sources: { analytics: true } });
+    expect(empty.integrations["analytics"]).toMatchObject({ tool: "posthog" });
   });
 });

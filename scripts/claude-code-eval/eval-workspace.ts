@@ -5,6 +5,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { EvalCase } from "../../src/eval/index.ts";
+import type { SourceKind } from "./fake-sources.ts";
 import { mergeOverlay, withShippedRubrics, type Workspace } from "../../src/eval/fake-quiver-workspace.ts";
 import { synthWorkspace, type SynthRecord } from "./synth.ts";
 
@@ -15,11 +16,14 @@ type Row = Record<string, unknown>;
  *   _note   what state the overlay sets up
  *   _treg   true or false: connect the fake Treg server (default: decided from the eval text)
  *   _synth  true to still synthesise a company context (default: an overlay skips synthesis)
+ *   _analytics, _search_console  true or false: connect that fake source server (default: decided
+ *           from the skill's artemis-adapters and the eval text)
  */
 export interface Overlay {
   data: Row;
   treg?: boolean;
   synth: boolean;
+  sources?: Partial<Record<SourceKind, boolean>>;
 }
 
 export function overlayPath(pluginDir: string, skill: string, id: number): string {
@@ -36,7 +40,48 @@ export function loadOverlay(pluginDir: string, skill: string, id: number): Overl
     throw new Error(`overlay ${file} is not valid JSON: ${err instanceof Error ? err.message : String(err)}`);
   }
   const data = Object.fromEntries(Object.entries(raw).filter(([k]) => !k.startsWith("_")));
-  return { data, ...(typeof raw["_treg"] === "boolean" ? { treg: raw["_treg"] } : {}), synth: raw["_synth"] === true };
+  const sources: Partial<Record<SourceKind, boolean>> = {
+    ...(typeof raw["_analytics"] === "boolean" ? { analytics: raw["_analytics"] } : {}),
+    ...(typeof raw["_search_console"] === "boolean" ? { "search-console": raw["_search_console"] } : {}),
+  };
+  return { data, ...(typeof raw["_treg"] === "boolean" ? { treg: raw["_treg"] } : {}), synth: raw["_synth"] === true, ...(Object.keys(sources).length ? { sources } : {}) };
+}
+
+/** The adapter categories a skill declares in its `artemis-adapters` metadata, without "(optional)". */
+export function skillAdapters(skillMd: string): string[] {
+  const m = /^\s*artemis-adapters:\s*"([^"]*)"/m.exec(skillMd);
+  if (!m) return [];
+  return m[1]!.split(",").map((s) => s.replace(/\(optional\)/i, "").trim().toLowerCase()).filter((s) => s && s !== "none");
+}
+
+const SOURCE_NAMES: Record<SourceKind, string> = {
+  analytics: "analytics|posthog|ga4|google analytics|plausible",
+  "search-console": "search console|google search console|gsc",
+};
+
+/** The integrations key each source is recorded under in the fixture. */
+export const SOURCE_INTEGRATION_KEYS: Record<SourceKind, string[]> = { analytics: ["analytics"], "search-console": ["search_console", "search-console"] };
+
+/** True when the prompt says the source is missing ("no analytics", "PostHog isn't connected"). */
+export function promptRulesOut(kind: SourceKind, prompt: string): boolean {
+  const n = SOURCE_NAMES[kind];
+  const before = new RegExp(`\\b(no|without|not|isn'?t|aren'?t|don'?t have|missing)\\b[^.]{0,20}\\b(${n})\\b`, "i");
+  const after = new RegExp(`\\b(${n})\\b[^.]{0,20}\\b(isn'?t|is not|not|aren'?t|are not)\\b[^.]{0,6}\\b(connected|set up|available|hooked up)|\\b(${n})\\b[^.]{0,12}\\b(is|are) (missing|disconnected|down)`, "i");
+  return before.test(prompt) || after.test(prompt);
+}
+
+/**
+ * A fake source server is connected when the overlay says so; else when the skill declares that
+ * adapter category, the prompt does not say it is missing, and the overlay does not remove its
+ * integration.
+ */
+export function wantsSource(kind: SourceKind, adapters: string[], c: EvalCase, overlay: Overlay | null): boolean {
+  const forced = overlay?.sources?.[kind];
+  if (forced !== undefined) return forced;
+  if (!adapters.includes(kind)) return false;
+  const integrations = overlay?.data["integrations"] as Row | undefined;
+  if (integrations && SOURCE_INTEGRATION_KEYS[kind].some((k) => k in integrations && integrations[k] === null)) return false;
+  return !promptRulesOut(kind, c.prompt);
 }
 
 const NEGATED_TREG = /\b(no|without|not|isn'?t|aren'?t|don'?t have)\b[^.]{0,20}\btreg\b|\btreg\b[^.]{0,20}\b(isn'?t|is not|not) (connected|set up)/i;
@@ -55,12 +100,30 @@ export function stripFixtureNote(prompt: string): string {
 
 export const TREG_INTEGRATION = { tool: "treg", fields: { token_env: "TREG_TOKEN", connector: "mcp", max_cost_usd: "0.05" } };
 
+/** The integration a connected fake source gets when the workspace has none mapped. */
+export const SOURCE_INTEGRATIONS: Record<SourceKind, [string, Row]> = {
+  analytics: ["analytics", { tool: "posthog", fields: { connector: "mcp", signups: "user_signed_up", sessions: "$pageview sessions" } }],
+  "search-console": ["search_console", { tool: "google", fields: { connector: "mcp", property: "sc-domain:example.dev" } }],
+};
+
 export interface EvalWorkspaceInput {
   base: Workspace;
   shippedRubrics: Row[];
   synth: SynthRecord | null;
   overlay: Overlay | null;
   treg: boolean;
+  /** Fake source servers connected for this eval; a source ruled out by the prompt loses its integration. */
+  sources?: Partial<Record<SourceKind, boolean>>;
+}
+
+function withSources(ws: Workspace, sources: Partial<Record<SourceKind, boolean>>): Workspace {
+  let integrations: Row = { ...ws.integrations };
+  for (const [kind, on] of Object.entries(sources) as [SourceKind, boolean][]) {
+    const keys = SOURCE_INTEGRATION_KEYS[kind];
+    if (!on) integrations = Object.fromEntries(Object.entries(integrations).filter(([k]) => !keys.includes(k)));
+    else if (!keys.some((k) => integrations[k])) integrations = { ...integrations, [SOURCE_INTEGRATIONS[kind][0]]: SOURCE_INTEGRATIONS[kind][1] };
+  }
+  return { ...ws, integrations };
 }
 
 export function buildEvalWorkspace(i: EvalWorkspaceInput): Workspace {
@@ -68,6 +131,7 @@ export function buildEvalWorkspace(i: EvalWorkspaceInput): Workspace {
   if (i.synth?.describes_company && (!i.overlay || i.overlay.synth)) ws = synthWorkspace(ws, i.synth);
   if (i.overlay) ws = withShippedRubrics(mergeOverlay(ws, i.overlay.data), []);
   if (i.treg) ws = { ...ws, integrations: { ...ws.integrations, treg: TREG_INTEGRATION } };
+  if (i.sources) ws = withSources(ws, i.sources);
   return ws;
 }
 

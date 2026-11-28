@@ -19,9 +19,13 @@ For each eval:
 1. Builds the eval's workspace (see "The workspace" below) and writes it to a temp file.
 2. Writes a temp MCP config with the `quiver` server, which runs `fake-quiver-stdio.ts`: the
    `FakeQuiver` tools over MCP stdio, with Quiver Hosted's argument schemas, validation and
-   result shapes. When the eval expects Treg, it adds a `treg` server (`fake-treg-stdio.ts`).
-   Every call either server receives (tool, arguments, result) is appended to one JSON-lines
-   log; Treg calls are prefixed `treg.`.
+   result shapes, including the `url` app link on every artifact, content piece, research
+   entry, task, campaign and decision, and `artifact_url`/`content_url` on decisions
+   (`https://relaywire.quivergtm.dev/...`, or the synthesised company's slug). When the eval
+   expects Treg, it adds a `treg` server (`fake-treg-stdio.ts`); when it gets analytics or
+   search console, an `analytics` or `search-console` server (`fake-source-stdio.ts`). Every
+   call any server receives (tool, arguments, result) is appended to one JSON-lines log; Treg,
+   analytics and search console calls are prefixed `treg.`, `analytics.` and `search-console.`.
 3. Runs `claude -p "<prompt>" --plugin-dir <artemis> --mcp-config <cfg> --strict-mcp-config
    --setting-sources "" --output-format stream-json --verbose --permission-mode bypassPermissions
    --max-turns 30` in an empty temp directory. `--setting-sources ""` keeps your own plugins,
@@ -83,6 +87,17 @@ Each eval's workspace is built in layers:
    shapes (AI-search answers, DataForSEO LLM responses, SERP with AI Overviews and AI Mode,
    keywords, backlinks, social profiles, enrichment, page extraction, monitors); an unlisted
    path answers 404.
+6. **Analytics and search console**: an `analytics` server (`query_events`, `funnel`,
+   `page_results_by_utm`) is connected when the skill declares `analytics` in
+   `artemis-adapters` (optional or not) and the prompt does not say analytics is missing ("no
+   analytics", "PostHog isn't connected"); a `search-console` server (`get_queries`,
+   `get_pages`, `get_positions`) likewise for `search-console`. Overlay keys `_analytics` and
+   `_search_console` force either on or off, and an overlay that sets the integration to null
+   turns it off. A prompt that rules a source out also drops its integration mapping; a
+   connected source with no mapping gets one. Both answer the adapter interface from the
+   workspace's metric snapshots (`signups_day`, `sessions_day`, the `_7d` series spread over
+   their seven days, `search_clicks_7d`, `search_impressions_7d`), so the numbers match
+   `get_metrics`; a day with no snapshot returns no rows.
 
 ## Run it
 
@@ -114,9 +129,9 @@ It prints pass/fail per assertion as each eval finishes, then a summary per skil
 
 ## Limits
 
-- The fake servers answer from fixtures. Skills that need another adapter (PostHog, Attio,
-  Buffer, a model key for an AI visibility engine) find it missing, as in a workspace that has
-  not connected it.
+- The fake servers answer from fixtures. Skills that need another adapter (Attio, Buffer, an
+  email tool, a model key for an AI visibility engine) find it missing, as in a workspace that
+  has not connected it.
 - Overlay and fixture dates are absolute (around 2026-11-27); an eval about "today" or "this
   week" reads them against the real clock.
 - Each run is one unattended turn; an assertion that expects the skill to wait for an answer
