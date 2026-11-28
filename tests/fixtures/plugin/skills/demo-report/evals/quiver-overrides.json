@@ -1,0 +1,6 @@
+{
+  "skill_name": "demo-report",
+  "replace": [{ "id": 1, "assertion": "Checks for product-marketing.md", "with": "Calls get_context before asking questions" }],
+  "add": [{ "id": 2, "assertions": ["Ends with no decision"] }],
+  "new": [{ "id": 3, "prompt": "Report for the engineering-leaders audience.", "expected_output": "Uses that audience.", "assertions": ["Uses the engineering-leaders audience entry"], "files": [] }]
+}

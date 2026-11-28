@@ -1,0 +1,3 @@
+# Demo report template
+
+## Scorecard

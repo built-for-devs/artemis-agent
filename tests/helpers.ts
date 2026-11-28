@@ -1,0 +1,113 @@
+import { join } from "node:path";
+import { parseConfig, type ArtemisConfig, type ArtemisConfigInput } from "../src/config.ts";
+import { FakeQuiver, loadFixtureWorkspace, type FakeQuiverOptions, type Workspace } from "../src/eval/fake-quiver.ts";
+import type { AdapterFactory } from "../src/gateway/index.ts";
+import type { CompletionRequest, ProviderAdapter, ProviderResult } from "../src/gateway/types.ts";
+import type { PluginPaths } from "../src/skills/loader.ts";
+
+export const ROOT = join(import.meta.dirname, "..");
+export const PLUGIN: PluginPaths = {
+  skills: join(import.meta.dirname, "fixtures", "plugin", "skills"),
+  adapters: join(import.meta.dirname, "fixtures", "plugin", "adapters"),
+};
+export const FIXTURE_WORKSPACE = join(ROOT, "fixtures", "workspace");
+
+export function makeConfig(overrides: Partial<ArtemisConfigInput> = {}): ArtemisConfig {
+  return parseConfig({
+    quiver: { url: "https://quiver.test/api/mcp", key: "qk_agent_secret_123" },
+    models: { keys: { anthropic: "sk-ant-test-key-0000000000" } },
+    timezone: "Europe/Dublin",
+    logs: { dir: join(ROOT, "runs-test") },
+    ...overrides,
+  });
+}
+
+export type Script = ProviderResult | ((req: CompletionRequest) => ProviderResult);
+
+/** A provider adapter that replays scripted results and records every request. */
+export class ScriptedAdapter implements ProviderAdapter {
+  readonly requests: { model: string; req: CompletionRequest }[] = [];
+  private readonly script: Script[];
+  private readonly fallback: Script | undefined;
+  constructor(script: Script[], fallback?: Script) {
+    this.script = [...script];
+    this.fallback = fallback;
+  }
+  async complete(model: string, req: CompletionRequest): Promise<ProviderResult> {
+    this.requests.push({ model, req });
+    const next = this.script.shift() ?? this.fallback;
+    if (!next) throw new Error(`script exhausted at request ${this.requests.length} (${req.purpose})`);
+    return typeof next === "function" ? next(req) : next;
+  }
+}
+
+export function factoryFor(adapter: ProviderAdapter): AdapterFactory {
+  return () => adapter;
+}
+
+export function text(t: string, usage = { inputTokens: 1000, outputTokens: 200 }): ProviderResult {
+  return { text: t, toolCalls: [], usage, stopReason: "end_turn" };
+}
+
+export function toolCall(name: string, input: Record<string, unknown>, id = `call_${name}`): ProviderResult {
+  return { text: "", toolCalls: [{ id, name, input }], usage: { inputTokens: 1000, outputTokens: 100 }, stopReason: "tool_use" };
+}
+
+export function finish(input: Record<string, unknown>): ProviderResult {
+  return toolCall("finish", { output: "", headline: "1 output", line: "Drafted.", ...input }, "call_finish");
+}
+
+export function judge(scores: number[], sureNoHit = false): ProviderResult {
+  return text(
+    JSON.stringify({
+      dimensions: scores.map((s, i) => ({ name: ["Specificity", "Voice", "Third", "Fourth"][i], score: s, reason: `reason ${i}` })),
+      sure_yes: [{ line: "Cites a proof point by name", pass: true }],
+      sure_no: [{ line: "Uses a word from wordsToAvoid", hit: sureNoHit, evidence: sureNoHit ? "seamless" : "" }],
+      biggest_reason: "Voice drifts in the close",
+      shape: "Strong on specifics.",
+    }),
+  );
+}
+
+export function workspace(): Workspace {
+  const ws = loadFixtureWorkspace(FIXTURE_WORKSPACE);
+  ws.rubrics.push(
+    {
+      output_type: "demo-post",
+      audience: "any",
+      high: 8,
+      low: 5,
+      dimensions: [
+        { name: "Specificity", scored: "numbers", score_guide: "0..5", maps_to: "Discovery" },
+        { name: "Voice", scored: "voice", score_guide: "0..5", maps_to: "Cross-cutting" },
+      ],
+      sure_yes: ["Cites a proof point by name"],
+      sure_no: ["Uses a word from wordsToAvoid"],
+      shape_prompt: "Two sentences.",
+    },
+    {
+      output_type: "demo-report",
+      audience: "any",
+      high: 8,
+      low: 5,
+      dimensions: [
+        { name: "Specificity", scored: "numbers", score_guide: "0..5", maps_to: "Discovery" },
+        { name: "Voice", scored: "voice", score_guide: "0..5", maps_to: "Cross-cutting" },
+      ],
+      sure_yes: [],
+      sure_no: ["Uses a word from wordsToAvoid"],
+      shape_prompt: "Two sentences.",
+    },
+  );
+  return ws;
+}
+
+export async function fakeQuiver(opts: FakeQuiverOptions = {}, ws: Workspace = workspace()) {
+  const fake = new FakeQuiver(ws, opts);
+  const client = await fake.connect();
+  return { fake, client };
+}
+
+export function fixedNow(iso = "2026-11-27T10:00:00.000Z"): () => Date {
+  return () => new Date(iso);
+}

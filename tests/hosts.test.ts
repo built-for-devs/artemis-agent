@@ -1,0 +1,180 @@
+import { describe, expect, it } from "vitest";
+import { buildPlan, installSchedule } from "../src/hosts/index.ts";
+import { cronPlan, launchdPlan, mergeCrontab, CRON_BEGIN, CRON_END, type LocalEnv } from "../src/hosts/local/install.ts";
+import { mergeToml, netlifyPlan } from "../src/hosts/netlify/install.ts";
+import { applyPlan, describePlan, scheduledEntries } from "../src/hosts/plan.ts";
+import { dueEntries, SerialQueue } from "../src/hosts/railway/scheduler.ts";
+import { cronAuthorized } from "../src/hosts/vercel/handler.ts";
+import { vercelPlan } from "../src/hosts/vercel/install.ts";
+import { defineJob } from "../src/job.ts";
+import { loadJobs } from "../src/jobs.ts";
+import { makeConfig } from "./helpers.ts";
+
+const summer = new Date("2026-07-01T12:00:00Z");
+const jobs = [
+  defineJob({ name: "weekly-report", skill: "weekly-report", schedule: "weekly 1 09:45", tools: ["quiver.read"], timeoutSec: 600, hosted: true }),
+  defineJob({ name: "ai-visibility", skill: "ai-visibility", schedule: "weekly 2 06:00", tools: ["quiver.read"], timeoutSec: 1800, hosted: false }),
+  defineJob({ name: "poller", skill: "change-pipeline", schedule: "every 30m", webhook: "deploy", tools: ["quiver.read"], timeoutSec: 600, hosted: true }),
+  defineJob({ name: "hook-only", skill: "change-pipeline", webhook: "deploy", tools: ["quiver.read"], timeoutSec: 600, hosted: true }),
+];
+const env: LocalEnv = { home: "/Users/op", cwd: "/srv/artemis", uid: 501, shell: "/bin/zsh", machineTz: "UTC", now: summer };
+
+describe("local host", () => {
+  it("writes one launchd plist per job plus carry-out, converted to the machine timezone", () => {
+    const plan = launchdPlan(makeConfig(), jobs, env, false);
+    expect(plan.writes.map((w) => w.path)).toEqual([
+      "/Users/op/Library/LaunchAgents/dev.artemis.weekly-report.plist",
+      "/Users/op/Library/LaunchAgents/dev.artemis.ai-visibility.plist",
+      "/Users/op/Library/LaunchAgents/dev.artemis.poller.plist",
+      "/Users/op/Library/LaunchAgents/dev.artemis.carryout.plist",
+    ]);
+    const weekly = plan.writes[0]!.content;
+    expect(weekly).toContain("<key>Weekday</key>\n    <integer>1</integer>");
+    expect(weekly).toContain("<key>Hour</key>\n    <integer>8</integer>");
+    expect(weekly).toContain("exec node dist/src/cli.js &apos;run&apos; &apos;weekly-report&apos;".replace(/&apos;/g, "'"));
+    expect(weekly).not.toMatch(/sk-|qk_/);
+    expect(plan.writes[3]!.content).toContain("<key>StartInterval</key>\n  <integer>1800</integer>");
+    expect(plan.commands.filter((c) => c.args[0] === "bootstrap")).toHaveLength(4);
+    expect(plan.notes[0]).toContain("Europe/Dublin");
+    const un = launchdPlan(makeConfig(), jobs, env, true);
+    expect(un.writes).toHaveLength(0);
+    expect(un.removes).toHaveLength(4);
+  });
+
+  it("manages a crontab block with CRON_TZ and keeps other lines", () => {
+    const plan = cronPlan(makeConfig(), jobs, { ...env, currentCrontab: "0 1 * * * backup\n" }, false);
+    const tab = plan.commands[0]!.input!;
+    expect(tab.startsWith("0 1 * * * backup\n" + CRON_BEGIN)).toBe(true);
+    expect(tab).toContain("CRON_TZ=Europe/Dublin");
+    expect(tab).toContain("45 9 * * 1 /bin/zsh -lc");
+    expect(tab).toContain("*/30 * * * *");
+    expect(mergeCrontab(tab, null)).toBe("0 1 * * * backup\n");
+    expect(mergeCrontab(`${CRON_BEGIN}\nx\n${CRON_END}\n`, ["a"])).toBe("a\n");
+  });
+});
+
+describe("vercel host", () => {
+  it("writes crons in UTC, skips non-hosted and, on Hobby, sub-daily jobs", () => {
+    const plan = vercelPlan(makeConfig(), jobs, { cwd: "/p", now: summer, uninstall: false, current: JSON.stringify({ crons: [{ path: "/api/other", schedule: "0 0 * * *" }], regions: ["dub1"] }) });
+    const json = JSON.parse(plan.writes.find((w) => w.path === "/p/vercel.json")!.content);
+    expect(json.crons).toEqual([
+      { path: "/api/other", schedule: "0 0 * * *" },
+      { path: "/api/cron/weekly-report", schedule: "45 8 * * 1" },
+      { path: "/api/cron/carryout", schedule: "0 7 * * *" },
+    ]);
+    expect(json.regions).toEqual(["dub1"]);
+    expect(json.functions["api/**/*.js"].maxDuration).toBe(300);
+    expect(plan.notes.join("\n")).toMatch(/poller runs more than once a day/);
+    expect(plan.notes.join("\n")).toMatch(/ai-visibility has hosted: false/);
+    expect(plan.writes.map((w) => w.path)).toContain("/p/api/cron/[job].js");
+  });
+
+  it("on Pro keeps per-minute schedules and 800s", () => {
+    const plan = vercelPlan(makeConfig({ vercel: { plan: "pro" } }), jobs, { cwd: "/p", now: summer, uninstall: false });
+    const json = JSON.parse(plan.writes.find((w) => w.path === "/p/vercel.json")!.content);
+    expect(json.crons.map((c: { path: string }) => c.path)).toEqual(["/api/cron/weekly-report", "/api/cron/poller", "/api/cron/carryout"]);
+    expect(json.functions["api/**/*.js"].maxDuration).toBe(800);
+    const un = vercelPlan(makeConfig(), jobs, { cwd: "/p", now: summer, uninstall: true, current: JSON.stringify(json) });
+    expect(JSON.parse(un.writes[0]!.content).crons).toEqual([]);
+    expect(un.removes).toHaveLength(2);
+  });
+
+  it("checks CRON_SECRET as a Bearer token", () => {
+    expect(cronAuthorized("Bearer abc", "abc")).toBe(true);
+    expect(cronAuthorized("Bearer abc", undefined)).toBe(false);
+    expect(cronAuthorized("abc", "abc")).toBe(false);
+  });
+});
+
+describe("netlify host", () => {
+  it("writes a scheduled function per hosted job, the background runner and the hook", () => {
+    const plan = netlifyPlan(makeConfig(), jobs, { cwd: "/n", now: summer, uninstall: false, currentToml: '[build.environment]\n  NODE_VERSION = "22"\n' });
+    const paths = plan.writes.map((w) => w.path);
+    expect(paths).toEqual([
+      "/n/netlify/functions/artemis-weekly-report.mjs",
+      "/n/netlify/functions/artemis-poller.mjs",
+      "/n/netlify/functions/artemis-carryout.mjs",
+      "/n/netlify/functions/artemis-run-background.mjs",
+      "/n/netlify/functions/artemis-deploy-hook.mjs",
+      "/n/netlify.toml",
+    ]);
+    expect(plan.writes[0]!.content).toContain('export const config = { schedule: "45 8 * * 1" };');
+    expect(plan.writes.at(-1)!.content).toContain('NODE_VERSION = "22"');
+    expect(plan.writes.at(-1)!.content).toContain('directory = "netlify/functions"');
+    expect(mergeToml(plan.writes.at(-1)!.content, null)).toBe('[build.environment]\n  NODE_VERSION = "22"\n');
+    const un = netlifyPlan(makeConfig(), jobs, { cwd: "/n", now: summer, uninstall: true });
+    expect(un.removes).toHaveLength(5);
+  });
+});
+
+describe("railway host and install dispatch", () => {
+  it("finds due entries and runs them serially without duplicates", async () => {
+    const config = makeConfig();
+    expect(dueEntries(config, jobs, new Date("2026-11-30T09:45:00Z")).map((e) => e.name)).toEqual(["weekly-report"]);
+    expect(dueEntries(config, jobs, new Date("2026-11-30T10:00:00Z")).map((e) => e.name)).toEqual(["poller", "carryout"]);
+    const q = new SerialQueue();
+    const order: string[] = [];
+    let release!: () => void;
+    const gate = new Promise<void>((r) => (release = r));
+    expect(q.push("a", async () => { await gate; order.push("a"); }, () => undefined)).toBe(true);
+    expect(q.push("a", async () => order.push("a2"), () => undefined)).toBe(false);
+    expect(q.push("b", async () => { throw new Error("x"); }, (e) => order.push(`err:${(e as Error).message}`))).toBe(true);
+    release();
+    await q.idle();
+    expect(order).toEqual(["a", "err:x"]);
+  });
+
+  it("dispatches by host and prints the plan on dry run", () => {
+    const local = buildPlan(makeConfig(), jobs, { dryRun: true, uninstall: false, platform: "linux", local: { ...env, currentCrontab: "" } });
+    expect(local.commands[0]!.cmd).toBe("crontab");
+    const railway = installSchedule(makeConfig({ host: "railway" }), jobs, { dryRun: true, uninstall: false });
+    expect(railway).toContain("Nothing is written");
+    const dry = installSchedule(makeConfig({ host: "netlify" }), jobs, { dryRun: true, uninstall: false, cwd: "/tmp/none", now: summer });
+    expect(dry).toContain("write /tmp/none/netlify.toml");
+    expect(buildPlan(makeConfig({ host: "vercel" }), jobs, { dryRun: true, uninstall: false, cwd: "/tmp/none", now: summer }).writes.length).toBe(3);
+    expect(buildPlan(makeConfig(), jobs, { dryRun: true, uninstall: false, platform: "darwin", local: env }).writes.length).toBe(4);
+  });
+
+  it("applies a plan through the IO layer", () => {
+    const log: string[] = [];
+    const io = {
+      write: (p: string) => log.push(`w ${p}`),
+      remove: (p: string) => log.push(`r ${p}`),
+      exec: (c: string, a: string[]) => {
+        if (a[0] === "bootout") throw new Error("not loaded");
+        log.push(`x ${c} ${a[0]}`);
+      },
+    };
+    const report = applyPlan(launchdPlan(makeConfig(), jobs.slice(0, 1), env, false), io);
+    expect(log).toEqual(["w /Users/op/Library/LaunchAgents/dev.artemis.weekly-report.plist", "w /Users/op/Library/LaunchAgents/dev.artemis.carryout.plist", "x launchctl bootstrap", "x launchctl bootstrap"]);
+    expect(report.some((l) => l.startsWith("skipped launchctl bootout"))).toBe(true);
+    expect(describePlan({ writes: [], removes: ["/a"], commands: [{ cmd: "crontab", args: ["-"], input: "x\n" }], notes: ["n"] })).toBe("remove /a\nrun crontab -\nx\nnote: n");
+    expect(() => applyPlan({ writes: [], removes: [], commands: [{ cmd: "boom", args: [] }], notes: [] }, { ...io, exec: () => { throw new Error("fail"); } })).toThrow("fail");
+  });
+
+  it("the shipped jobs cover every scheduled skill the catalog implies", async () => {
+    const shipped = await loadJobs();
+    expect([...shipped.keys()].sort()).toEqual([
+      "agent-readiness",
+      "ai-visibility",
+      "change-pipeline",
+      "competitor-watch",
+      "content-performance",
+      "context-health",
+      "daily-review",
+      "listening",
+      "os-health",
+      "social-pipeline",
+      "weekly-report",
+    ]);
+    expect(shipped.get("change-pipeline")!.webhook).toBe("deploy");
+    expect(scheduledEntries(makeConfig(), shipped.values()).length).toBe(12);
+  });
+
+  it("rejects invalid job files", () => {
+    expect(() => defineJob({ name: "Bad Name", skill: "x", schedule: "daily 07:00", tools: ["quiver.read"], timeoutSec: 60, hosted: true })).toThrow(/kebab-case/);
+    expect(() => defineJob({ name: "x", skill: "x", schedule: "sometimes", tools: ["quiver.read"], timeoutSec: 60, hosted: true })).toThrow(/schedule/);
+    expect(() => defineJob({ name: "x", skill: "x", tools: ["quiver.read"], timeoutSec: 60, hosted: true })).toThrow(/schedule or a webhook/);
+    expect(() => defineJob({ name: "x", skill: "x", schedule: "daily 07:00", tools: ["read"], timeoutSec: 60, hosted: true })).toThrow(/scope.action/);
+  });
+});
