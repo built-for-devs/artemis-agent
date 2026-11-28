@@ -11,6 +11,7 @@ import type { QuiverClient } from "../quiver/client.ts";
 import { cadenceOf } from "../quiver/client.ts";
 import type { PluginPaths } from "../skills/loader.ts";
 import { startTelemetry, type Telemetry } from "../telemetry/index.ts";
+import type { Sleep } from "../util/backoff.ts";
 import type { LogSink } from "../telemetry/logger.ts";
 import { buildFinding, type Finding } from "./finding.ts";
 import { runSkill, step, StepError } from "./skill.ts";
@@ -24,7 +25,12 @@ export interface RunDeps {
   now?: () => Date;
   sink?: LogSink;
   env?: NodeJS.ProcessEnv;
+  /** Waits between 429 retries (tests pass a no-op). */
+  sleep?: Sleep;
 }
+
+/** Quiver's lock runs five minutes past a run's timeout. */
+const LOCK_GRACE_SEC = 300;
 
 export interface RunRequest {
   job: JobDefinition;
@@ -129,6 +135,9 @@ export async function runJob(req: RunRequest, deps: RunDeps): Promise<RunOutcome
     return { status: "failed", runId: null, reason: errorMessage(err), decisionIds: [], costUsd: 0 };
   }
   tel.setRunId(runId);
+  // Nothing waits out a 429 past the run's lock (its timeout plus five minutes).
+  const runDeadline = now().getTime() + (job.timeoutSec + LOCK_GRACE_SEC) * 1000;
+  quiver.setWaitGuard((ms) => now().getTime() + ms < runDeadline);
   tel.log.event("run.started", { job: job.name, skill: job.skill, audience: audience ?? null });
 
   let daySpent = 0;
@@ -140,7 +149,15 @@ export async function runJob(req: RunRequest, deps: RunDeps): Promise<RunOutcome
     const cause = err instanceof AuthError || err instanceof QuiverUnreachableError ? err : new SpendUnavailableError(errorMessage(err));
     return finishFailed(new StepError("start", cause));
   }
-  const gw = new Gateway({ config, daySpentUsd: daySpent, telemetry: tel, ...(deps.adapterFactory ? { adapterFactory: deps.adapterFactory } : {}) });
+  const gw = new Gateway({
+    config,
+    daySpentUsd: daySpent,
+    telemetry: tel,
+    deadline: runDeadline,
+    now: () => now().getTime(),
+    ...(deps.sleep ? { sleep: deps.sleep } : {}),
+    ...(deps.adapterFactory ? { adapterFactory: deps.adapterFactory } : {}),
+  });
   gateway = gw;
 
   async function finishFailed(err: unknown): Promise<RunOutcome> {

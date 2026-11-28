@@ -2,7 +2,8 @@
 // metrics, and a guarded generic call for the model's tools. Context is read-only: the
 // forbidden tools are filtered from every list and refused on every call.
 import { z } from "zod";
-import { AuthError, ForbiddenToolError, QuiverToolError, QuiverUnreachableError, statusOf, TimeoutError } from "../errors.ts";
+import { AuthError, ForbiddenToolError, QuiverToolError, QuiverUnreachableError, RateLimitError, statusOf, TimeoutError } from "../errors.ts";
+import { realSleep, withBackoff, type Sleep } from "../util/backoff.ts";
 import { isForbidden } from "./tools.ts";
 import { connectHttp, type McpConnection, type ToolInfo } from "./transport.ts";
 
@@ -91,6 +92,7 @@ export function unwrapList(value: unknown, key: string): unknown[] {
   return [];
 }
 
+const RATE_TEXT = /\b(429|too many requests|rate limit(ed)?)\b/i;
 const AUTH_TEXT = /\b(401|403|unauthori[sz]ed|forbidden|invalid api key|invalid token)\b/i;
 const NETWORK = /(ECONNREFUSED|ENOTFOUND|ETIMEDOUT|EAI_AGAIN|fetch failed|network|socket hang up|request timed out|timed out after)/i;
 
@@ -100,8 +102,18 @@ export class QuiverClient {
   /** Every tool name actually invoked, for tests and the run log. */
   readonly calls: string[] = [];
 
-  constructor(conn: McpConnection) {
+  private readonly sleep: Sleep;
+  /** Whether a 429 wait of ms still fits (set by the run or cycle holding a lock). */
+  private canWait: (ms: number) => boolean = () => true;
+
+  constructor(conn: McpConnection, opts: { sleep?: Sleep } = {}) {
     this.conn = conn;
+    this.sleep = opts.sleep ?? realSleep;
+  }
+
+  /** Limits 429 waits to what fits before the caller's deadline. */
+  setWaitGuard(canWait: (ms: number) => boolean): void {
+    this.canWait = canWait;
   }
 
   static async connect(url: string, key: string, timeoutMs?: number): Promise<QuiverClient> {
@@ -114,6 +126,8 @@ export class QuiverClient {
 
   static mapError(err: unknown): Error {
     if (err instanceof AuthError || err instanceof QuiverUnreachableError) return err;
+    if (err instanceof RateLimitError) return err;
+    if (statusOf(err) === 429) return new RateLimitError("quiver", undefined, `rate limited by quiver: ${err instanceof Error ? err.message : String(err)}`);
     if (err instanceof TimeoutError) return new QuiverUnreachableError(`Quiver unreachable: ${err.message}`, { cause: err });
     const status = statusOf(err);
     const message = err instanceof Error ? err.message : String(err);
@@ -146,6 +160,11 @@ export class QuiverClient {
   async call(name: string, args: Record<string, unknown> = {}): Promise<unknown> {
     if (isForbidden(name)) throw new ForbiddenToolError(name);
     this.calls.push(name);
+    // A 429 backs off 1 then 5 minutes (same policy as carry-out), then fails.
+    return withBackoff(() => this.callOnce(name, args), { sleep: this.sleep, canWait: (ms) => this.canWait(ms) });
+  }
+
+  private async callOnce(name: string, args: Record<string, unknown>): Promise<unknown> {
     let res;
     try {
       res = await this.conn.callTool(name, args);
@@ -154,6 +173,7 @@ export class QuiverClient {
     }
     if (res.isError) {
       if (AUTH_TEXT.test(res.text)) throw new AuthError("quiver", 403, `auth quiver: ${name}: ${res.text}`);
+      if (RATE_TEXT.test(res.text)) throw new RateLimitError("quiver", undefined, `rate limited by quiver: ${name}: ${res.text}`);
       throw new QuiverToolError(name, res.text || "tool error");
     }
     return res.structured ?? parseJson(res.text);

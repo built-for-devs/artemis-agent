@@ -3,6 +3,7 @@
 import type { ArtemisConfig, Provider } from "../config.ts";
 import { ConfigError, SpendCapError } from "../errors.ts";
 import type { Telemetry } from "../telemetry/index.ts";
+import { realSleep, withBackoff, type Sleep } from "../util/backoff.ts";
 import { costOf, priceFor } from "./prices.ts";
 import { createHash } from "node:crypto";
 import { loggableMessages } from "./redact.ts";
@@ -36,6 +37,11 @@ export interface GatewayOptions {
   perJobUsd?: number;
   telemetry?: Telemetry;
   adapterFactory?: AdapterFactory;
+  /** Waits between 429 retries (1 then 5 minutes). */
+  sleep?: Sleep;
+  /** Epoch ms the run must finish by; a 429 wait that would cross it is not taken. */
+  deadline?: number;
+  now?: () => number;
 }
 
 export class Gateway {
@@ -46,8 +52,14 @@ export class Gateway {
   private readonly telemetry: Telemetry | undefined;
   private readonly factory: AdapterFactory;
   private readonly adapters = new Map<Provider, ProviderAdapter>();
+  private readonly sleep: Sleep;
+  private readonly deadline: number | undefined;
+  private readonly clock: () => number;
 
   constructor(opts: GatewayOptions) {
+    this.sleep = opts.sleep ?? realSleep;
+    this.deadline = opts.deadline;
+    this.clock = opts.now ?? Date.now;
     this.config = opts.config;
     this.daySpentUsd = opts.daySpentUsd ?? 0;
     this.perJobUsd = opts.perJobUsd ?? opts.config.models.spend.perJobUsd;
@@ -110,7 +122,12 @@ export class Gateway {
     const purpose = req.purpose ?? "complete";
     const run = async (): Promise<CompletionResult> => {
       const started = Date.now();
-      const res = await adapter.complete(model, req);
+      // A 429 backs off 1 then 5 minutes, then fails the run (which raises a decision).
+      const res = await withBackoff(() => adapter.complete(model, req), {
+        sleep: this.sleep,
+        canWait: (ms) => this.deadline === undefined || this.clock() + ms < this.deadline,
+        onWait: (ms, attempt) => this.telemetry?.log.event("gateway.backoff", { provider, wait_ms: ms, attempt }, "warn"),
+      });
       const costUsd = costOf(res.usage, price);
       const traceRow: CallTrace = {
         purpose,

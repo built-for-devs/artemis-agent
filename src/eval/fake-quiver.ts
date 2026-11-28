@@ -61,6 +61,8 @@ export interface FakeQuiverOptions {
   now?: () => Date;
   /** Jobs whose schedule is daily or weekly (a second run the same day is refused without force). */
   dailyJobs?: string[];
+  /** The client's wait between 429 retries. */
+  sleep?: (ms: number) => Promise<void>;
 }
 
 export class FakeQuiver {
@@ -79,12 +81,14 @@ export class FakeQuiver {
   private seq = 0;
   private readonly now: () => Date;
   private readonly dailyJobs: Set<string>;
+  private readonly sleep: ((ms: number) => Promise<void>) | undefined;
   readonly tools: Record<string, ToolSpec>;
 
   constructor(ws: Workspace, opts: FakeQuiverOptions = {}) {
     this.ws = structuredClone(ws);
     this.now = opts.now ?? (() => new Date());
     this.dailyJobs = new Set(opts.dailyJobs ?? []);
+    this.sleep = opts.sleep;
     this.tools = this.buildTools();
   }
 
@@ -308,6 +312,6 @@ export class FakeQuiver {
     });
     const [clientSide, serverSide] = InMemoryTransport.createLinkedPair();
     await server.connect(serverSide);
-    return new QuiverClient(await connectTransport(clientSide));
+    return new QuiverClient(await connectTransport(clientSide), this.sleep ? { sleep: this.sleep } : {});
   }
 }

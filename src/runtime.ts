@@ -48,6 +48,7 @@ function passDeps(deps: RuntimeDeps) {
     ...(deps.now ? { now: deps.now } : {}),
     ...(deps.sink ? { sink: deps.sink } : {}),
     ...(deps.env ? { env: deps.env } : {}),
+    ...(deps.sleep ? { sleep: deps.sleep } : {}),
   };
 }
 
@@ -111,6 +112,8 @@ export async function runCarryoutCycle(config: ArtemisConfig, deps: RuntimeDeps 
       return { status: "refused", reason: started.reason };
     }
     tel.setRunId(started.runId);
+    const deadline = startedAt + timeoutSec * 1000;
+    quiver.setWaitGuard((ms) => now().getTime() + ms < deadline);
     let daySpent: number;
     try {
       // Fail closed: without today's spend the day cap cannot be enforced.
@@ -133,7 +136,15 @@ export async function runCarryoutCycle(config: ArtemisConfig, deps: RuntimeDeps 
       await tel.end("failed");
       return { status: "failed", reason: error };
     }
-    const gateway = new Gateway({ config, daySpentUsd: daySpent, telemetry: tel, ...(deps.adapterFactory ? { adapterFactory: deps.adapterFactory } : {}) });
+    const gateway = new Gateway({
+      config,
+      daySpentUsd: daySpent,
+      telemetry: tel,
+      deadline,
+      now: () => now().getTime(),
+      ...(deps.sleep ? { sleep: deps.sleep } : {}),
+      ...(deps.adapterFactory ? { adapterFactory: deps.adapterFactory } : {}),
+    });
     const outbound = new Outbound({ config, ...(deps.fetch ? { fetch: deps.fetch } : {}), ...(deps.governance ? { governance: deps.governance } : {}) });
     try {
       const summary = await runCarryout({
@@ -142,7 +153,7 @@ export async function runCarryoutCycle(config: ArtemisConfig, deps: RuntimeDeps 
         sleep: deps.sleep ?? realSleep,
         now,
         log: tel.log,
-        deadline: new Date(startedAt + timeoutSec * 1000),
+        deadline: new Date(deadline),
         results: deps.results ?? carriedOut,
         rerunMs: (skill) => ([...jobs.values()].find((j) => j.skill === skill)?.timeoutSec ?? 600) * 1000,
         span: (name, attrs, fn) => tel.span(name, attrs, () => fn()),
