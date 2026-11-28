@@ -1,0 +1,132 @@
+// Local host: launchd plists on macOS (~/Library/LaunchAgents), a crontab block elsewhere.
+// Each entry runs the CLI through a login shell so the operator's profile supplies the
+// secrets; no secret is written into a plist or the crontab.
+import { join } from "node:path";
+import type { ArtemisConfig } from "../../config.ts";
+import type { JobDefinition } from "../../job.ts";
+import { shiftSchedule, toCron } from "../../triggers/schedule.ts";
+import { emptyPlan, scheduledEntries, type InstallPlan, type ScheduledEntry } from "../plan.ts";
+
+export const LABEL_PREFIX = "dev.artemis.";
+export const CRON_BEGIN = "# >>> artemis-agent (managed by artemis schedule install)";
+export const CRON_END = "# <<< artemis-agent";
+
+export interface LocalEnv {
+  home: string;
+  cwd: string;
+  uid: number;
+  shell: string;
+  machineTz: string;
+  now: Date;
+  /** Current crontab contents (crontab -l), for the cron path. */
+  currentCrontab?: string;
+}
+
+function xml(s: string): string {
+  return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+}
+
+function shellQuote(s: string): string {
+  return `'${s.replace(/'/g, `'\\''`)}'`;
+}
+
+export function commandLine(env: LocalEnv, entry: ScheduledEntry): string {
+  return `cd ${shellQuote(env.cwd)} && exec node dist/src/cli.js ${entry.args.map(shellQuote).join(" ")}`;
+}
+
+export function plistFor(config: ArtemisConfig, env: LocalEnv, entry: ScheduledEntry): string {
+  const s = shiftSchedule(entry.schedule, config.timezone, env.machineTz, env.now);
+  let when: string;
+  if (s.kind === "interval") {
+    when = `  <key>StartInterval</key>\n  <integer>${s.minutes * 60}</integer>`;
+  } else {
+    const fields = [
+      ...(s.kind === "weekly" ? [`    <key>Weekday</key>\n    <integer>${s.weekday}</integer>`] : []),
+      `    <key>Hour</key>\n    <integer>${s.hour}</integer>`,
+      `    <key>Minute</key>\n    <integer>${s.minute}</integer>`,
+    ];
+    when = `  <key>StartCalendarInterval</key>\n  <dict>\n${fields.join("\n")}\n  </dict>`;
+  }
+  const logDir = join(env.cwd, config.logs.dir, "launchd");
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>Label</key>
+  <string>${LABEL_PREFIX}${entry.name}</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>${xml(env.shell)}</string>
+    <string>-lc</string>
+    <string>${xml(commandLine(env, entry))}</string>
+  </array>
+  <key>WorkingDirectory</key>
+  <string>${xml(env.cwd)}</string>
+${when}
+  <key>StandardOutPath</key>
+  <string>${xml(join(logDir, `${entry.name}.out.log`))}</string>
+  <key>StandardErrorPath</key>
+  <string>${xml(join(logDir, `${entry.name}.err.log`))}</string>
+</dict>
+</plist>
+`;
+}
+
+export function launchdPlan(config: ArtemisConfig, jobs: Iterable<JobDefinition>, env: LocalEnv, uninstall: boolean): InstallPlan {
+  const plan = emptyPlan();
+  const domain = `gui/${env.uid}`;
+  for (const entry of scheduledEntries(config, jobs)) {
+    const path = join(env.home, "Library", "LaunchAgents", `${LABEL_PREFIX}${entry.name}.plist`);
+    plan.commands.push({ cmd: "launchctl", args: ["bootout", `${domain}/${LABEL_PREFIX}${entry.name}`], optional: true });
+    if (uninstall) {
+      plan.removes.push(path);
+      continue;
+    }
+    plan.writes.push({ path, content: plistFor(config, env, entry) });
+  }
+  if (!uninstall) {
+    for (const w of plan.writes) plan.commands.push({ cmd: "launchctl", args: ["bootstrap", domain, w.path] });
+    if (config.timezone !== env.machineTz) {
+      plan.notes.push(`times converted from ${config.timezone} to this machine's ${env.machineTz}; re-run install when daylight saving changes either offset`);
+    }
+  }
+  return plan;
+}
+
+export function cronLines(config: ArtemisConfig, jobs: Iterable<JobDefinition>, env: LocalEnv): string[] {
+  const lines = [CRON_BEGIN, `CRON_TZ=${config.timezone}`];
+  for (const entry of scheduledEntries(config, jobs)) {
+    lines.push(`${toCron(entry.schedule)} ${env.shell} -lc ${shellQuote(commandLine(env, entry))} >> ${shellQuote(join(env.cwd, config.logs.dir, "cron.log"))} 2>&1`);
+  }
+  lines.push(CRON_END);
+  return lines;
+}
+
+/** Replaces the managed block in a crontab, keeping every other line. */
+export function mergeCrontab(current: string, block: string[] | null): string {
+  const lines = current.split("\n");
+  const out: string[] = [];
+  let inside = false;
+  for (const line of lines) {
+    if (line === CRON_BEGIN) {
+      inside = true;
+      continue;
+    }
+    if (line === CRON_END) {
+      inside = false;
+      continue;
+    }
+    if (!inside) out.push(line);
+  }
+  while (out.length > 0 && out[out.length - 1] === "") out.pop();
+  if (block) out.push(...block);
+  return out.join("\n") + "\n";
+}
+
+export function cronPlan(config: ArtemisConfig, jobs: Iterable<JobDefinition>, env: LocalEnv, uninstall: boolean): InstallPlan {
+  const plan = emptyPlan();
+  const next = mergeCrontab(env.currentCrontab ?? "", uninstall ? null : cronLines(config, jobs, env));
+  plan.commands.push({ cmd: "crontab", args: ["-"], input: next });
+  plan.notes.push("CRON_TZ is honoured by cronie and Vixie cron; on a cron without it, set the machine timezone to the config's");
+  return plan;
+}

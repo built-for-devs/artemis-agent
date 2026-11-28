@@ -1,0 +1,179 @@
+// Wiring shared by the CLI and every host entry point: connect to Quiver, run a job,
+// run a carry-out cycle, handle the deploy webhook.
+import { runCarryout, type CarryoutSummary } from "./carryout/index.ts";
+import { realSleep, type Sleep } from "./carryout/backoff.ts";
+import { secretsOf, type ArtemisConfig } from "./config.ts";
+import { Outbound, type GovernanceCheck } from "./connectors/index.ts";
+import type { FetchLike } from "./connectors/http.ts";
+import { errorMessage } from "./errors.ts";
+import { Gateway, type AdapterFactory } from "./gateway/index.ts";
+import { createRedactor } from "./gateway/redact.ts";
+import type { JobDefinition } from "./job.ts";
+import { loadJobs } from "./jobs.ts";
+import { formatRunNotification, postWebhook } from "./notify/index.ts";
+import { QuiverClient } from "./quiver/client.ts";
+import { buildFinding } from "./runner/finding.ts";
+import { runJob, type RunOutcome } from "./runner/index.ts";
+import { runSkill } from "./runner/skill.ts";
+import type { PluginPaths } from "./skills/loader.ts";
+import { startTelemetry } from "./telemetry/index.ts";
+import type { LogSink } from "./telemetry/logger.ts";
+import { handleDeployWebhook, type WebhookResult } from "./triggers/webhook.ts";
+
+export interface RuntimeDeps {
+  quiver?: QuiverClient;
+  plugin?: PluginPaths;
+  adapterFactory?: AdapterFactory;
+  fetch?: FetchLike;
+  governance?: GovernanceCheck;
+  sleep?: Sleep;
+  now?: () => Date;
+  sink?: LogSink;
+  jobs?: Map<string, JobDefinition>;
+  env?: NodeJS.ProcessEnv;
+}
+
+export async function connectQuiver(config: ArtemisConfig, deps: RuntimeDeps = {}): Promise<QuiverClient> {
+  return deps.quiver ?? QuiverClient.connect(config.quiver.url, config.quiver.key);
+}
+
+function passDeps(deps: RuntimeDeps) {
+  return {
+    ...(deps.plugin ? { plugin: deps.plugin } : {}),
+    ...(deps.adapterFactory ? { adapterFactory: deps.adapterFactory } : {}),
+    ...(deps.fetch ? { fetch: deps.fetch } : {}),
+    ...(deps.now ? { now: deps.now } : {}),
+    ...(deps.sink ? { sink: deps.sink } : {}),
+    ...(deps.env ? { env: deps.env } : {}),
+  };
+}
+
+export async function runNamedJob(
+  config: ArtemisConfig,
+  name: string,
+  opts: { force?: boolean; audience?: string; inputs?: Record<string, unknown> } = {},
+  deps: RuntimeDeps = {},
+): Promise<RunOutcome> {
+  const jobs = deps.jobs ?? (await loadJobs());
+  const job = jobs.get(name);
+  if (!job) throw new Error(`no job named ${name}; jobs: ${[...jobs.keys()].join(", ")}`);
+  const quiver = await connectQuiver(config, deps);
+  try {
+    return await runJob(
+      {
+        job,
+        ...(opts.force ? { force: true } : {}),
+        ...(opts.audience ? { audience: opts.audience } : {}),
+        ...(opts.inputs ? { inputs: opts.inputs } : {}),
+      },
+      { config, quiver, ...passDeps(deps) },
+    );
+  } finally {
+    if (!deps.quiver) await quiver.close();
+  }
+}
+
+const CARRYOUT_JOB = "carryout";
+const CARRYOUT_TIMEOUT_SEC = 900;
+const DEFAULT_RERUN_SCOPES = ["quiver.read", "quiver.saveArtifact", "quiver.saveContent", "quiver.research", "quiver.tasks"];
+
+/** One carry-out cycle under its own run (the lock keeps two cycles from overlapping). */
+export async function runCarryoutCycle(config: ArtemisConfig, deps: RuntimeDeps = {}): Promise<{ status: "done" | "failed" | "refused"; summary?: CarryoutSummary; reason?: string }> {
+  const now = deps.now ?? (() => new Date());
+  const quiver = await connectQuiver(config, deps);
+  const jobs = deps.jobs ?? (await loadJobs());
+  const tel = startTelemetry({
+    config,
+    job: CARRYOUT_JOB,
+    runId: `local-${now().getTime()}`,
+    redact: createRedactor(secretsOf(config)),
+    ...(deps.sink ? { sink: deps.sink } : {}),
+    ...(deps.env ? { env: deps.env } : {}),
+    now: now(),
+  });
+  try {
+    const started = await quiver.runStarted(CARRYOUT_JOB, CARRYOUT_TIMEOUT_SEC, false);
+    if (started.status === "refused") {
+      await tel.end("done");
+      return { status: "refused", reason: started.reason };
+    }
+    tel.setRunId(started.runId);
+    const daySpent = await quiver.spend("day").catch(() => 0);
+    const gateway = new Gateway({ config, daySpentUsd: daySpent, telemetry: tel, ...(deps.adapterFactory ? { adapterFactory: deps.adapterFactory } : {}) });
+    const outbound = new Outbound({ config, ...(deps.fetch ? { fetch: deps.fetch } : {}), ...(deps.governance ? { governance: deps.governance } : {}) });
+    try {
+      const summary = await runCarryout({
+        quiver,
+        outbound,
+        sleep: deps.sleep ?? realSleep,
+        now,
+        log: tel.log,
+        span: (name, attrs, fn) => tel.span(name, attrs, () => fn()),
+        rerunSkill: async (skill, inputs) => {
+          const job = [...jobs.values()].find((j) => j.skill === skill);
+          const res = await runSkill(
+            {
+              skillName: skill,
+              jobName: CARRYOUT_JOB,
+              runId: started.runId,
+              scopes: job?.tools ?? DEFAULT_RERUN_SCOPES,
+              audience: typeof inputs["audience"] === "string" ? inputs["audience"] : job?.audience,
+              facts: {},
+              inputs,
+              timeoutSec: job?.timeoutSec ?? 600,
+            },
+            { config, quiver, gateway, telemetry: tel, now, ...(deps.plugin ? { plugin: deps.plugin } : {}), ...(deps.fetch ? { fetch: deps.fetch } : {}) },
+          );
+          return res.finish.artifact_url ? { resultUrl: res.finish.artifact_url } : {};
+        },
+      });
+      const finding = buildFinding({
+        headline: `${summary.done.length} of ${summary.done.length + summary.failed.length + summary.deferred.length} carried out`,
+        line: `${summary.declined.length} declined, ${summary.deferred.length} left answered for the next cycle, ${summary.failed.length} failed.`,
+        produced: summary.newDecisions.map((id) => ({ kind: "decision" as const, id })),
+        costUsd: gateway.costUsd,
+      });
+      if (summary.failed.length > 0) {
+        const ok = await postWebhook(config.notify.webhook, formatRunNotification(CARRYOUT_JOB, "done", finding), deps.fetch);
+        if (ok) finding.delivered.push("webhook");
+      }
+      await quiver.runFinished({ runId: started.runId, status: "done", costUsd: gateway.costUsd, summary: finding, decisionsCreated: summary.newDecisions.length });
+      await tel.end("done");
+      return { status: "done", summary };
+    } catch (err) {
+      const error = errorMessage(err);
+      const finding = buildFinding({ headline: "0 carried out", line: `Carry-out failed: ${error}.`, costUsd: gateway.costUsd, failedStep: "carryout" });
+      await quiver
+        .runFinished({ runId: started.runId, status: "failed", costUsd: gateway.costUsd, summary: finding, failedStep: "carryout", error })
+        .catch(() => undefined);
+      await tel.end("failed");
+      return { status: "failed", reason: error };
+    }
+  } catch (err) {
+    tel.log.event("carryout.start_failed", { error: errorMessage(err) }, "error");
+    await tel.end("failed");
+    return { status: "failed", reason: errorMessage(err) };
+  } finally {
+    if (!deps.quiver) await quiver.close();
+  }
+}
+
+/** The deploy webhook bound to the change-pipeline job. */
+export async function deployWebhook(config: ArtemisConfig, req: { rawBody: string; headers: Record<string, string | undefined> }, deps: RuntimeDeps = {}): Promise<WebhookResult> {
+  let quiver: QuiverClient | undefined;
+  const getQuiver = async (): Promise<QuiverClient> => (quiver ??= await connectQuiver(config, deps));
+  try {
+    return await handleDeployWebhook(req, {
+      config,
+      quiver: getQuiver,
+      runChangePipeline: async (event) => {
+        const jobs = deps.jobs ?? (await loadJobs());
+        const job = [...jobs.values()].find((j) => j.webhook === "deploy");
+        if (!job) return { status: "failed" };
+        return runJob({ job, inputs: { event } }, { config, quiver: await getQuiver(), ...passDeps(deps) });
+      },
+    });
+  } finally {
+    if (quiver && !deps.quiver) await quiver.close();
+  }
+}
