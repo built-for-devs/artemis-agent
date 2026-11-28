@@ -99,7 +99,11 @@ describe("agent loop and tools", () => {
       return new Response("<html>hi</html>", { headers: { "content-type": "text/html" } });
     };
     const config = makeConfig({ treg: { token: "tt_123" }, connectors: { github: "ghp_123456789012345678901234" } });
-    const reg = await buildRegistry({ scopes: ["quiver.read", "treg.read", "repo.read", "browser.read"], quiver: client, skill, config, plugin: PLUGIN, fetch, log: undefined });
+    const page = {
+      resolve: async () => [{ address: "93.184.216.34", family: 4 as const }],
+      transport: async () => ({ status: 200, headers: { "content-type": "text/html" }, body: (async function* () { yield new TextEncoder().encode("<html>hi</html>"); })() }),
+    };
+    const reg = await buildRegistry({ scopes: ["quiver.read", "treg.read", "repo.read", "browser.read"], quiver: client, skill, config, plugin: PLUGIN, fetch, page, log: undefined });
     expect(reg.names()).toEqual(expect.arrayContaining(["treg_call", "github_commit", "github_compare", "fetch_page", "read_skill_file", "load_adapter", "get_context"]));
     expect((await reg.execute({ id: "1", name: "read_skill_file", input: { path: "references/demo-report-template.md" } })).output).toContain("Scorecard");
     expect((await reg.execute({ id: "2", name: "load_adapter", input: { name: "treg" } })).output).toContain("Call providers");
@@ -111,8 +115,8 @@ describe("agent loop and tools", () => {
     expect((await reg.execute({ id: "8", name: "missing", input: {} })).isError).toBe(true);
     expect((await reg.execute({ id: "9", name: "read_skill_file", input: { path: "../../x" } })).isError).toBe(true);
     expect(urls[0]).toBe("https://treg.to/call/dataforseo/serp/google/organic/live/advanced?a=1");
-    await expect(fetchPage(fetch, "http://localhost:3000/")).rejects.toThrow(/private/);
-    await expect(fetchPage(fetch, "file:///etc/passwd")).rejects.toThrow(/http/);
+    await expect(fetchPage("http://localhost:3000/", undefined, { resolve: async () => [{ address: "127.0.0.1", family: 4 }] })).rejects.toThrow(/private/);
+    await expect(fetchPage("file:///etc/passwd")).rejects.toThrow(/http/);
     expect(idsIn({ id: "a", nested: [{ artifact_id: "b" }], other: 1 })).toEqual(["a", "b"]);
   });
 

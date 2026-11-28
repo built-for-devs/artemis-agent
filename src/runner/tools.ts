@@ -12,6 +12,7 @@ import type { QuiverClient } from "../quiver/client.ts";
 import { quiverToolsForScopes } from "../quiver/tools.ts";
 import { listSkillReferences, loadAdapter, readSkillFile, type PluginPaths, type Skill } from "../skills/loader.ts";
 import type { RunLog } from "../telemetry/logger.ts";
+import { safeFetch, type SafeFetchDeps } from "./safe-fetch.ts";
 
 export const FinishSchema = z.object({
   output: z.string().default(""),
@@ -161,6 +162,8 @@ export interface RegistryOptions {
   plugin?: PluginPaths;
   log?: RunLog;
   fetch?: FetchLike;
+  /** Resolver and transport for fetch_page (tests). */
+  page?: SafeFetchDeps;
 }
 
 /** Scopes that route through Treg (analytics, search console, social and paid data). */
@@ -246,35 +249,32 @@ export async function buildRegistry(opts: RegistryOptions): Promise<ToolRegistry
   }
 
   if (opts.scopes.includes("browser.read")) {
-    const fetcher = opts.fetch ?? fetch;
+    const pageDeps = opts.page ?? {};
     reg.add(
       {
         name: "fetch_page",
         description: "GET a public URL the way an AI crawler does (no JavaScript). Returns status, headers and up to 60,000 characters of body.",
         inputSchema: { type: "object", properties: { url: { type: "string" }, user_agent: { type: "string" } }, required: ["url"] },
       },
-      async (input) => fetchPage(fetcher, String(input["url"]), input["user_agent"] ? String(input["user_agent"]) : undefined),
+      async (input) => fetchPage(String(input["url"]), input["user_agent"] ? String(input["user_agent"]) : undefined, pageDeps),
     );
   }
   return reg;
 }
 
-export async function fetchPage(f: FetchLike, url: string, userAgent?: string): Promise<unknown> {
-  const parsed = new URL(url);
-  if (parsed.protocol !== "https:" && parsed.protocol !== "http:") throw new Error("only http and https URLs");
-  if (/^(localhost|127\.|10\.|192\.168\.|169\.254\.|0\.)/.test(parsed.hostname) || parsed.hostname.endsWith(".internal")) {
-    throw new Error("private addresses are not fetched");
-  }
-  const res = await f(url, { headers: { "User-Agent": userAgent ?? "artemis-agent (+https://github.com/tessak22/artemis-agent)" }, redirect: "follow" });
-  const body = await res.text();
+/** GET a public page for the model, through the SSRF guard in safe-fetch.ts. */
+export async function fetchPage(url: string, userAgent?: string, deps: SafeFetchDeps = {}): Promise<unknown> {
+  const res = await safeFetch(url, { headers: { "User-Agent": userAgent ?? "artemis-agent (+https://github.com/tessak22/artemis-agent)" } }, deps);
   return {
-    url,
+    url: res.url,
     status: res.status,
-    content_type: res.headers.get("content-type"),
-    body: body.slice(0, 60_000),
-    truncated: body.length > 60_000,
+    content_type: res.headers["content-type"] ?? null,
+    body: res.body.slice(0, PAGE_BODY_CHARS),
+    truncated: res.truncated || res.body.length > PAGE_BODY_CHARS,
   };
 }
+
+const PAGE_BODY_CHARS = 60_000;
 
 function stripSchema(schema: Record<string, unknown>): Record<string, unknown> {
   const { $schema: _schema, ...rest } = schema;
