@@ -1,0 +1,31 @@
+# Netlify host
+
+Each job has a scheduled function that only enqueues: scheduled functions have a 30-second limit. The work runs in one background function, which has 15 minutes. This works on the Free plan.
+
+Source: https://docs.netlify.com/build/functions/scheduled-functions/ and https://docs.netlify.com/build/functions/background-functions/.
+
+## Install
+
+```sh
+npm install
+npm run build
+node dist/src/cli.js schedule install --dry-run
+node dist/src/cli.js schedule install
+```
+
+This writes:
+
+- `netlify/functions/artemis-<job>.mjs` per hosted job and for carry-out, each exporting `config = { schedule: "<cron in UTC>" }` and POSTing a signed `{ job }` body to the background function.
+- `netlify/functions/artemis-run-background.mjs`: the `-background` suffix makes it a background function; it verifies the signature, then runs the job or carry-out.
+- `netlify/functions/artemis-deploy-hook.mjs`, served at `/api/hooks/deploy`.
+- A managed block in `netlify.toml` (`[build] command = "npm run build"`, `[functions] directory` and `included_files` for `dist/` and the plugin's skills). Everything else in the file is kept.
+
+Netlify schedules are UTC; install converts from the config timezone using that day's offset. Jobs with `hosted: false` stay off Netlify. A job's `timeoutSec` must fit inside the background function's 15 minutes.
+
+## Environment
+
+`ARTEMIS_RUN_SECRET` (signs scheduled-to-background calls), `QUIVER_MCP_URL`, `QUIVER_AGENT_KEY`, `ANTHROPIC_API_KEY`, `ARTEMIS_HOST=netlify`, `DEPLOY_HOOK_SECRET` and any connector keys. Netlify sets `URL`, which the scheduled functions use to reach the background function.
+
+## Logs
+
+No disk: run logs go to stdout and Netlify's function logs. Set `OTEL_EXPORTER_OTLP_ENDPOINT` to export spans and logs.
