@@ -161,6 +161,7 @@ export class FakeQuiver {
       propose_context_update: { description: "Propose a context change.", handler: this.record("propose_context_update") },
       apply_context_update: { description: "Apply a context change.", handler: this.record("apply_context_update") },
       action_proposal: { description: "Approve or reject a proposal.", handler: this.record("action_proposal") },
+      restore_context_version: { description: "Restore an earlier context version.", handler: this.record("restore_context_version") },
       answer_decision: { description: "Answer a decision (members only).", handler: this.record("answer_decision") },
       // Decisions
       create_decision: {

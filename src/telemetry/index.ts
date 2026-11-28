@@ -32,7 +32,12 @@ export function hasDisk(host: ArtemisConfig["host"]): boolean {
   return host === "local" || host === "railway";
 }
 
+/** Run ids and job names become path segments, so only these characters are allowed. */
+export const SAFE_SEGMENT = /^[A-Za-z0-9_-]+$/;
+
 export function runLogPath(config: ArtemisConfig, job: string, runId: string): string {
+  if (!SAFE_SEGMENT.test(job)) throw new Error(`job name ${JSON.stringify(job)} is not safe in a log path`);
+  if (!SAFE_SEGMENT.test(runId)) throw new Error(`run id ${JSON.stringify(runId)} is not safe in a log path`);
   return join(resolve(config.logs.dir), job, `${runId}.jsonl`);
 }
 
@@ -161,6 +166,11 @@ export function startTelemetry(opts: TelemetryOptions): Telemetry {
     },
     setRunId(id: string) {
       if (id === runId) return;
+      if (!SAFE_SEGMENT.test(id)) {
+        // Keep writing to the current file; record the id instead of joining it into a path.
+        log.event("run_id.unsafe", { run_id_given: id.slice(0, 100) }, "warn");
+        return;
+      }
       runId = id;
       root.setAttribute("artemis.run_id", id);
       log = new RunLog({ job: opts.job, runId: id, sink: sinkFor(id), redact: opts.redact, ...(otelLogger ? { otel: otelLogger } : {}) });

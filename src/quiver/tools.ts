@@ -2,7 +2,7 @@
 // declared tool scopes map onto the tools the model sees.
 
 /** Context is read-only to the agent: these never reach the model or the client. */
-export const FORBIDDEN_TOOLS: readonly string[] = Object.freeze(["apply_context_update", "propose_context_update", "action_proposal"]);
+export const FORBIDDEN_TOOLS: readonly string[] = Object.freeze(["apply_context_update", "propose_context_update", "action_proposal", "restore_context_version"]);
 
 /** Exists on the server for members; the agent never answers a decision. */
 export const NEVER_CALLED: readonly string[] = Object.freeze(["answer_decision"]);

@@ -1,9 +1,10 @@
 // `artemis logs <run_id> [--follow]`: prints a run log from the local runs/ folder.
 import { existsSync, readdirSync, readFileSync, statSync, watch } from "node:fs";
 import { join } from "node:path";
+import { SAFE_SEGMENT } from "../telemetry/index.ts";
 
 export function findRunLog(dir: string, runId: string): string | null {
-  if (!/^[\w.-]+$/.test(runId) || !existsSync(dir)) return null;
+  if (!SAFE_SEGMENT.test(runId) || !existsSync(dir)) return null;
   for (const job of readdirSync(dir)) {
     const path = join(dir, job, `${runId}.jsonl`);
     if (existsSync(path)) return path;
