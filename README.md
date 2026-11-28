@@ -1,10 +1,10 @@
 # Artemis agent
 
-The Artemis agent runs the Artemis plugin's skills unattended against a Quiver Hosted workspace, and carries out the decisions people answer in Quiver. It runs scheduled jobs, reacts to merges and deploys, carries out answered decisions, and posts a summary to the workspace webhook when decisions are created or a job fails.
+The Artemis agent runs the Artemis plugin's skills unattended against a compatible Quiver Hosted workspace, and carries out the decisions people answer in Quiver. It runs scheduled jobs, reacts to merges and deploys, carries out answered decisions, and posts a summary to the workspace webhook when decisions are created or a job fails.
 
 It holds no marketing state, memory or run state. Context, research, artifacts, decisions, memory, locks, dedupe keys and spend all live in Quiver. The agent writes to disk only its own run logs, plus the scheduler config that `artemis schedule install` is named for.
 
-- TypeScript, ESM, Node 22 or newer. MIT.
+- TypeScript, ESM, Node.js 22.15.0 or later. MIT.
 - Skills come from the plugin package (`artemis-plugin`, an npm git dependency on `tessak22/artemis#main`), so each skill has one copy. A job file is a thin pointer to a skill plus a schedule, tools and limits.
 - One code path on every host: the agent loop runs in-process through the gateway. It never shells out to a CLI agent.
 
@@ -17,16 +17,10 @@ It holds no marketing state, memory or run state. Context, research, artifacts, 
 
 ## Install
 
-```sh
-git clone https://github.com/tessak22/artemis-agent.git
-cd artemis-agent
-npm install
-cp artemis.config.example.ts artemis.config.ts
-npm run build
-node dist/src/cli.js doctor
-```
+Follow the [Artemis agent guide in the Quiver docs](https://www.quivergtm.dev/docs/quiver/artemis-agent) to check compatibility, run one job, and preview the schedule. For interactive work, use the [Artemis plugin](https://github.com/built-for-devs/artemis) instead.
 
-`npm install` fetches the plugin from `github:tessak22/artemis#main`. To run against a local plugin checkout instead, set `ARTEMIS_SKILLS_DIR` to the checkout's root (the folder holding `skills/` and `adapters/`).
+> [!IMPORTANT]
+> Standard Quiver Hosted and self-hosted Quiver do not currently expose all the tools the runner needs, including `get_rubric` and `list_decisions`. A regular token from **Settings → API tokens** is not an agent key. Use an agent-enabled endpoint and a workspace-scoped agent credential, and don't run jobs or install a schedule until `artemis doctor` passes.
 
 ## Config
 
@@ -36,7 +30,7 @@ node dist/src/cli.js doctor
 import { defineConfig, env } from "./src/index.ts";
 
 export default defineConfig({
-  quiver: { url: env("QUIVER_MCP_URL") ?? "https://www.quivergtm.dev/api/mcp", key: env("QUIVER_AGENT_KEY") ?? "" },
+  quiver: { url: env("QUIVER_MCP_URL") ?? "", key: env("QUIVER_AGENT_KEY") ?? "" },
   models: {
     provider: "anthropic",
     design: "claude-opus-5-5",
@@ -107,7 +101,7 @@ Shipped jobs: `weekly-report`, `daily-review`, `ai-visibility`, `agent-readiness
 
 ## Commands
 
-Run from a built checkout as `node dist/src/cli.js <command>` (or `npx artemis <command>`).
+Run from a built checkout as `node dist/src/cli.js <command>` (or `npm run artemis -- <command>`).
 
 ### `artemis doctor`
 
