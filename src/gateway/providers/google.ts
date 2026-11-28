@@ -1,0 +1,69 @@
+// Google Gemini adapter through @google/genai. https://ai.google.dev/gemini-api/docs/function-calling
+import { GoogleGenAI, type Content } from "@google/genai";
+import { toServiceError } from "../../errors.ts";
+import type { CompletionRequest, Message, ProviderAdapter, ProviderResult } from "../types.ts";
+
+export function toGeminiContents(messages: Message[]): Content[] {
+  return messages.map((m) => ({
+    role: m.role === "assistant" ? "model" : "user",
+    parts: m.content.map((p) => {
+      switch (p.type) {
+        case "text":
+          return { text: p.text };
+        case "tool_call":
+          return { functionCall: { id: p.id, name: p.name, args: p.input } };
+        case "tool_result":
+          return { functionResponse: { id: p.id, name: p.name, response: p.isError ? { error: p.output } : { output: p.output } } };
+      }
+    }),
+  }));
+}
+
+export class GoogleAdapter implements ProviderAdapter {
+  private readonly client: GoogleGenAI;
+  constructor(apiKey: string) {
+    this.client = new GoogleGenAI({ apiKey });
+  }
+
+  async complete(model: string, req: CompletionRequest): Promise<ProviderResult> {
+    try {
+      const res = await this.client.models.generateContent({
+        model,
+        contents: toGeminiContents(req.messages),
+        config: {
+          systemInstruction: req.system,
+          maxOutputTokens: req.maxTokens ?? 8192,
+          ...(req.tools && req.tools.length > 0
+            ? {
+                tools: [
+                  {
+                    functionDeclarations: req.tools.map((t) => ({
+                      name: t.name,
+                      description: t.description,
+                      parametersJsonSchema: { type: "object", ...t.inputSchema },
+                    })),
+                  },
+                ],
+              }
+            : {}),
+        },
+      });
+      const calls = res.functionCalls ?? [];
+      return {
+        text: res.text ?? "",
+        toolCalls: calls.map((c, i) => ({
+          id: c.id ?? `call_${i}_${c.name ?? "tool"}`,
+          name: c.name ?? "",
+          input: (c.args ?? {}) as Record<string, unknown>,
+        })),
+        usage: {
+          inputTokens: res.usageMetadata?.promptTokenCount ?? 0,
+          outputTokens: res.usageMetadata?.candidatesTokenCount ?? 0,
+        },
+        stopReason: String(res.candidates?.[0]?.finishReason ?? "STOP"),
+      };
+    } catch (err) {
+      throw toServiceError("google", err);
+    }
+  }
+}

@@ -1,0 +1,143 @@
+// The only module that imports provider SDKs. complete() picks the model for a tier,
+// enforces the per-job and per-day spend caps, prices every call, and traces it.
+import type { ArtemisConfig, Provider } from "../config.ts";
+import { ConfigError, SpendCapError } from "../errors.ts";
+import type { Telemetry } from "../telemetry/index.ts";
+import { costOf, priceFor } from "./prices.ts";
+import { AnthropicAdapter } from "./providers/anthropic.ts";
+import { GoogleAdapter } from "./providers/google.ts";
+import { OPENROUTER_BASE_URL, OpenAIAdapter } from "./providers/openai.ts";
+import type { CallTrace, CompletionRequest, CompletionResult, ProviderAdapter } from "./types.ts";
+
+export * from "./types.ts";
+
+export type AdapterFactory = (provider: Provider, key: string) => ProviderAdapter;
+
+export const defaultAdapterFactory: AdapterFactory = (provider, key) => {
+  switch (provider) {
+    case "anthropic":
+      return new AnthropicAdapter(key);
+    case "openai":
+      return new OpenAIAdapter(key);
+    case "openrouter":
+      return new OpenAIAdapter(key, { baseURL: OPENROUTER_BASE_URL, service: "openrouter" });
+    case "google":
+      return new GoogleAdapter(key);
+  }
+};
+
+export interface GatewayOptions {
+  config: ArtemisConfig;
+  /** Spend already recorded today in Quiver (spend("day")) when the run started. */
+  daySpentUsd?: number;
+  /** Override the job cap (carry-out shares the job cap per decision). */
+  perJobUsd?: number;
+  telemetry?: Telemetry;
+  adapterFactory?: AdapterFactory;
+}
+
+export class Gateway {
+  readonly traces: CallTrace[] = [];
+  private readonly config: ArtemisConfig;
+  private readonly daySpentUsd: number;
+  private readonly perJobUsd: number;
+  private readonly telemetry: Telemetry | undefined;
+  private readonly factory: AdapterFactory;
+  private readonly adapters = new Map<Provider, ProviderAdapter>();
+
+  constructor(opts: GatewayOptions) {
+    this.config = opts.config;
+    this.daySpentUsd = opts.daySpentUsd ?? 0;
+    this.perJobUsd = opts.perJobUsd ?? opts.config.models.spend.perJobUsd;
+    this.telemetry = opts.telemetry;
+    this.factory = opts.adapterFactory ?? defaultAdapterFactory;
+  }
+
+  get costUsd(): number {
+    return this.traces.reduce((sum, t) => sum + t.costUsd, 0);
+  }
+
+  get tokens(): { input: number; output: number } {
+    return this.traces.reduce(
+      (acc, t) => ({ input: acc.input + t.inputTokens, output: acc.output + t.outputTokens }),
+      { input: 0, output: 0 },
+    );
+  }
+
+  /** Providers that have a key in config. */
+  availableProviders(): Provider[] {
+    return (Object.entries(this.config.models.keys) as [Provider, string | undefined][])
+      .filter(([, key]) => Boolean(key))
+      .map(([p]) => p);
+  }
+
+  modelFor(req: Pick<CompletionRequest, "tier" | "model">): string {
+    return req.model ?? this.config.models[req.tier];
+  }
+
+  /** Throws SpendCapError when either cap has been reached. */
+  checkCaps(): void {
+    const job = this.costUsd;
+    if (job >= this.perJobUsd) throw new SpendCapError("job", this.perJobUsd, job);
+    const day = this.daySpentUsd + job;
+    if (day >= this.config.models.spend.perDayUsd) throw new SpendCapError("day", this.config.models.spend.perDayUsd, day);
+  }
+
+  async complete(req: CompletionRequest): Promise<CompletionResult> {
+    const provider = req.provider ?? this.config.models.provider;
+    const model = this.modelFor(req);
+    const price = priceFor(model, this.config.models.prices);
+    this.checkCaps();
+    const adapter = this.adapterFor(provider);
+    const purpose = req.purpose ?? "complete";
+    const run = async (): Promise<CompletionResult> => {
+      const started = Date.now();
+      const res = await adapter.complete(model, req);
+      const costUsd = costOf(res.usage, price);
+      const traceRow: CallTrace = {
+        purpose,
+        tier: req.tier,
+        provider,
+        model,
+        inputTokens: res.usage.inputTokens,
+        outputTokens: res.usage.outputTokens,
+        costUsd,
+        ms: Date.now() - started,
+      };
+      this.traces.push(traceRow);
+      this.telemetry?.log.event("gateway.call", {
+        ...traceRow,
+        system: req.system,
+        messages: req.messages,
+        output: res.text,
+        tool_calls: res.toolCalls.map((c) => c.name),
+      });
+      return { ...res, provider, model, costUsd };
+    };
+    const result = this.telemetry
+      ? await this.telemetry.span("gateway.complete", { "gen_ai.request.model": model, "artemis.tier": req.tier, "artemis.purpose": purpose }, async (span) => {
+          const r = await run();
+          span.setAttributes({
+            "gen_ai.usage.input_tokens": r.usage.inputTokens,
+            "gen_ai.usage.output_tokens": r.usage.outputTokens,
+            "artemis.cost_usd": r.costUsd,
+            "gen_ai.system": provider,
+          });
+          return r;
+        })
+      : await run();
+    // Crossing a cap fails the job here; the runner turns it into a decision.
+    this.checkCaps();
+    return result;
+  }
+
+  private adapterFor(provider: Provider): ProviderAdapter {
+    const existing = this.adapters.get(provider);
+    if (existing) return existing;
+    const key = this.config.models.keys[provider];
+    if (!key) throw new ConfigError(`no key for provider ${provider} in config.models.keys`);
+    const adapter = this.factory(provider, key);
+    this.adapters.set(provider, adapter);
+    return adapter;
+  }
+}

@@ -1,0 +1,37 @@
+// Removes keys and tokens from anything before it is logged or exported.
+
+const PATTERNS: RegExp[] = [
+  /sk-ant-[A-Za-z0-9_-]{8,}/g,
+  /sk-(proj-|or-v1-)?[A-Za-z0-9_-]{16,}/g,
+  /gh[pousr]_[A-Za-z0-9]{20,}/g,
+  /github_pat_[A-Za-z0-9_]{20,}/g,
+  /xox[abprs]-[A-Za-z0-9-]{10,}/g,
+  /re_[A-Za-z0-9_]{16,}/g,
+  /AIza[0-9A-Za-z_-]{20,}/g,
+  /(Bearer|Basic)\s+[A-Za-z0-9._~+/=-]{8,}/gi,
+];
+
+const SENSITIVE_KEYS = /^(authorization|x-treg-token|api[-_]?key|token|secret|password|cookie)$/i;
+
+export type Redactor = (value: unknown) => unknown;
+
+export function createRedactor(secrets: string[]): Redactor {
+  const exact = [...new Set(secrets.filter((s) => s.length >= 6))].sort((a, b) => b.length - a.length);
+  const redactString = (s: string): string => {
+    let out = s;
+    for (const secret of exact) out = out.split(secret).join("[redacted]");
+    for (const re of PATTERNS) out = out.replace(re, "[redacted]");
+    return out;
+  };
+  const walk = (value: unknown, depth: number): unknown => {
+    if (typeof value === "string") return redactString(value);
+    if (depth > 12 || value === null || typeof value !== "object") return value;
+    if (Array.isArray(value)) return value.map((v) => walk(v, depth + 1));
+    const out: Record<string, unknown> = {};
+    for (const [k, v] of Object.entries(value)) {
+      out[k] = SENSITIVE_KEYS.test(k) && typeof v === "string" ? "[redacted]" : walk(v, depth + 1);
+    }
+    return out;
+  };
+  return (value) => walk(value, 0);
+}
