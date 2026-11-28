@@ -1,0 +1,18 @@
+[
+  {
+    "output_type": "content-strategy",
+    "audience": "any",
+    "shipped": true,
+    "high": 8,
+    "low": 5,
+    "dimensions": [
+      { "name": "Customer evidence", "scored": "Pillars and topics trace to research, quotes or customerLanguage.", "score_guide": "0 none; 2 some pillars; 4 every pillar; 5 every pillar and top topic cites a research entry or quote", "maps_to": "Discovery" },
+      { "name": "Pillars and clusters", "scored": "Three to five pillars with hub and spoke clusters tied to the product.", "score_guide": "0 a topic list; 2 pillars without clusters; 4 clusters with vague links; 5 hub and spoke per pillar with links named", "maps_to": "Discovery" },
+      { "name": "Buyer-stage coverage", "scored": "Awareness to implementation content with a keyword or question per piece.", "score_guide": "0 one stage; 2 two stages; 4 all stages, thin keywords; 5 all stages with a keyword per piece", "maps_to": "First Impression" },
+      { "name": "Prioritisation", "scored": "Pieces ranked with the scoring framework and an owner and date.", "score_guide": "0 unranked; 2 ranked without reasons; 4 ranked with scores; 5 ranked with scores, owners and dates", "maps_to": "Cross-cutting" }
+    ],
+    "sure_yes": ["Every pillar cites a research entry or quote", "The calendar names an owner and a date for each of the first four pieces"],
+    "sure_no": ["Uses a word from wordsToAvoid", "States a figure, customer or quote not in context, research or a cited source"],
+    "shape_prompt": "Write two to four sentences naming where strengths and gaps cluster and which dimension to fix first."
+  }
+]

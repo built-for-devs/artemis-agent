@@ -1,0 +1,4 @@
+[
+  { "id": "c_1", "name": "Hookstack", "url": "https://hookstack.example", "positioning": "Webhook retries as a service", "pricing": "Per endpoint" },
+  { "id": "c_2", "name": "In-house SQS queue", "url": null, "positioning": "Build it yourself on AWS", "pricing": "Engineer time" }
+]

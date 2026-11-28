@@ -1,0 +1,132 @@
+#!/usr/bin/env node
+// artemis: doctor, run, carryout, schedule install, report, logs, eval.
+import { resolve } from "node:path";
+import { Command } from "commander";
+import { doctor, formatChecks } from "./commands/doctor.ts";
+import { findRunLog, followLog, printLog } from "./commands/logs.ts";
+import { buildReport, formatReport } from "./commands/report.ts";
+import { loadConfig } from "./config.ts";
+import { errorMessage } from "./errors.ts";
+import { evalSkill, formatEvalResult } from "./eval/index.ts";
+import { installSchedule } from "./hosts/index.ts";
+import { loadJobs } from "./jobs.ts";
+import { packageRoot } from "./paths.ts";
+import { connectQuiver, runCarryoutCycle, runNamedJob } from "./runtime.ts";
+import { listSkills } from "./skills/loader.ts";
+
+const out = (s: string): void => {
+  process.stdout.write(`${s}\n`);
+};
+
+const program = new Command()
+  .name("artemis")
+  .description("Runs Artemis plugin skills unattended against Quiver and carries out answered decisions.")
+  .option("-c, --config <path>", "config file (default artemis.config.ts)");
+
+const config = () => loadConfig(program.opts<{ config?: string }>().config);
+
+program
+  .command("doctor")
+  .description("check config, Quiver, provider keys, Treg, connectors, skills, host tooling and telemetry")
+  .action(async () => {
+    const cfg = await config();
+    const checks = await doctor(cfg, [...(await loadJobs()).values()], { connectQuiver: () => connectQuiver(cfg) });
+    out(formatChecks(checks));
+    process.exitCode = checks.every((c) => c.ok) ? 0 : 1;
+  });
+
+program
+  .command("run <job>")
+  .description("run one job now")
+  .option("--force", "run even when this job already finished today (never overrides a live lock)")
+  .option("--audience <slug>", "audience entry to use instead of the job's")
+  .action(async (job: string, opts: { force?: boolean; audience?: string }) => {
+    const force = Boolean(opts.force) || process.env["FORCE"] === "1";
+    const outcome = await runNamedJob(await config(), job, { force, ...(opts.audience ? { audience: opts.audience } : {}) });
+    out(JSON.stringify({ status: outcome.status, run_id: outcome.runId, reason: outcome.reason ?? null, finding: outcome.finding ?? null }, null, 2));
+    process.exitCode = outcome.status === "failed" ? 1 : 0;
+  });
+
+program
+  .command("carryout")
+  .description("carry out decisions answered in Quiver")
+  .action(async () => {
+    const res = await runCarryoutCycle(await config());
+    out(JSON.stringify(res, null, 2));
+    process.exitCode = res.status === "failed" ? 1 : 0;
+  });
+
+program
+  .command("schedule")
+  .description("host scheduler config")
+  .command("install")
+  .description("write the host's scheduler config for every job and carry-out")
+  .option("--dry-run", "print what would be written")
+  .option("--uninstall", "remove what install wrote")
+  .action(async (opts: { dryRun?: boolean; uninstall?: boolean }) => {
+    const cfg = await config();
+    out(installSchedule(cfg, [...(await loadJobs()).values()], { dryRun: Boolean(opts.dryRun), uninstall: Boolean(opts.uninstall) }));
+  });
+
+program
+  .command("report")
+  .description("agreement between recommendations and answers, lowest-scoring skills, spend")
+  .action(async () => {
+    const quiver = await connectQuiver(await config());
+    try {
+      out(formatReport(await buildReport(quiver)));
+    } finally {
+      await quiver.close();
+    }
+  });
+
+program
+  .command("logs <runId>")
+  .description("print a run log from the local runs/ folder")
+  .option("--follow", "tail a running job")
+  .action(async (runId: string, opts: { follow?: boolean }) => {
+    const cfg = await config();
+    const path = findRunLog(resolve(cfg.logs.dir), runId);
+    if (!path) {
+      out(`no local log for ${runId} in ${resolve(cfg.logs.dir)}`);
+      process.exitCode = 1;
+      return;
+    }
+    if (opts.follow) await followLog(path, out);
+    else printLog(path, out);
+  });
+
+program
+  .command("eval [skill]")
+  .description("run a skill's evals against the fixture workspace and grade each assertion")
+  .option("--all", "every skill that has evals/evals.json")
+  .option("--fixtures <dir>", "fixture workspace", resolve(packageRoot(), "fixtures", "workspace"))
+  .action(async (skill: string | undefined, opts: { all?: boolean; fixtures: string }) => {
+    const cfg = await config();
+    const names = (opts.all ? await listSkills() : skill ? [skill] : []).filter((n) => n !== "conventions");
+    if (names.length === 0) {
+      out("name a skill or pass --all");
+      process.exitCode = 1;
+      return;
+    }
+    let failed = 0;
+    let cost = 0;
+    for (const name of names) {
+      try {
+        const res = await evalSkill(name, { config: cfg, fixtureDir: opts.fixtures });
+        cost += res.costUsd;
+        if (!res.passed) failed += 1;
+        out(formatEvalResult(res));
+      } catch (err) {
+        failed += 1;
+        out(`FAIL ${name}: ${errorMessage(err)}`);
+      }
+    }
+    out(`${names.length - failed} of ${names.length} skills passed; cost $${cost.toFixed(4)}`);
+    process.exitCode = failed > 0 ? 1 : 0;
+  });
+
+program.parseAsync(process.argv).catch((err: unknown) => {
+  process.stderr.write(`${errorMessage(err)}\n`);
+  process.exitCode = 1;
+});

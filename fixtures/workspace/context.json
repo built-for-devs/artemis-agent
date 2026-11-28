@@ -1,0 +1,35 @@
+{
+  "positioningStatement": "Relaywire is the webhook delivery layer for platform teams who need every event to arrive, in order, with a replay button.",
+  "productCategory": "Webhook infrastructure",
+  "coreProblem": "Teams hand-roll webhook retries and lose events silently when a consumer is down.",
+  "businessModel": "Usage-based SaaS with a free tier of 100,000 events a month.",
+  "icpDefinition": "Platform engineers at Series A to C SaaS companies who own outbound webhooks.",
+  "messagingPillars": ["Every event arrives", "Replay anything", "Ten-minute setup"],
+  "keyDifferentiators": ["Ordered delivery per endpoint", "Replay from the dashboard or API", "Signed payloads by default"],
+  "competitiveLandscape": "Hookstack and in-house queues built on SQS.",
+  "whyAlternativesFallShort": "Hookstack retries without ordering; in-house queues need an on-call owner.",
+  "customerLanguage": ["we lost events again", "the consumer was down for an hour", "who owns the retry queue"],
+  "proofPoints": [
+    { "claim": "99.99% delivery over the last 90 days", "evidence": "status page export, research entry r_2", "usable": ["site", "sales"] }
+  ],
+  "activeHypotheses": ["Platform engineers find us after an incident, not before."],
+  "brandVoice": "Plain, specific, calm. Short sentences. Numbers over adjectives.",
+  "wordsToUse": ["deliver", "replay", "endpoint", "ordered"],
+  "wordsToAvoid": ["seamless", "revolutionary", "best-in-class", "leverage"],
+  "audiences": {
+    "platform-engineers": {
+      "name": "Platform engineers",
+      "who": "Engineers who own the outbound webhook system at a Series A to C SaaS company.",
+      "measuredOn": "Incident count, on-call load, delivery success rate.",
+      "fears": "A customer finding a lost event before they do.",
+      "words": ["retry storm", "dead letter queue", "idempotency key"]
+    },
+    "engineering-leaders": {
+      "name": "Engineering leaders",
+      "who": "VPs and directors of engineering deciding build versus buy for integrations.",
+      "measuredOn": "Delivery dates, headcount spent on infrastructure, customer escalations.",
+      "fears": "A platform team stuck maintaining plumbing instead of shipping.",
+      "words": ["build versus buy", "undifferentiated work", "escalation"]
+    }
+  }
+}

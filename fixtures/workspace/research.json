@@ -1,0 +1,26 @@
+[
+  {
+    "id": "r_1",
+    "title": "Interview: platform lead at a payments startup",
+    "tags": ["platform-engineers", "incident"],
+    "themes": ["lost events during consumer outage", "retry queue has no owner"],
+    "quotes": [{ "text": "We found out from a customer that we had dropped 400 events.", "speaker": "Platform lead" }],
+    "date": "2026-10-14"
+  },
+  {
+    "id": "r_2",
+    "title": "Status page export, last 90 days",
+    "tags": ["proof"],
+    "themes": ["delivery success 99.99%"],
+    "quotes": [],
+    "date": "2026-11-01"
+  },
+  {
+    "id": "r_3",
+    "title": "Sales call: VP Engineering, logistics SaaS",
+    "tags": ["engineering-leaders", "build-vs-buy"],
+    "themes": ["two engineers spend a quarter a year on webhook plumbing"],
+    "quotes": [{ "text": "I would rather those two engineers ship features.", "speaker": "VP Engineering" }],
+    "date": "2026-11-12"
+  }
+]
