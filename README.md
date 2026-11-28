@@ -221,7 +221,7 @@ Per-host detail lives in `src/hosts/<name>/README.md`.
 - **Netlify** (`src/hosts/netlify`): a scheduled function per job enqueues (30-second limit), a background function runs it (15-minute ceiling). Works on Free.
 - **Railway** (`src/hosts/railway`): one persistent process with the webhook server and an in-process scheduler. No function limits.
 
-The deploy webhook is `POST /api/hooks/deploy` on every hosted target. It accepts GitHub `push` (to `watch.branch`), merged `pull_request` and successful `deployment_status` events, or any body `{ "repo": "owner/name", "sha": "..." }` signed the same way; verifies `X-Hub-Signature-256` (`sha256=` + HMAC-SHA256 of the raw body); dedupes by SHA with `last_seen` and `mark_seen` (marked only after the run succeeds); and runs `change-pipeline` with the event.
+The deploy webhook is `POST /api/hooks/deploy` on every hosted target. It accepts GitHub `push` (to `watch.branch`), merged `pull_request` and successful `deployment_status` events, or any body `{ "repo": "owner/name", "sha": "..." }` signed the same way; verifies `X-Hub-Signature-256` (`sha256=` + HMAC-SHA256 of the raw body); dedupes by SHA with `last_seen` and `mark_seen` (marked only after the run succeeds); answers `202`; and then runs `change-pipeline` with the event (`waitUntil` on Vercel, the background function on Netlify, an in-process queue on Railway and local). A run refused because the job's lock is held leaves the SHA unseen, so the next delivery or poll retries it. Railway caps the body at 1 MB.
 
 ## Gateway
 

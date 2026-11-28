@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { pollRepos } from "../src/triggers/poll.ts";
-import { handleDeployWebhook, parseDeployEvent, sign, verifySignature } from "../src/triggers/webhook.ts";
+import { acceptDeployWebhook, handleDeployWebhook, parseDeployEvent, processDeployEvent, sign, verifySignature } from "../src/triggers/webhook.ts";
 import { GitHubConnector } from "../src/connectors/github.ts";
 import { fakeQuiver, makeConfig } from "./helpers.ts";
 
@@ -50,6 +50,24 @@ describe("/api/hooks/deploy", () => {
     const second = await handleDeployWebhook(req, { config, quiver: async () => client, runChangePipeline: run });
     expect(second.body).toEqual({ duplicate: true, sha: "abc123" });
     expect(run).toHaveBeenCalledTimes(1);
+  });
+
+  it("accepts with 202 after verification and dedupe, before any pipeline work", async () => {
+    const { client } = await fakeQuiver();
+    const req = { rawBody: push, headers: { "x-hub-signature-256": sign(secret, push), "x-github-event": "push" } };
+    const accepted = await acceptDeployWebhook(req, { config, quiver: async () => client });
+    expect(accepted.result).toEqual({ status: 202, body: { accepted: true, sha: "abc123" } });
+    expect(accepted.event).toMatchObject({ repo: "acme/product", sha: "abc123" });
+  });
+
+  it("keeps a SHA unseen when the run is refused because a lock is held, for the next poll to retry", async () => {
+    const { fake, client } = await fakeQuiver();
+    const event = { repo: "acme/product", sha: "abc123", kind: "push" as const };
+    const out = await processDeployEvent(event, { quiver: async () => client, runChangePipeline: async () => ({ status: "refused" }) });
+    expect(out).toEqual({ status: "refused", retry: true });
+    expect(fake.seen.get("deploy:acme/product")).toBeUndefined();
+    expect(await processDeployEvent(event, { quiver: async () => client, runChangePipeline: async () => ({ status: "done" }) })).toEqual({ status: "done", retry: false });
+    expect(fake.seen.get("deploy:acme/product")).toEqual(["abc123"]);
   });
 
   it("does not mark a SHA seen when the run failed", async () => {

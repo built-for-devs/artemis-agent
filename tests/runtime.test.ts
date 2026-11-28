@@ -89,8 +89,12 @@ describe("runtime wiring", () => {
     const body = JSON.stringify({ ref: "refs/heads/main", after: "sha1", repository: { full_name: "acme/product" } });
     const adapter = new ScriptedAdapter([finish({ output: "Launch draft" }), judge([5, 5]), text("1. ok")]);
     const headers = { "x-hub-signature-256": sign(secret, body), "x-github-event": "push" };
-    const deps = { quiver: client, jobs, plugin: PLUGIN, adapterFactory: factoryFor(adapter), sink: new MemorySink(), env: {} };
-    expect((await deployWebhook(config, { rawBody: body, headers }, deps)).body).toEqual({ sha: "sha1", run: "done" });
+    const deferred: (() => Promise<void>)[] = [];
+    const deps = { quiver: client, jobs, plugin: PLUGIN, adapterFactory: factoryFor(adapter), sink: new MemorySink(), env: {}, defer: ({ run }: { run: () => Promise<void> }) => void deferred.push(run) };
+    // The response comes first; the pipeline runs after it.
+    expect(await deployWebhook(config, { rawBody: body, headers }, deps)).toEqual({ status: 202, body: { accepted: true, sha: "sha1" } });
+    expect(adapter.requests).toHaveLength(0);
+    await deferred[0]!();
     const prompt = (adapter.requests[0]!.req.messages[0]!.content[0] as { text: string }).text;
     expect(prompt).toContain('"sha": "sha1"');
     expect((await deployWebhook(config, { rawBody: body, headers }, deps)).body).toMatchObject({ duplicate: true });

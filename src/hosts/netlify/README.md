@@ -16,8 +16,8 @@ node dist/src/cli.js schedule install
 This writes:
 
 - `netlify/functions/artemis-<job>.mjs` per hosted job and for carry-out, each exporting `config = { schedule: "<cron in UTC>" }` and POSTing a signed `{ job }` body to the background function.
-- `netlify/functions/artemis-run-background.mjs`: the `-background` suffix makes it a background function; it verifies the signature, then runs the job or carry-out.
-- `netlify/functions/artemis-deploy-hook.mjs`, served at `/api/hooks/deploy`.
+- `netlify/functions/artemis-run-background.mjs`: the `-background` suffix makes it a background function; it verifies the signature (HMAC-SHA256 of `<X-Artemis-Timestamp>.<body>`, rejected when older than 5 minutes), checks the job is a known job, then runs the job, carry-out, or a deploy event.
+- `netlify/functions/artemis-deploy-hook.mjs`, served at `/api/hooks/deploy`: verifies and dedupes, answers `202`, and hands change-pipeline to the background function.
 - A managed block in `netlify.toml` (`[build] command = "npm run build"`, `[functions] directory` and `included_files` for `dist/` and the plugin's skills). Everything else in the file is kept.
 
 Netlify schedules are UTC; install converts from the config timezone using that day's offset. Jobs with `hosted: false` stay off Netlify. A job's `timeoutSec` must fit inside the background function's 15 minutes.

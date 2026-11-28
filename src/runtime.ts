@@ -19,7 +19,7 @@ import { runSkill } from "./runner/skill.ts";
 import type { PluginPaths } from "./skills/loader.ts";
 import { startTelemetry } from "./telemetry/index.ts";
 import type { LogSink } from "./telemetry/logger.ts";
-import { handleDeployWebhook, type WebhookResult } from "./triggers/webhook.ts";
+import { acceptDeployWebhook, processDeployEvent, type DeployEvent, type WebhookResult } from "./triggers/webhook.ts";
 
 export interface RuntimeDeps {
   quiver?: QuiverClient;
@@ -195,21 +195,56 @@ export async function runCarryoutCycle(config: ArtemisConfig, deps: RuntimeDeps 
   }
 }
 
-/** The deploy webhook bound to the change-pipeline job. */
-export async function deployWebhook(config: ArtemisConfig, req: { rawBody: string; headers: Record<string, string | undefined> }, deps: RuntimeDeps = {}): Promise<WebhookResult> {
-  let quiver: QuiverClient | undefined;
-  const getQuiver = async (): Promise<QuiverClient> => (quiver ??= await connectQuiver(config, deps));
+/** Work a host runs after it has answered the webhook. */
+export type DeferredDeploy = { event: DeployEvent; run: () => Promise<void> };
+export type Defer = (work: DeferredDeploy) => void | Promise<void>;
+
+/** Runs change-pipeline for an accepted deploy event on its own Quiver connection. */
+export async function runDeployEvent(config: ArtemisConfig, event: DeployEvent, deps: RuntimeDeps = {}): Promise<{ status: "done" | "failed" | "refused"; retry: boolean }> {
+  const quiver = await connectQuiver(config, deps);
   try {
-    return await handleDeployWebhook(req, {
-      config,
-      quiver: getQuiver,
-      runChangePipeline: async (event) => {
+    return await processDeployEvent(event, {
+      quiver: async () => quiver,
+      runChangePipeline: async (e) => {
         const jobs = deps.jobs ?? (await loadJobs());
         const job = [...jobs.values()].find((j) => j.webhook === "deploy");
         if (!job) return { status: "failed" };
-        return runJob({ job, inputs: { event } }, { config, quiver: await getQuiver(), ...passDeps(deps) });
+        return runJob({ job, inputs: { event: e } }, { config, quiver, ...passDeps(deps) });
       },
     });
+  } finally {
+    if (!deps.quiver) await quiver.close();
+  }
+}
+
+/** In-process background run (local, Railway): errors are logged, never thrown into the request. */
+const runInBackground: Defer = ({ event, run }) => {
+  void run().catch((err: unknown) => process.stderr.write(`${JSON.stringify({ event: "deploy.background_failed", sha: event.sha, error: errorMessage(err) })}\n`));
+};
+
+/**
+ * The deploy webhook: verify and dedupe, answer 202, then run change-pipeline through
+ * `defer` (waitUntil on Vercel, the background function on Netlify, an in-process queue on
+ * Railway and local). A defer that throws (the work could not be queued) answers 502 and
+ * leaves the SHA unseen, so the next delivery or poll retries it.
+ */
+export async function deployWebhook(
+  config: ArtemisConfig,
+  req: { rawBody: string; headers: Record<string, string | undefined> },
+  deps: RuntimeDeps & { defer?: Defer } = {},
+): Promise<WebhookResult> {
+  let quiver: QuiverClient | undefined;
+  try {
+    const accepted = await acceptDeployWebhook(req, { config, quiver: async () => (quiver ??= await connectQuiver(config, deps)) });
+    const event = accepted.event;
+    if (!event) return accepted.result;
+    try {
+      await (deps.defer ?? runInBackground)({ event, run: async () => void (await runDeployEvent(config, event, deps)) });
+    } catch (err) {
+      process.stderr.write(`${JSON.stringify({ event: "deploy.queue_failed", sha: event.sha, error: errorMessage(err) })}\n`);
+      return { status: 502, body: { error: "could not queue the run" } };
+    }
+    return accepted.result;
   } finally {
     if (quiver && !deps.quiver) await quiver.close();
   }

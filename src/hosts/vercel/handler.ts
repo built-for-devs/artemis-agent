@@ -1,11 +1,35 @@
 // Vercel function entry points (Web-standard Request/Response signature).
 // GET /api/cron/<job>: Vercel cron invocation, authorised by CRON_SECRET ("Bearer <secret>").
-// POST /api/hooks/deploy: GitHub webhook, authorised by X-Hub-Signature-256.
+// POST /api/hooks/deploy: GitHub webhook, authorised by X-Hub-Signature-256; answers 202 and
+// runs change-pipeline after the response with waitUntil.
+import { createHash, timingSafeEqual } from "node:crypto";
 import { loadConfig } from "../../config.ts";
-import { runCarryoutCycle, deployWebhook, runNamedJob } from "../../runtime.ts";
+import { deployWebhook, runCarryoutCycle, runNamedJob, type Defer } from "../../runtime.ts";
 
+/** Constant-time: both sides are hashed to equal length before comparing. */
 export function cronAuthorized(header: string | null, secret: string | undefined): boolean {
-  return Boolean(secret) && header === `Bearer ${secret}`;
+  if (!secret || header === null) return false;
+  const digest = (s: string): Buffer => createHash("sha256").update(s).digest();
+  return timingSafeEqual(digest(header), digest(`Bearer ${secret}`));
+}
+
+type WaitUntil = (promise: Promise<unknown>) => void;
+
+/**
+ * Vercel's waitUntil, read from the request context the runtime installs (what
+ * @vercel/functions' waitUntil does): https://vercel.com/docs/functions/functions-api-reference/vercel-functions-package#waituntil
+ */
+export function vercelWaitUntil(global: Record<symbol, unknown> = globalThis as unknown as Record<symbol, unknown>): WaitUntil | undefined {
+  const ctx = (global[Symbol.for("@vercel/request-context")] as { get?: () => { waitUntil?: WaitUntil } } | undefined)?.get?.();
+  return typeof ctx?.waitUntil === "function" ? ctx.waitUntil : undefined;
+}
+
+/** Runs the work after the response when waitUntil exists; otherwise before it, so it is not frozen mid-run. */
+export function vercelDefer(waitUntil: WaitUntil | undefined = vercelWaitUntil()): Defer {
+  return async ({ run }) => {
+    if (waitUntil) waitUntil(run());
+    else await run();
+  };
 }
 
 export async function GET(request: Request): Promise<Response> {
@@ -26,6 +50,6 @@ export async function POST(request: Request): Promise<Response> {
   request.headers.forEach((value, key) => {
     headers[key] = value;
   });
-  const result = await deployWebhook(config, { rawBody, headers });
+  const result = await deployWebhook(config, { rawBody, headers }, { defer: vercelDefer() });
   return Response.json(result.body, { status: result.status });
 }

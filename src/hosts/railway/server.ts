@@ -4,6 +4,7 @@ import { createServer } from "node:http";
 import { loadConfig } from "../../config.ts";
 import { loadJobs } from "../../jobs.ts";
 import { deployWebhook, runCarryoutCycle, runNamedJob } from "../../runtime.ts";
+import { railwayHandler } from "./http.ts";
 import { dueEntries, SerialQueue } from "./scheduler.ts";
 
 const config = await loadConfig();
@@ -28,24 +29,17 @@ function tick(): void {
   }
 }
 
-const server = createServer((req, res) => {
-  if (req.method === "GET" && req.url === "/health") {
-    res.writeHead(200, { "content-type": "application/json" }).end(JSON.stringify({ ok: true }));
-    return;
-  }
-  if (req.method === "POST" && req.url === "/api/hooks/deploy") {
-    const chunks: Buffer[] = [];
-    req.on("data", (c: Buffer) => chunks.push(c));
-    req.on("end", () => {
-      const headers = Object.fromEntries(Object.entries(req.headers).map(([k, v]) => [k, Array.isArray(v) ? v.join(",") : v]));
-      deployWebhook(config, { rawBody: Buffer.concat(chunks).toString("utf8"), headers }, { jobs })
-        .then((r) => res.writeHead(r.status, { "content-type": "application/json" }).end(JSON.stringify(r.body)))
-        .catch((err: unknown) => res.writeHead(500).end(err instanceof Error ? err.message : String(err)));
-    });
-    return;
-  }
-  res.writeHead(404).end();
-});
+// Accepted deploy deliveries run on the same serial queue as scheduled jobs, after the 202.
+const server = createServer(
+  railwayHandler({
+    webhook: (req, defer) => deployWebhook(config, req, { jobs, defer }),
+    defer: ({ event, run }) => {
+      const queued = queue.push(`deploy:${event.sha}`, run, (err) => log("deploy.error", { sha: event.sha, error: err instanceof Error ? err.message : String(err) }));
+      if (!queued) log("deploy.skip", { sha: event.sha, reason: "already queued" });
+    },
+    log,
+  }),
+);
 
 const port = Number(process.env["PORT"] ?? 3000);
 server.listen(port, () => log("server.listening", { port, jobs: [...jobs.keys()] }));

@@ -63,37 +63,66 @@ export interface WebhookResult {
   body: Record<string, unknown>;
 }
 
-export interface WebhookDeps {
+export interface AcceptDeps {
   config: ArtemisConfig;
   quiver: () => Promise<QuiverClient>;
+}
+
+export interface WebhookDeps extends AcceptDeps {
   /** Runs change-pipeline for the event; resolves after the run finished successfully. */
   runChangePipeline: (event: DeployEvent) => Promise<{ status: "done" | "failed" | "refused" }>;
 }
 
-export async function handleDeployWebhook(
+export function deploySource(repo: string): string {
+  return `${DEPLOY_SOURCE_PREFIX}${repo}`;
+}
+
+/**
+ * Verification and dedupe only: the response is ready before any pipeline work starts. An
+ * accepted delivery carries the event for the host to run after responding.
+ */
+export async function acceptDeployWebhook(
   req: { rawBody: string; headers: Record<string, string | undefined> },
-  deps: WebhookDeps,
-): Promise<WebhookResult> {
+  deps: AcceptDeps,
+): Promise<{ result: WebhookResult; event?: DeployEvent }> {
   const h = Object.fromEntries(Object.entries(req.headers).map(([k, v]) => [k.toLowerCase(), v]));
-  if (!deps.config.watch.deployHookSecret) return { status: 503, body: { error: "watch.deployHookSecret is not configured" } };
+  if (!deps.config.watch.deployHookSecret) return { result: { status: 503, body: { error: "watch.deployHookSecret is not configured" } } };
   if (!verifySignature(deps.config.watch.deployHookSecret, req.rawBody, h["x-hub-signature-256"])) {
-    return { status: 401, body: { error: "bad signature" } };
+    return { result: { status: 401, body: { error: "bad signature" } } };
   }
   let body: unknown;
   try {
     body = JSON.parse(req.rawBody);
   } catch {
-    return { status: 400, body: { error: "body is not JSON" } };
+    return { result: { status: 400, body: { error: "body is not JSON" } } };
   }
   const event = parseDeployEvent(h["x-github-event"], body, deps.config.watch.branch);
-  if (!event) return { status: 202, body: { ignored: true } };
-  if (!deps.config.watch.repos.includes(event.repo)) return { status: 202, body: { ignored: true, reason: "repo not watched" } };
+  if (!event) return { result: { status: 202, body: { ignored: true } } };
+  if (!deps.config.watch.repos.includes(event.repo)) return { result: { status: 202, body: { ignored: true, reason: "repo not watched" } } };
   const quiver = await deps.quiver();
-  const source = `${DEPLOY_SOURCE_PREFIX}${event.repo}`;
-  const seen = await quiver.lastSeen(source);
-  if (seen.includes(event.sha)) return { status: 200, body: { duplicate: true, sha: event.sha } };
+  const seen = await quiver.lastSeen(deploySource(event.repo));
+  if (seen.includes(event.sha)) return { result: { status: 200, body: { duplicate: true, sha: event.sha } } };
+  return { result: { status: 202, body: { accepted: true, sha: event.sha } }, event };
+}
+
+/**
+ * Runs change-pipeline for an accepted event. mark_seen only after the run succeeded: a failed
+ * run is retried by the next delivery, and a run refused because the job's lock is held keeps
+ * the SHA unseen so the next poll picks it up.
+ */
+export async function processDeployEvent(event: DeployEvent, deps: Omit<WebhookDeps, "config">): Promise<{ status: "done" | "failed" | "refused"; retry: boolean }> {
   const run = await deps.runChangePipeline(event);
-  // mark_seen only after the run that used the SHA succeeded; a failed run is retried by the next delivery.
-  if (run.status === "done") await quiver.markSeen(source, [event.sha]);
-  return { status: 200, body: { sha: event.sha, run: run.status } };
+  if (run.status === "done") await (await deps.quiver()).markSeen(deploySource(event.repo), [event.sha]);
+  return { status: run.status, retry: run.status !== "done" };
+}
+
+/** Accept and run inline (the CLI and tests); hosts respond first and run after. */
+export async function handleDeployWebhook(
+  req: { rawBody: string; headers: Record<string, string | undefined> },
+  deps: WebhookDeps,
+): Promise<WebhookResult> {
+  const accepted = await acceptDeployWebhook(req, deps);
+  if (!accepted.event) return accepted.result;
+  const run = await processDeployEvent(accepted.event, deps);
+  return { status: 200, body: { sha: accepted.event.sha, run: run.status } };
 }
