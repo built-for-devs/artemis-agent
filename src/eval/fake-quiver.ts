@@ -228,11 +228,22 @@ export class FakeQuiver {
         description: "List runs.",
         handler: (a) => ({ runs: this.runs.filter((r) => (!a["job"] || r.job === a["job"]) && (!a["status"] || r.status === a["status"])).slice(-(Number(a["limit"]) || 50)) }),
       },
-      last_seen: { description: "Seen keys for a source.", handler: (a) => ({ keys: this.seen.get(String(a["source"])) ?? [] }) },
+      // Quiver Hosted: { source, last_key, last_seen_at, seen } where seen lists the given keys already recorded.
+      last_seen: {
+        description: "Seen keys for a source.",
+        handler: (a) => {
+          const source = String(a["source"]);
+          if (!/^[a-z0-9][a-z0-9_.:/-]{0,127}$/.test(source)) throw new Error("source: A source is a lowercase slug");
+          const all = this.seen.get(source) ?? [];
+          const asked = Array.isArray(a["keys"]) ? (a["keys"] as string[]) : [];
+          return { source, last_key: all.at(-1) ?? null, last_seen_at: all.length > 0 ? this.now().toISOString() : null, seen: asked.filter((k) => all.includes(k)) };
+        },
+      },
       mark_seen: {
         description: "Mark keys seen.",
         handler: (a) => {
           const source = String(a["source"]);
+          if (!/^[a-z0-9][a-z0-9_.:/-]{0,127}$/.test(source)) throw new Error("source: A source is a lowercase slug");
           this.seen.set(source, [...(this.seen.get(source) ?? []), ...((a["keys"] as string[]) ?? [])]);
           return { ok: true };
         },

@@ -25,6 +25,21 @@ function alreadyClosed(err: unknown): boolean {
   return err instanceof QuiverToolError && /already (done|failed)/i.test(err.message);
 }
 
+/** Runs a Quiver write now, after 1 minute and after 5 (waits only while they fit); true when it succeeded. */
+export async function retryWrite(fn: () => Promise<void>, deps: Omit<CompleteDeps, "quiver">, onFail: (attempt: number, err: unknown) => void): Promise<boolean> {
+  for (let attempt = 0; ; attempt += 1) {
+    try {
+      await fn();
+      return true;
+    } catch (err) {
+      onFail(attempt + 1, err);
+      const delay = BACKOFF_MS[attempt];
+      if (delay === undefined || !deps.canWait(delay)) return false;
+      await deps.sleep(delay);
+    }
+  }
+}
+
 /** True when the decision is closed in Quiver; false when every attempt failed. */
 export async function completeWithRetry(input: CompleteInput, deps: CompleteDeps): Promise<boolean> {
   for (let attempt = 0; ; attempt += 1) {

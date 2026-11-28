@@ -19,7 +19,7 @@ import type { Decision, QuiverClient } from "../quiver/client.ts";
 import type { RunLog } from "../telemetry/logger.ts";
 import { RateLimitStop, withBackoff, type Sleep } from "./backoff.ts";
 import { attemptMs, completionMs, DEFAULT_CALL_TIMEOUT_MS, worstCaseMs } from "./budget.ts";
-import { completeWithRetry } from "./complete.ts";
+import { completeWithRetry, retryWrite } from "./complete.ts";
 import { ACK_SKILL, planFor, RESUME_SKILL, type CarryPlan } from "./route.ts";
 
 export interface CarryoutDeps {
@@ -62,6 +62,16 @@ const DEFAULT_RERUN_MS = 600_000;
 /** The job name a connector is paused under (Quiver job names are lowercase slugs, no colon). */
 export function connectorJob(connector: ConnectorName): string {
   return `carryout-${connector}`;
+}
+
+/** The run-state source holding a decision's outbound marker (Quiver sources are lowercase slugs). */
+export function outboundSource(decisionId: string): string {
+  return `outbound:decision-${decisionId.toLowerCase().replace(/[^a-z0-9_.-]/g, "-")}`.slice(0, 128);
+}
+
+/** decision:<id>:<result url>, the marker written right after a connector call succeeds. */
+export function outboundMarker(decisionId: string, resultUrl: string): string {
+  return `decision:${decisionId}:${resultUrl}`.slice(0, 500);
 }
 
 export function waitNote(d: Decision, now: Date, reason?: string): string | undefined {
@@ -238,6 +248,21 @@ class Cycle {
       this.summary.done.push(d.id);
       return;
     }
+    // Run state survives instances: a marker means the call already succeeded somewhere.
+    let marked: string | null;
+    try {
+      marked = await this.recordedResult(d.id);
+    } catch (err) {
+      const reason = `run state unreadable: ${errorMessage(err)}`;
+      this.summary.deferred.push({ id: d.id, connector, reason });
+      log?.event("carryout.deferred", { decision_id: d.id, connector, reason }, "warn");
+      return;
+    }
+    if (marked !== null) {
+      log?.event("carryout.already_posted", { decision_id: d.id, result_url: marked });
+      if (await this.complete(d, marked ? { resultUrl: marked } : {})) this.summary.done.push(d.id);
+      return;
+    }
     let result: OutboundResult;
     try {
       result = await span("carryout.action", { "artemis.decision_id": d.id, "artemis.connector": connector }, () =>
@@ -258,7 +283,26 @@ class Cycle {
     this.results.set(d.id, result);
     this.usage.set(connector, (this.usage.get(connector) ?? 0) + 1);
     log?.event("carryout.result", { decision_id: d.id, connector, result_id: result.id, result_url: result.url });
+    await this.writeMarker(d.id, result);
     if (await this.complete(d, { resultUrl: result.url })) this.summary.done.push(d.id);
+  }
+
+  /** The result URL recorded for a decision, "" when a marker has no URL, null when none. */
+  private async recordedResult(id: string): Promise<string | null> {
+    const { lastKey } = await this.deps.quiver.lastSeen(outboundSource(id));
+    const prefix = `decision:${id}:`;
+    if (lastKey === null) return null;
+    return lastKey.startsWith(prefix) ? lastKey.slice(prefix.length) : "";
+  }
+
+  private async writeMarker(id: string, result: OutboundResult): Promise<void> {
+    const { quiver, log } = this.deps;
+    const ok = await retryWrite(
+      () => quiver.markSeen(outboundSource(id), [outboundMarker(id, result.url || result.id)]),
+      { sleep: this.deps.sleep, log, canWait: this.canWait(null) },
+      (attempt, err) => log?.event("carryout.marker_failed", { decision_id: id, attempt, error: errorMessage(err) }, "warn"),
+    );
+    if (!ok) log?.event("carryout.marker_unwritten", { decision_id: id, result_url: result.url }, "error");
   }
 
   private async onError(d: Decision, plan: CarryPlan, err: unknown): Promise<boolean> {

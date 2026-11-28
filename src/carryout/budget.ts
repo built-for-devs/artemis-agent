@@ -9,7 +9,7 @@ export const DEFAULT_CALL_TIMEOUT_MS = 30_000;
 /** complete_decision is tried three times (now, after 1 minute, after 5). */
 export const COMPLETE_ATTEMPTS = 3;
 
-/** Outbound calls one attempt makes, besides the get_decision check. */
+/** Outbound calls one attempt makes, besides the get_decision, last_seen and mark_seen calls. */
 export function connectorCalls(plan: Extract<CarryPlan, { kind: "outbound" }>): number {
   // GitHub: default branch, existing PR, branch ref, base ref, create ref, a read and a write per file, open PR.
   return plan.action.connector === "github" ? 6 + 2 * plan.action.files.length : 1;
@@ -24,7 +24,7 @@ export function completionMs(callTimeoutMs: number): number {
 export function attemptMs(plan: CarryPlan, opts: { callTimeoutMs: number; rerunMs: (skill: string) => number }): number {
   switch (plan.kind) {
     case "outbound":
-      return (1 + connectorCalls(plan)) * opts.callTimeoutMs;
+      return (3 + connectorCalls(plan)) * opts.callTimeoutMs;
     case "rerun":
       return opts.rerunMs(plan.skill);
     case "resume_job":

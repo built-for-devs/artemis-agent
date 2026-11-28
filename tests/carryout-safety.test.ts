@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { runCarryout } from "../src/carryout/index.ts";
+import { outboundSource, runCarryout } from "../src/carryout/index.ts";
 import { Outbound } from "../src/connectors/index.ts";
 import { SpendCapError } from "../src/errors.ts";
 import { sealPayload } from "../src/runner/outbound.ts";
@@ -36,8 +36,8 @@ describe("carry-out deadline", () => {
       t += 60_000; // each post takes a minute
       return xOk();
     });
-    // Room for exactly one item at 30 s per call: two calls plus three completion attempts.
-    const summary = await runCarryout({ quiver: client, outbound, rerunSkill: async () => ({}), sleep: async () => undefined, now, deadline: new Date(t + 200_000), callTimeoutMs: 30_000 });
+    // Room for exactly one item at 30 s per call: four calls plus three completion attempts.
+    const summary = await runCarryout({ quiver: client, outbound, rerunSkill: async () => ({}), sleep: async () => undefined, now, deadline: new Date(t + 260_000), callTimeoutMs: 30_000 });
     expect(posted).toEqual(["post 0"]);
     expect(summary.done).toEqual([ids[0]]);
     expect(summary.left).toEqual([ids[1], ids[2]]);
@@ -49,7 +49,7 @@ describe("carry-out deadline", () => {
     const sleep = vi.fn(async () => undefined);
     const outbound = outboundWith(() => new Response("slow down", { status: 429 }));
     const t = Date.parse("2026-11-27T10:00:00Z");
-    const summary = await runCarryout({ quiver: client, outbound, rerunSkill: async () => ({}), sleep, now: () => new Date(t), deadline: new Date(t + 200_000), callTimeoutMs: 30_000 });
+    const summary = await runCarryout({ quiver: client, outbound, rerunSkill: async () => ({}), sleep, now: () => new Date(t), deadline: new Date(t + 260_000), callTimeoutMs: 30_000 });
     expect(sleep).not.toHaveBeenCalled();
     expect(summary.deferred.map((x) => x.id)).toEqual(ids);
     expect(fake.decisions[0]!.status).toBe("answered");
@@ -80,14 +80,6 @@ describe("carry-out idempotency", () => {
     expect(summary.done).toEqual(ids);
   });
 
-  it("records the post on the decision as the very next call after posting", async () => {
-    const { client, ids } = await answeredPosts(1, "linkedin");
-    const outbound = outboundWith(() => new Response(null, { status: 201, headers: { "x-restli-id": "urn:li:share:5" } }));
-    await runCarryout({ quiver: client, outbound, rerunSkill: async () => ({}), sleep: async () => undefined, now: fixedNow() });
-    const tail = client.calls.slice(client.calls.indexOf("get_decision"));
-    expect(tail).toEqual(["get_decision", "complete_decision"]);
-    expect(ids).toHaveLength(1);
-  });
 });
 
 describe("carry-out completion after a connector success", () => {
@@ -121,6 +113,39 @@ describe("carry-out completion after a connector success", () => {
     expect(fetch).toHaveBeenCalledTimes(1);
     expect(second.done).toEqual(ids);
     expect(fake.decisions[0]!.status).toBe("done");
+  });
+});
+
+describe("carry-out outbound markers in Quiver run state", () => {
+  it("marks the result in run state right after posting, before complete_decision", async () => {
+    const { fake, client, ids } = await answeredPosts(1);
+    await runCarryout({ quiver: client, outbound: outboundWith(xOk), rerunSkill: async () => ({}), sleep: async () => undefined, now: fixedNow() });
+    const tail = client.calls.slice(client.calls.indexOf("get_decision"));
+    expect(tail).toEqual(["get_decision", "last_seen", "mark_seen", "complete_decision"]);
+    expect(fake.seen.get(outboundSource(ids[0]!))).toEqual([`decision:${ids[0]}:https://x.com/i/web/status/1`]);
+  });
+
+  it("a fresh carry-out instance with the marker present does not post, and completes with the recorded result", async () => {
+    const { fake, client, ids } = await answeredPosts(1);
+    fake.seen.set(outboundSource(ids[0]!), [`decision:${ids[0]}:https://x.com/i/web/status/77`]);
+    const fetch = vi.fn(xOk);
+    const summary = await runCarryout({ quiver: client, outbound: outboundWith(fetch), rerunSkill: async () => ({}), sleep: async () => undefined, now: fixedNow(), results: new Map() });
+    expect(fetch).not.toHaveBeenCalled();
+    expect(summary.done).toEqual(ids);
+    expect(fake.decisions[0]!["result_url"]).toBe("https://x.com/i/web/status/77");
+  });
+
+  it("retries mark_seen with the completion backoff, and still completes when it cannot be written", async () => {
+    const { fake, client, ids } = await answeredPosts(1);
+    fake.transient.set("mark_seen", { message: "database busy", times: 3 });
+    const sleep = vi.fn(async () => undefined);
+    const sink = new MemorySink();
+    const log = new RunLog({ sink, runId: "r1", job: "carryout", redact: (s) => s });
+    const summary = await runCarryout({ quiver: client, outbound: outboundWith(xOk), rerunSkill: async () => ({}), sleep, now: fixedNow(), log });
+    expect(sleep.mock.calls.map((c) => (c as unknown[])[0])).toEqual([60_000, 300_000]);
+    expect(summary.done).toEqual(ids);
+    expect(fake.decisions[0]!.status).toBe("done");
+    expect(sink.records().some((r) => r["event"] === "carryout.marker_unwritten")).toBe(true);
   });
 });
 

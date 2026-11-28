@@ -3,7 +3,7 @@
 // after the run that used them succeeds.
 import type { GitHubConnector } from "../connectors/github.ts";
 import type { QuiverClient } from "../quiver/client.ts";
-import { DEPLOY_SOURCE_PREFIX } from "./webhook.ts";
+import { deploySource } from "./webhook.ts";
 
 export interface NewChange {
   repo: string;
@@ -22,11 +22,12 @@ export async function pollRepos(opts: {
   const changes: NewChange[] = [];
   const markSeen: { source: string; keys: string[] }[] = [];
   for (const repo of opts.repos) {
-    const source = `${DEPLOY_SOURCE_PREFIX}${repo}`;
-    const seen = new Set(await opts.quiver.lastSeen(source));
+    const source = deploySource(repo);
     const commits = await opts.github.listCommits(repo, opts.branch, opts.since);
+    const state = await opts.quiver.lastSeen(source, commits.map((c) => c.sha));
+    const seen = new Set(state.seen);
     // First poll of a repo: record the head as the baseline instead of announcing history.
-    if (seen.size === 0) {
+    if (state.lastKey === null) {
       const head = commits[0];
       if (head) markSeen.push({ source, keys: [head.sha] });
       continue;

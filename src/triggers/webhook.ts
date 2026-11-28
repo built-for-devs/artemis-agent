@@ -73,8 +73,9 @@ export interface WebhookDeps extends AcceptDeps {
   runChangePipeline: (event: DeployEvent) => Promise<{ status: "done" | "failed" | "refused" }>;
 }
 
+/** Quiver sources are lowercase slugs. */
 export function deploySource(repo: string): string {
-  return `${DEPLOY_SOURCE_PREFIX}${repo}`;
+  return `${DEPLOY_SOURCE_PREFIX}${repo.toLowerCase()}`;
 }
 
 /**
@@ -100,7 +101,7 @@ export async function acceptDeployWebhook(
   if (!event) return { result: { status: 202, body: { ignored: true } } };
   if (!deps.config.watch.repos.includes(event.repo)) return { result: { status: 202, body: { ignored: true, reason: "repo not watched" } } };
   const quiver = await deps.quiver();
-  const seen = await quiver.lastSeen(deploySource(event.repo));
+  const { seen } = await quiver.lastSeen(deploySource(event.repo), [event.sha]);
   if (seen.includes(event.sha)) return { result: { status: 200, body: { duplicate: true, sha: event.sha } } };
   return { result: { status: 202, body: { accepted: true, sha: event.sha } }, event };
 }

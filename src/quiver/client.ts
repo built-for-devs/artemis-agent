@@ -267,9 +267,14 @@ export class QuiverClient {
     return unwrapList(raw, "runs").map((r) => r as Record<string, unknown>);
   }
 
-  async lastSeen(source: string): Promise<string[]> {
-    const raw = await this.call("last_seen", { source });
-    return unwrapList(raw, "keys").map(String);
+  /**
+   * Quiver Hosted's last_seen: the most recent key recorded for a source, and which of the
+   * given keys were already seen ({ last_key, seen }).
+   */
+  async lastSeen(source: string, keys: string[] = []): Promise<{ lastKey: string | null; seen: string[] }> {
+    const raw = (await this.call("last_seen", { source, ...(keys.length > 0 ? { keys } : {}) })) as Record<string, unknown> | null;
+    const lastKey = typeof raw?.["last_key"] === "string" ? raw["last_key"] : null;
+    return { lastKey, seen: unwrapList(raw?.["seen"], "seen").map(String) };
   }
 
   async markSeen(source: string, keys: string[]): Promise<void> {

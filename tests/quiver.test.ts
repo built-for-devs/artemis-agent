@@ -77,7 +77,7 @@ describe("Quiver client", () => {
     expect(await client.runStarted("p", 60, false)).toEqual({ status: "refused", reason: "paused", expiredRunIds: [] });
     await client.markSeen("s", []);
     await client.markSeen("s", ["a"]);
-    expect(await client.lastSeen("s")).toEqual(["a"]);
+    expect(await client.lastSeen("s", ["a", "b"])).toEqual({ lastKey: "a", seen: ["a"] });
     expect(await client.spend("today")).toBe(0);
     await client.pauseJob("j", "auth x");
     expect(await client.listJobs()).toEqual(expect.arrayContaining([{ job: "j", paused: true, paused_reason: "auth x" }]));
