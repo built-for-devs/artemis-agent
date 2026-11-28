@@ -55,8 +55,24 @@ export class Gateway {
     this.factory = opts.adapterFactory ?? defaultAdapterFactory;
   }
 
+  /** Paid calls outside the model (treg_call), counted toward the same caps. */
+  readonly externalCosts: { purpose: string; costUsd: number }[] = [];
+
   get costUsd(): number {
-    return this.traces.reduce((sum, t) => sum + t.costUsd, 0);
+    return this.traces.reduce((sum, t) => sum + t.costUsd, 0) + this.externalCosts.reduce((sum, c) => sum + c.costUsd, 0);
+  }
+
+  /** Records a non-model cost; throws SpendCapError when it crossed a cap. */
+  recordCost(purpose: string, costUsd: number): void {
+    this.externalCosts.push({ purpose, costUsd });
+    this.telemetry?.log.event("spend.external", { purpose, cost_usd: costUsd });
+    this.checkCaps();
+  }
+
+  /** Room left under the tighter of the two caps. */
+  remainingUsd(): number {
+    const job = this.costUsd;
+    return Math.max(0, Math.min(this.perJobUsd - job, this.config.models.spend.perDayUsd - (this.daySpentUsd + job)));
   }
 
   get tokens(): { input: number; output: number } {

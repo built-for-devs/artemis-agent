@@ -2,7 +2,8 @@
 // Quiver tools use the server's own schemas; forbidden and code-only tools never appear.
 // Outbound connector actions are never model tools: they run only in carry-out.
 import { z } from "zod";
-import { TregClient } from "../adapters/treg/index.ts";
+import type { Gateway } from "../gateway/index.ts";
+import { TREG_DEFAULT_MAX_COST_USD, TregClient } from "../adapters/treg/index.ts";
 import type { ArtemisConfig } from "../config.ts";
 import { GitHubConnector } from "../connectors/github.ts";
 import { assertAllowedRepo, assertRef } from "../connectors/repos.ts";
@@ -165,6 +166,8 @@ export interface RegistryOptions {
   fetch?: FetchLike;
   /** Resolver and transport for fetch_page (tests). */
   page?: SafeFetchDeps;
+  /** The run's spend caps; paid tool calls (treg_call) are checked and counted here. */
+  spend?: Pick<Gateway, "checkCaps" | "recordCost" | "remainingUsd">;
 }
 
 /** Scopes that route through Treg (analytics, search console, social and paid data). */
@@ -216,12 +219,19 @@ export async function buildRegistry(opts: RegistryOptions): Promise<ToolRegistry
           required: ["path"],
         },
       },
-      async (input) =>
-        treg.call(String(input["path"]), {
+      async (input) => {
+        // A paid call: refuse it at the cap, cap its price at the room left, and count what it cost.
+        opts.spend?.checkCaps();
+        const ceiling = Math.min(TREG_DEFAULT_MAX_COST_USD, opts.spend?.remainingUsd() ?? TREG_DEFAULT_MAX_COST_USD);
+        const res = await treg.call(String(input["path"]), {
           ...(input["method"] ? { method: input["method"] as "GET" | "POST" } : {}),
           ...(input["query"] ? { query: input["query"] as Record<string, string> } : {}),
           ...(input["body"] !== undefined ? { body: input["body"] } : {}),
-        }),
+          maxCostUsd: ceiling,
+        });
+        opts.spend?.recordCost("treg_call", res.costUsd);
+        return { status: res.status, body: res.body, cost_usd: res.costUsd };
+      },
     );
   }
 

@@ -17,15 +17,37 @@ export const TREG_PATHS = Object.freeze({
   googleAiMode: "dataforseo/serp/google/ai_mode/live/advanced",
 });
 
+/** The per-call ceiling sent as X-Treg-Route-Max-Cost when the caller gives none (USD). */
+export const TREG_DEFAULT_MAX_COST_USD = 0.05;
+
+/**
+ * Catalog prices (USD per call) for written-in paths, used only when a response carries no
+ * X-Treg-Cost-Micro. From the plugin adapter's example calls (adapters/treg/references).
+ */
+export const TREG_PRICES: Readonly<Record<string, number>> = Object.freeze({
+  [TREG_PATHS.googleOrganic]: 0.006,
+});
+
+/** What a call cost: the X-Treg-Cost-Micro header, else the catalog price, else the ceiling sent. */
+export function tregPriceUsd(path: string, costMicroHeader: string | null, ceilingUsd: number): number {
+  const micro = Number(costMicroHeader);
+  if (costMicroHeader !== null && costMicroHeader !== "" && Number.isFinite(micro) && micro >= 0) return micro / 1_000_000;
+  return TREG_PRICES[path.replace(/^\/+/, "")] ?? ceilingUsd;
+}
+
 export interface TregCall {
   method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
   query?: Record<string, string>;
   body?: unknown;
+  /** Hard ceiling for this call (X-Treg-Route-Max-Cost); Treg refuses a call whose reservation exceeds it. */
+  maxCostUsd?: number;
 }
 
 export interface TregResponse {
   status: number;
   body: unknown;
+  /** What Treg charged (or reserved) for the call, in USD. */
+  costUsd: number;
 }
 
 export class TregClient {
@@ -49,10 +71,12 @@ export class TregClient {
 
   async call(path: string, call: TregCall = {}): Promise<TregResponse> {
     const method = call.method ?? (call.body === undefined ? "GET" : "POST");
+    const ceiling = call.maxCostUsd ?? TREG_DEFAULT_MAX_COST_USD;
     const res = await this.f(this.url(path, call.query), {
       method,
       headers: {
         "X-Treg-Token": this.token,
+        "X-Treg-Route-Max-Cost": String(Number(ceiling.toFixed(6))),
         ...(this.org ? { "X-Treg-Org": this.org } : {}),
         ...(call.body !== undefined ? { "Content-Type": "application/json" } : {}),
       },
@@ -72,7 +96,7 @@ export class TregClient {
     if (res.status === 404 && res.headers.get("x-treg-error") === "1") {
       throw new Error(`treg: no catalog tool for ${path}`);
     }
-    return { status: res.status, body };
+    return { status: res.status, body, costUsd: tregPriceUsd(path, res.headers.get("x-treg-cost-micro"), ceiling) };
   }
 
   /**

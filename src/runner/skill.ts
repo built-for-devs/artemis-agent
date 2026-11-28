@@ -122,6 +122,7 @@ export async function runSkill(input: SkillRunInput, deps: SkillRunDeps): Promis
       skill,
       config,
       log: tel.log,
+      spend: gateway,
       ...(deps.plugin ? { plugin: deps.plugin } : {}),
       ...(deps.fetch ? { fetch: deps.fetch } : {}),
     }),
