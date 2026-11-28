@@ -1,0 +1,10 @@
+{
+  "skill": "social",
+  "id": 10,
+  "prompt_sha256": "cbbee1dc5116d6c7c11f532cb3dfc27c4d43a6c7843416dec9d660566ebbe742",
+  "describes_company": false,
+  "reason": "The message asks for a task (writing an X post) and includes a hype-style draft. It mentions \"our new AI feature\" but never says what the company or product is, who it serves, or what the feature does, so there is nothing to build a product marketing context from.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:40:10.151Z"
+}

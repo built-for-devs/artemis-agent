@@ -1,0 +1,10 @@
+{
+  "skill": "changelog",
+  "id": 3,
+  "prompt_sha256": "22e7498fa8898f5e4a399664ff391a4b49eb9a8907ac10a18735c92e2384169b",
+  "describes_company": false,
+  "reason": "The message only asks for a task: summarize a release and write a changelog entry. It doesn't say what the person's company or product is, who it's for or what it does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:32:29.696Z"
+}

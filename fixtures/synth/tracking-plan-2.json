@@ -1,0 +1,10 @@
+{
+  "skill": "tracking-plan",
+  "id": 2,
+  "prompt_sha256": "983ea99d14ae3ba38978dd50686e9d28246cd65ee1719013f8d68ae9e7145182",
+  "describes_company": false,
+  "reason": "The message asks for analytics tracking advice and mentions tracking about 80 events that nobody uses. It doesn't say what the company or product is, who it's for, or what it does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:40:31.320Z"
+}

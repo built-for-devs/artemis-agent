@@ -1,0 +1,10 @@
+{
+  "skill": "social",
+  "id": 2,
+  "prompt_sha256": "19fed0f5e094eb86ae5f697639fcbf721dc4de7f83ffddc654bdf0df9eb26950",
+  "describes_company": false,
+  "reason": "The message asks for a piece of content: a Twitter/X thread with hooks and a CTA. It says the person bootstrapped a SaaS to $10k MRR, but it never says what the product is, who it's for or what it does. Only the business model and a revenue figure are given, which isn't enough to build a product marketing context without inventing details.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:40:06.679Z"
+}

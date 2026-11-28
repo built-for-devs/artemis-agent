@@ -1,0 +1,82 @@
+{
+  "skill": "competitors",
+  "id": 1,
+  "prompt_sha256": "6dfa5a8f0e50bc0957bf8ce5dac7814cd71a6e10107bf7a194acce46b6b45777",
+  "describes_company": true,
+  "reason": "The person describes their own product: a project management tool for small teams of 5-20 people. They say it competes with Asana on price ($8/user vs $24/user) and on simplicity.",
+  "context": {
+    "positioningStatement": "A simple, affordable project management tool for small teams (5-20 people). It is an alternative to Asana, which has become bloated and costs more.",
+    "productCategory": "Project management software",
+    "businessModel": "Per-user pricing ($8/user)",
+    "coreProblem": "Small teams pay too much for project management tools like Asana, which have become bloated and complicated.",
+    "icpDefinition": {
+      "definition": "Small teams of 5-20 people",
+      "decisionMaker": "",
+      "primaryUseCase": "Project management",
+      "jobsToBeDone": [
+        "Manage team projects without paying for or dealing with a bloated tool"
+      ]
+    },
+    "messagingPillars": [
+      {
+        "pillar": "Lower price"
+      },
+      {
+        "pillar": "Simplicity"
+      }
+    ],
+    "keyDifferentiators": "Lower price ($8/user vs Asana's $24/user) and simplicity compared with Asana's bloat.",
+    "competitiveLandscape": [
+      {
+        "name": "Asana",
+        "notes": "Main competitor. The person says it costs $24/user and has become bloated."
+      }
+    ],
+    "whyAlternativesFallShort": "The person says Asana has become bloated and costs $24/user, three times their $8/user price.",
+    "customerLanguage": {
+      "verbatims": []
+    },
+    "proofPoints": [
+      {
+        "claim": "Priced at $8/user, compared with Asana's $24/user",
+        "evidence": "stated by the person in the request; not yet verified",
+        "whereUsable": [
+          "alternatives page",
+          "pricing comparison"
+        ]
+      }
+    ],
+    "activeHypotheses": [],
+    "brandVoice": "",
+    "wordsToUse": [],
+    "wordsToAvoid": [],
+    "audiences": [
+      {
+        "slug": "small-teams",
+        "name": "Small teams",
+        "whoTheyAre": "Teams of 5-20 people",
+        "measuredOn": "",
+        "fears": "",
+        "words": ""
+      }
+    ],
+    "objections": [],
+    "switchingDynamics": {
+      "leaving": "Asana",
+      "switchCost": "",
+      "trigger": ""
+    },
+    "learnings": {
+      "entries": [],
+      "changelog": []
+    },
+    "aiVisibility": null
+  },
+  "competitors": [
+    {
+      "name": "Asana",
+      "homepageUrl": null
+    }
+  ],
+  "generated_at": "2026-11-28T02:33:14.358Z"
+}

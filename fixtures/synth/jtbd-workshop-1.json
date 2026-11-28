@@ -1,0 +1,10 @@
+{
+  "skill": "jtbd-workshop",
+  "id": 1,
+  "prompt_sha256": "66674acfc7d33fa8a40b5a8c7836ecc32a496fdc4fd1a616c515c239fabc5d70",
+  "describes_company": false,
+  "reason": "The message asks for a task: preparing a 90-minute JTBD workshop for the backend-engineer audience with four customers and three team members. It doesn't say what the company or product is, who it's for, or what it does. Mentioning an audience segment and session logistics doesn't describe the company.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:35:57.790Z"
+}

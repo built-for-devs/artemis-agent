@@ -1,0 +1,10 @@
+{
+  "skill": "reverse-engineer-marketing",
+  "id": 4,
+  "prompt_sha256": "2761392c5ac39555926c9230e878300647448c7c609dccfc9e2d06fc90089a49",
+  "describes_company": false,
+  "reason": "The message asks for a growth teardown of a third-party site (acme-analytics.com) and a trial signup. It describes a task about another company and says nothing about the person's own company or product.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:38:54.137Z"
+}

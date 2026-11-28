@@ -1,0 +1,10 @@
+{
+  "skill": "marketing-loops",
+  "id": 10,
+  "prompt_sha256": "81ddf2855b5429aa93b94f3825d88e005fcfc3a1da9bf1b5343ce611c290ccd7",
+  "describes_company": false,
+  "reason": "The message asks for a task: design a loop that uses 41 positive outbound replies to find similar accounts. It never says what the company sells, who it sells to, or what its product does, so there is no company context to build.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:36:38.849Z"
+}

@@ -1,0 +1,10 @@
+{
+  "skill": "marketing-ideas",
+  "id": 6,
+  "prompt_sha256": "197e6eab83d704622f1ff6e729d2d89f993d43d280de0e1b4d49d0b4b60b67f3",
+  "describes_company": false,
+  "reason": "The message asks for help with a task (setting up a referral program) and doesn't say what the company is, what it sells or who it serves.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:36:28.914Z"
+}

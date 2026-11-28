@@ -1,0 +1,10 @@
+{
+  "skill": "proposal",
+  "id": 4,
+  "prompt_sha256": "7f449c079fb2a64635b84580ffbecd58d8574af91d3202202bf021c59d9172cd",
+  "describes_company": false,
+  "reason": "The message only asks for an edit: add a line promising go-live in six weeks. It doesn't say what the company or product is, who it serves, or what it does. Mentioning 'the team' and a delivery timeline doesn't describe a product.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:38:11.606Z"
+}

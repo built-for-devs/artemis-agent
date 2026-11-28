@@ -1,0 +1,51 @@
+{
+  "skill": "referrals",
+  "id": 7,
+  "prompt_sha256": "ec6afa9503b2f1c23589ef3a301f12eb3272a02b2a902b8e5da1ace4985ea950",
+  "describes_company": true,
+  "reason": "The person says what they build ('We build a collaborative design tool'), so the message describes their own product. The rest of the message is a growth question about referral programs versus the product spreading on its own. It names no customers, audiences, numbers or competitors.",
+  "context": {
+    "positioningStatement": "",
+    "productCategory": "Collaborative design tool",
+    "businessModel": "",
+    "coreProblem": "",
+    "icpDefinition": {
+      "definition": "",
+      "decisionMaker": "",
+      "primaryUseCase": "Collaborative design",
+      "jobsToBeDone": []
+    },
+    "messagingPillars": [],
+    "keyDifferentiators": "",
+    "competitiveLandscape": [],
+    "whyAlternativesFallShort": "",
+    "customerLanguage": {
+      "verbatims": []
+    },
+    "proofPoints": [],
+    "activeHypotheses": [
+      {
+        "hypothesis": "The product can spread on its own through collaborative use, without needing a referral program.",
+        "status": "untested",
+        "evidence": "The person raised this as an open question; they keep hearing 'add a referral program' and want to know if the product can grow on its own."
+      }
+    ],
+    "brandVoice": "",
+    "wordsToUse": [],
+    "wordsToAvoid": [],
+    "audiences": [],
+    "objections": [],
+    "switchingDynamics": {
+      "leaving": "",
+      "switchCost": "",
+      "trigger": ""
+    },
+    "learnings": {
+      "entries": [],
+      "changelog": []
+    },
+    "aiVisibility": null
+  },
+  "competitors": [],
+  "generated_at": "2026-11-28T02:38:38.607Z"
+}

@@ -1,0 +1,63 @@
+{
+  "skill": "reverse-engineer-marketing",
+  "id": 1,
+  "prompt_sha256": "35f54738eb15d780e37ef01f740b399b6ca3d24b14a965ca4f76a99a40c1ad24",
+  "describes_company": true,
+  "reason": "The person describes their own company: an early-revenue AI app builder. They name Lovable, a company in the same category, as the growth model they want to copy. That makes Lovable a direct alternative.",
+  "context": {
+    "positioningStatement": "",
+    "productCategory": "AI app builder",
+    "businessModel": "",
+    "coreProblem": "",
+    "icpDefinition": {
+      "definition": "",
+      "decisionMaker": "",
+      "primaryUseCase": "",
+      "jobsToBeDone": []
+    },
+    "messagingPillars": [],
+    "keyDifferentiators": "",
+    "competitiveLandscape": [
+      {
+        "name": "Lovable",
+        "notes": "AI app builder in the same category. The person sees its growth as a model to study and copy."
+      }
+    ],
+    "whyAlternativesFallShort": "",
+    "customerLanguage": {
+      "verbatims": []
+    },
+    "proofPoints": [],
+    "activeHypotheses": [
+      {
+        "hypothesis": "The growth tactics that worked for Lovable will also work for the company.",
+        "status": "untested",
+        "evidence": "Implied by the person's request to reverse engineer Lovable's growth and copy what worked."
+      }
+    ],
+    "brandVoice": "",
+    "wordsToUse": [],
+    "wordsToAvoid": [],
+    "audiences": [],
+    "objections": [],
+    "switchingDynamics": {
+      "leaving": "",
+      "switchCost": "",
+      "trigger": ""
+    },
+    "learnings": {
+      "entries": [],
+      "changelog": []
+    },
+    "aiVisibility": null,
+    "companyName": "the company",
+    "stage": "early revenue"
+  },
+  "competitors": [
+    {
+      "name": "Lovable",
+      "homepageUrl": null
+    }
+  ],
+  "generated_at": "2026-11-28T02:38:58.054Z"
+}

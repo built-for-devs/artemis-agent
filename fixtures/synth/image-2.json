@@ -1,0 +1,10 @@
+{
+  "skill": "image",
+  "id": 2,
+  "prompt_sha256": "1bd796def461e2712a811bdae5bcc6ef74f07bf5605c955bec876694c89afb6c",
+  "describes_company": false,
+  "reason": "The message asks for a task (make an image of 'our app's dashboard'). It mentions owning an app but doesn't say what the app is, who it's for or what it does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:35:33.773Z"
+}

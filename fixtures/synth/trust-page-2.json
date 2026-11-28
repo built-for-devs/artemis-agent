@@ -1,0 +1,10 @@
+{
+  "skill": "trust-page",
+  "id": 2,
+  "prompt_sha256": "e1d30152cccb3676835cd78291314757198e03b79b17b52394a588bc80bd0f9a",
+  "describes_company": false,
+  "reason": "The message asks for a task: update the trust page with a new subprocessor and a completed pen test. It doesn't say what the company or product is, who it's for, or what it does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:40:33.728Z"
+}

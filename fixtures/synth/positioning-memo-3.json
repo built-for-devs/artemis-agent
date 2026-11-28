@@ -1,0 +1,10 @@
+{
+  "skill": "positioning-memo",
+  "id": 3,
+  "prompt_sha256": "9983ebc196fa775300831ef11d4fee942fa8e4461ffac400e4b19e75e92877b1",
+  "describes_company": false,
+  "reason": "The message asks for help picking one positioning statement, but it never says what the company is, who it serves or what it does, and none of the three descriptions are included. It only names a task.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:37:45.622Z"
+}

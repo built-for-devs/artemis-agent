@@ -1,0 +1,10 @@
+{
+  "skill": "directory-submissions",
+  "id": 9,
+  "prompt_sha256": "82bedfb733bcddc31900644c406cd61517fabc1b81b0bf37b9c1c077190faa8f",
+  "describes_company": false,
+  "reason": "The message asks how to get listed on the Notion Marketplace. It calls the product only 'our SaaS' and says it has no Notion integration yet. It doesn't say what the product does, who it's for or what problem it solves, so there's nothing to build a company context from. Notion is the marketplace being discussed, not a competitor.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:34:46.355Z"
+}

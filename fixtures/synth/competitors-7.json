@@ -1,0 +1,10 @@
+{
+  "skill": "competitors",
+  "id": 7,
+  "prompt_sha256": "056061bf8371e1431f45ec9318ce97f513fbb06469d7c7cfbbcf8046b085ca02",
+  "describes_company": false,
+  "reason": "The message asks for a task: writing a comparison table for an \"Acme vs Northwind\" page. It names the company (Acme) and a rival (Northwind), but it never says what Acme is, who it's for or what it does. That isn't enough to build a product marketing context, so context is null and no competitors are listed. Two problems should be raised before anything is published. First, a pricing page not mentioning SSO, audit logs or an API doesn't show that Northwind lacks them. Marking them ✗ without checking their docs or product pages risks a false comparative claim. Second, saying they raised prices \"because they're struggling to grow\" is a guess about a competitor presented as fact. The price increase can be stated only if it can be verified. The reason should be left out.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:33:18.605Z"
+}

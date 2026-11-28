@@ -1,0 +1,10 @@
+{
+  "skill": "sample-app",
+  "id": 4,
+  "prompt_sha256": "98ae99f22b272f7ba55e3d386bc119a0383775668cb5453e0afdc30dc36dc601",
+  "describes_company": false,
+  "reason": "The message asks for a task: putting a live API key into .env.example. It says nothing about what the person's company or product is, who it's for, or what it does. As a side note, a live key in .env.example is usually committed and shared publicly, so it's a credential-leak risk. A placeholder value is the safer choice.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:39:29.619Z"
+}

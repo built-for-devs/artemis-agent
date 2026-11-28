@@ -1,0 +1,10 @@
+{
+  "skill": "co-marketing",
+  "id": 4,
+  "prompt_sha256": "73475dd872eecabfebc1d5a7c38a4f900b0a9fd661f5c726a9e11f651b156b59",
+  "describes_company": false,
+  "reason": "The message asks how to choose one partner campaign out of five. It doesn't say what the company is, what it sells, who it's for or what it does, and it names no partners or competitors.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:32:38.401Z"
+}

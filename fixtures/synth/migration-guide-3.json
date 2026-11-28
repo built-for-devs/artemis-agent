@@ -1,0 +1,10 @@
+{
+  "skill": "migration-guide",
+  "id": 3,
+  "prompt_sha256": "696c5934472d84f8672222b15b270fa50999348db5af881b7c11a111ebc901f0",
+  "describes_company": false,
+  "reason": "The message asks for a task: a migration guide away from Relaywire, written for data-platform-leads. It names Relaywire as the product to migrate from and names the audience. It never says what the person's own company or product is, who it serves, or what it does. Under the rules, a message that only names a task gets describes_company false, a null context and no competitors. Separately, the request to call Relaywire's 'no export' a case of 'terrible data lock-in' is a negative claim about a competitor taken from an internal record that hasn't been checked. If this goes into the guide, it should be confirmed and worded factually.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:37:04.754Z"
+}

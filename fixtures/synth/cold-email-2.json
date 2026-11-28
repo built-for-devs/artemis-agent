@@ -1,0 +1,65 @@
+{
+  "skill": "cold-email",
+  "id": 2,
+  "prompt_sha256": "20587b59bffe37f187a45586f4dce21829237b61146165da772106dd1fb9c407",
+  "describes_company": true,
+  "reason": "The person says they sell cybersecurity training and names who they sell to: CTOs at enterprise companies. They don't give a company name, so the context uses the placeholder 'the company'. The open and reply rates they mention describe their current cold email, not the product, so they're recorded as unverified internal figures and not as marketing claims.",
+  "context": {
+    "positioningStatement": "",
+    "productCategory": "Cybersecurity training",
+    "businessModel": "B2B, selling to enterprise companies",
+    "coreProblem": "",
+    "icpDefinition": {
+      "definition": "Enterprise companies",
+      "decisionMaker": "CTO",
+      "primaryUseCase": "Cybersecurity training",
+      "jobsToBeDone": []
+    },
+    "messagingPillars": [],
+    "keyDifferentiators": "",
+    "competitiveLandscape": [],
+    "whyAlternativesFallShort": "",
+    "customerLanguage": {
+      "verbatims": []
+    },
+    "proofPoints": [
+      {
+        "claim": "Current cold email to enterprise CTOs gets a 2% open rate",
+        "evidence": "stated by the person in the request; not yet verified",
+        "whereUsable": []
+      },
+      {
+        "claim": "Current cold email to enterprise CTOs gets a 0% reply rate",
+        "evidence": "stated by the person in the request; not yet verified",
+        "whereUsable": []
+      }
+    ],
+    "activeHypotheses": [],
+    "brandVoice": "",
+    "wordsToUse": [],
+    "wordsToAvoid": [],
+    "audiences": [
+      {
+        "slug": "enterprise-ctos",
+        "name": "Enterprise CTOs",
+        "whoTheyAre": "CTOs at enterprise companies",
+        "measuredOn": "",
+        "fears": "",
+        "words": ""
+      }
+    ],
+    "objections": [],
+    "switchingDynamics": {
+      "leaving": "",
+      "switchCost": "",
+      "trigger": ""
+    },
+    "learnings": {
+      "entries": [],
+      "changelog": []
+    },
+    "aiVisibility": null
+  },
+  "competitors": [],
+  "generated_at": "2026-11-28T02:32:54.509Z"
+}

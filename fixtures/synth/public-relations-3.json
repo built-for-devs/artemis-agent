@@ -1,0 +1,46 @@
+{
+  "skill": "public-relations",
+  "id": 3,
+  "prompt_sha256": "6431ca54b3b4f7d4a5344a7a1e46c38cbed6b3a55d1a4cecb66a8c75c42de606",
+  "describes_company": true,
+  "reason": "The person calls the product their own ('our project management app') and says they are launching v2 of it. That makes it their own product, even though the message gives few other details.",
+  "context": {
+    "positioningStatement": "",
+    "productCategory": "Project management app",
+    "businessModel": "",
+    "coreProblem": "",
+    "icpDefinition": {
+      "definition": "",
+      "decisionMaker": "",
+      "primaryUseCase": "",
+      "jobsToBeDone": []
+    },
+    "messagingPillars": [],
+    "keyDifferentiators": "",
+    "competitiveLandscape": [],
+    "whyAlternativesFallShort": "",
+    "customerLanguage": {
+      "verbatims": []
+    },
+    "proofPoints": [],
+    "activeHypotheses": [],
+    "brandVoice": "",
+    "wordsToUse": [],
+    "wordsToAvoid": [],
+    "audiences": [],
+    "objections": [],
+    "switchingDynamics": {
+      "leaving": "",
+      "switchCost": "",
+      "trigger": ""
+    },
+    "learnings": {
+      "entries": [],
+      "changelog": []
+    },
+    "aiVisibility": null,
+    "name": "the company"
+  },
+  "competitors": [],
+  "generated_at": "2026-11-28T02:38:28.138Z"
+}

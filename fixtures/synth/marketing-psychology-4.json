@@ -1,0 +1,10 @@
+{
+  "skill": "marketing-psychology",
+  "id": 4,
+  "prompt_sha256": "9beabec62862e782650c8c2d63697d7e545e44c9bed3bc39c3f7f41445d01ae0",
+  "describes_company": false,
+  "reason": "The message only names a task: designing an onboarding flow and choosing behavioral psychology models to increase activation. It doesn't say what the person's company or product is, who it serves or what it does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:36:52.274Z"
+}

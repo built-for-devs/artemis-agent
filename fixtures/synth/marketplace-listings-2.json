@@ -1,0 +1,10 @@
+{
+  "skill": "marketplace-listings",
+  "id": 2,
+  "prompt_sha256": "9740d3bc82674082e389d266b2189212d72620905578df49423fe591d1972f6c",
+  "describes_company": false,
+  "reason": "The message asks for a task: check the listings and update them after a pricing change. It mentions \"our listings\" and \"pricing\", but it never says what the company is, who it's for, or what it does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:36:53.875Z"
+}

@@ -1,0 +1,10 @@
+{
+  "skill": "docs-architecture",
+  "id": 4,
+  "prompt_sha256": "636ef450351a34bc95246c4531ccecf0d5cf9b62f0e9b5de648cca3c0718c68e",
+  "describes_company": false,
+  "reason": "The message asks for a task: approve a docs architecture decision and create tasks. It doesn't say what the person's company or product is, who it's for or what it does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:34:49.143Z"
+}

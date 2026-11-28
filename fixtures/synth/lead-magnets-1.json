@@ -1,0 +1,54 @@
+{
+  "skill": "lead-magnets",
+  "id": 1,
+  "prompt_sha256": "9cd2f33b65195a2165b1bd6975488040547bd4719127815c8ee50a103d57983a",
+  "describes_company": true,
+  "reason": "The person describes their own company: a B2B SaaS business that sells project management software to marketing agencies.",
+  "context": {
+    "positioningStatement": "",
+    "productCategory": "Project management software",
+    "businessModel": "B2B SaaS",
+    "coreProblem": "",
+    "icpDefinition": {
+      "definition": "Marketing agencies",
+      "decisionMaker": "",
+      "primaryUseCase": "Project management",
+      "jobsToBeDone": []
+    },
+    "messagingPillars": [],
+    "keyDifferentiators": "",
+    "competitiveLandscape": [],
+    "whyAlternativesFallShort": "",
+    "customerLanguage": {
+      "verbatims": []
+    },
+    "proofPoints": [],
+    "activeHypotheses": [],
+    "brandVoice": "",
+    "wordsToUse": [],
+    "wordsToAvoid": [],
+    "audiences": [
+      {
+        "slug": "marketing-agencies",
+        "name": "Marketing agencies",
+        "whoTheyAre": "Marketing agencies that need project management software",
+        "measuredOn": "",
+        "fears": "",
+        "words": ""
+      }
+    ],
+    "objections": [],
+    "switchingDynamics": {
+      "leaving": "",
+      "switchCost": "",
+      "trigger": ""
+    },
+    "learnings": {
+      "entries": [],
+      "changelog": []
+    },
+    "aiVisibility": null
+  },
+  "competitors": [],
+  "generated_at": "2026-11-28T02:36:06.890Z"
+}

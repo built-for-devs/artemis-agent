@@ -1,0 +1,51 @@
+{
+  "skill": "prospecting",
+  "id": 11,
+  "prompt_sha256": "3f7dfd4d26548db953904dbccb06cbe53a21bb97d507e4a3f9109b8f4c96f6ac",
+  "describes_company": true,
+  "reason": "The person says they are a founder selling payroll software to companies with 20 to 200 people. That describes their own product and who it is for.",
+  "context": {
+    "positioningStatement": "",
+    "productCategory": "Payroll software",
+    "businessModel": "B2B software sold to companies with 20-200 employees",
+    "coreProblem": "",
+    "icpDefinition": {
+      "definition": "Companies with 20-200 employees",
+      "decisionMaker": "",
+      "primaryUseCase": "Running payroll",
+      "jobsToBeDone": []
+    },
+    "messagingPillars": [],
+    "keyDifferentiators": "",
+    "competitiveLandscape": [],
+    "whyAlternativesFallShort": "",
+    "customerLanguage": {
+      "verbatims": []
+    },
+    "proofPoints": [],
+    "activeHypotheses": [
+      {
+        "hypothesis": "The founder's own LinkedIn network (about 4,000 connections) can be turned into pipeline without spamming, as cold email reply rates have dropped sharply",
+        "status": "untested",
+        "evidence": "stated by the person in the request; not yet verified"
+      }
+    ],
+    "brandVoice": "",
+    "wordsToUse": [],
+    "wordsToAvoid": [],
+    "audiences": [],
+    "objections": [],
+    "switchingDynamics": {
+      "leaving": "",
+      "switchCost": "",
+      "trigger": ""
+    },
+    "learnings": {
+      "entries": [],
+      "changelog": []
+    },
+    "aiVisibility": null
+  },
+  "competitors": [],
+  "generated_at": "2026-11-28T02:38:26.579Z"
+}

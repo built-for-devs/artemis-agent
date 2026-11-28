@@ -1,0 +1,10 @@
+{
+  "skill": "marketing-psychology",
+  "id": 5,
+  "prompt_sha256": "d7eecc7f2186940ff0a546c6db4929da8f51806c0ea7b37c0fa2bb52adc575f0",
+  "describes_company": false,
+  "reason": "The message asks a general question about why free trials can beat freemium. It doesn't describe the person's own company, product, customers or what they sell.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:36:51.837Z"
+}

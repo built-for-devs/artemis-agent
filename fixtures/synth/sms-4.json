@@ -1,0 +1,10 @@
+{
+  "skill": "sms",
+  "id": 4,
+  "prompt_sha256": "5e6f1ba6ce91fb457edabf17d1fabd9f751e437d018b34019984955a55d525d4",
+  "describes_company": false,
+  "reason": "The message describes the person's SMS program: 50K subscribers, 3 promotional sends a week and a 4% opt-out rate per send. It asks for a diagnosis. It never says what the company is, what it sells, who its customers are or what the product does. Program numbers alone aren't a company or product description, so no marketing context can be built from it.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:40:01.790Z"
+}

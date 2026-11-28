@@ -1,0 +1,10 @@
+{
+  "skill": "integrations-marketing",
+  "id": 2,
+  "prompt_sha256": "96222968c7d8829fdbd46f08b55c12d56427f28ba329f6a665e09c6126157a77",
+  "describes_company": false,
+  "reason": "The message asks for a task (write an integration kit for Pagewire). It doesn't say what Pagewire is, who it's for, or what it does, and it doesn't make clear whether Pagewire is the person's own product or a partner. The audience and docs are only mentioned indirectly ('same audience as our last kit', 'docs link is in the thread'), so the message itself gives no company or product details.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:35:45.677Z"
+}

@@ -1,0 +1,10 @@
+{
+  "skill": "pitch",
+  "id": 2,
+  "prompt_sha256": "f4211bb65d0ca476af54af276f326a30e38bd9aa8bd11c149fbcd2fefb22014a",
+  "describes_company": false,
+  "reason": "The message asks for a task: a partner pitch for a co-marketing deal with a shared webinar as the first step. It doesn't say what the person's own company or product is, who it serves or what it does. It only refers to positioning already stored in Quiver. Logsmith is named as a co-marketing partner, not as the person's own product or a competitor, so no context or competitors are recorded.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:37:35.672Z"
+}

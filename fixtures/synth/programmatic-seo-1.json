@@ -1,0 +1,51 @@
+{
+  "skill": "programmatic-seo",
+  "id": 1,
+  "prompt_sha256": "d81e43cee894dafea3b244ead956df72f07cbd088d3b83b748c7c991d122c95e",
+  "describes_company": true,
+  "reason": "The person calls the product 'our CRM', so they're describing a product they sell, the same way 'our Shopify inventory app' does. The message doesn't name the company or say anything about customers, pricing, features, competitors or proof, so those fields stay empty. Real estate and healthcare are only page ideas. They aren't stated audiences, so they're recorded as an untested hypothesis.",
+  "context": {
+    "positioningStatement": "",
+    "productCategory": "CRM software",
+    "businessModel": "",
+    "coreProblem": "",
+    "icpDefinition": {
+      "definition": "",
+      "decisionMaker": "",
+      "primaryUseCase": "",
+      "jobsToBeDone": []
+    },
+    "messagingPillars": [],
+    "keyDifferentiators": "",
+    "competitiveLandscape": [],
+    "whyAlternativesFallShort": "",
+    "customerLanguage": {
+      "verbatims": []
+    },
+    "proofPoints": [],
+    "activeHypotheses": [
+      {
+        "hypothesis": "Programmatic SEO pages in the form 'CRM for [industry]' (for example 'CRM for Real Estate' and 'CRM for Healthcare') could bring in search traffic from people looking for a CRM for a specific industry.",
+        "status": "untested",
+        "evidence": "Proposed by the person in the request; no data given."
+      }
+    ],
+    "brandVoice": "",
+    "wordsToUse": [],
+    "wordsToAvoid": [],
+    "audiences": [],
+    "objections": [],
+    "switchingDynamics": {
+      "leaving": "",
+      "switchCost": "",
+      "trigger": ""
+    },
+    "learnings": {
+      "entries": [],
+      "changelog": []
+    },
+    "aiVisibility": null
+  },
+  "competitors": [],
+  "generated_at": "2026-11-28T02:38:07.430Z"
+}

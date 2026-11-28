@@ -1,0 +1,10 @@
+{
+  "skill": "signal-mining",
+  "id": 1,
+  "prompt_sha256": "fa7b0bae87c3b1ef168b86e6d62ec3219d5f7f654c769340a6143ea32c753d62",
+  "describes_company": false,
+  "reason": "The message is only a research request: mine public signals on how small SRE teams choose which traces to sample, with SRE as the audience. It says nothing about what the person's own company or product is, who it's for, or what it does, and it names no competitors.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:39:46.391Z"
+}

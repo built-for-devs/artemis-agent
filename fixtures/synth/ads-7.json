@@ -1,0 +1,10 @@
+{
+  "skill": "ads",
+  "id": 7,
+  "prompt_sha256": "3bb99b86593afa9ad778fe26db5d34edfc6a109a510e70f7126c6722d0614fda",
+  "describes_company": false,
+  "reason": "The message only asks for paid-ads tasks: pausing campaigns above a CPA limit, building a negative keyword list, reconciling conversion counts and scoring account health. It shares account figures (6 conversions this week, a sales cycle of about 3 weeks, 38 Meta conversions on 7-day click, 51 Google conversions on 30-day), but it never says what the company sells, who it sells to or what the product does. Meta and Google are the ad platforms the person uses, not competitors or alternatives.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:31:17.169Z"
+}

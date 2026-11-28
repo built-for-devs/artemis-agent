@@ -1,0 +1,10 @@
+{
+  "skill": "signup-cro",
+  "id": 4,
+  "prompt_sha256": "7a4f38b587f0fa57c5a2590558be51b11af51ca5ac00bc10bc8fd2cadc6759db",
+  "describes_company": false,
+  "reason": "The message asks a question about one onboarding step (requiring email verification before users can access the product) and whether it hurts conversion. It never says what the product is, who it's for or what it does, so there's no company or product context to record.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:39:51.468Z"
+}

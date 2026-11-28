@@ -1,0 +1,56 @@
+{
+  "skill": "prospecting",
+  "id": 5,
+  "prompt_sha256": "c59b8e4f07d96da195bb0fbbc43085ff1e25fb74f7852b4112ddeb8675ac0d06",
+  "describes_company": true,
+  "reason": "The person describes their own business: they build websites for local businesses. The request to find prospects near Austin, TX suggests local businesses without a website are their target customers.",
+  "context": {
+    "positioningStatement": "",
+    "productCategory": "Website design and development services for local businesses",
+    "businessModel": "Service business that builds websites for local business clients",
+    "coreProblem": "Local businesses that don't have a website",
+    "icpDefinition": {
+      "definition": "Local businesses near Austin, TX that don't have a website",
+      "decisionMaker": "",
+      "primaryUseCase": "Getting a website built for a local business",
+      "jobsToBeDone": [
+        "Get a website for a local business that doesn't have one"
+      ]
+    },
+    "messagingPillars": [],
+    "keyDifferentiators": "",
+    "competitiveLandscape": [],
+    "whyAlternativesFallShort": "",
+    "customerLanguage": {
+      "verbatims": []
+    },
+    "proofPoints": [],
+    "activeHypotheses": [],
+    "brandVoice": "",
+    "wordsToUse": [],
+    "wordsToAvoid": [],
+    "audiences": [
+      {
+        "slug": "local-businesses-without-websites",
+        "name": "Local businesses without a website",
+        "whoTheyAre": "Local businesses near Austin, TX that don't have a website",
+        "measuredOn": "",
+        "fears": "",
+        "words": ""
+      }
+    ],
+    "objections": [],
+    "switchingDynamics": {
+      "leaving": "",
+      "switchCost": "",
+      "trigger": ""
+    },
+    "learnings": {
+      "entries": [],
+      "changelog": []
+    },
+    "aiVisibility": null
+  },
+  "competitors": [],
+  "generated_at": "2026-11-28T02:38:19.734Z"
+}

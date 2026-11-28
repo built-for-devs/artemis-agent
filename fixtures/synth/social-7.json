@@ -1,0 +1,10 @@
+{
+  "skill": "social",
+  "id": 7,
+  "prompt_sha256": "686fa1c7ff63f3d0512f70810a627fc8957ee4a7e9885c0d30db0500a28c52ab",
+  "describes_company": false,
+  "reason": "The message asks for help with a task: turning a pricing guide with 9 negotiation tactics for SaaS buyers into a LinkedIn carousel. It describes that content piece, but it never says what the person's company sells, who it sells to or what its product does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:40:07.711Z"
+}

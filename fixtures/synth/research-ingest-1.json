@@ -1,0 +1,10 @@
+{
+  "skill": "research-ingest",
+  "id": 1,
+  "prompt_sha256": "3362405b5ca985a4d73e133bd752a8a7f4aa02de35ef2eaaeb5130851e705535",
+  "describes_company": false,
+  "reason": "The message asks the assistant to ingest a call transcript and tags an audience (backend-engineer). It doesn't say what the person's company or product is, who it's for, or what it does. The transcript content isn't included, and the fintech is described as the prospect's employer, not the person's own company.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:38:44.582Z"
+}

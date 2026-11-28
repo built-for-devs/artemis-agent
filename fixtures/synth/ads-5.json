@@ -1,0 +1,46 @@
+{
+  "skill": "ads",
+  "id": 5,
+  "prompt_sha256": "c7273737d2d6929599d2ee9901a8413a6fa3fabcb4f833b97e440050af4595dd",
+  "describes_company": true,
+  "reason": "The person calls it 'our CRM product', so they are saying what their own product is (a CRM). That is enough to count as describing the company. The message says nothing else about the company, such as who it serves, its pricing model, competitors or results. The company isn't named, so I used a placeholder. The 50+ keywords are a campaign plan, not a claim about the product, so they aren't a proof point.",
+  "context": {
+    "name": "the company",
+    "positioningStatement": "",
+    "productCategory": "CRM software",
+    "businessModel": "",
+    "coreProblem": "",
+    "icpDefinition": {
+      "definition": "",
+      "decisionMaker": "",
+      "primaryUseCase": "",
+      "jobsToBeDone": []
+    },
+    "messagingPillars": [],
+    "keyDifferentiators": "",
+    "competitiveLandscape": [],
+    "whyAlternativesFallShort": "",
+    "customerLanguage": {
+      "verbatims": []
+    },
+    "proofPoints": [],
+    "activeHypotheses": [],
+    "brandVoice": "",
+    "wordsToUse": [],
+    "wordsToAvoid": [],
+    "audiences": [],
+    "objections": [],
+    "switchingDynamics": {
+      "leaving": "",
+      "switchCost": "",
+      "trigger": ""
+    },
+    "learnings": {
+      "entries": [],
+      "changelog": []
+    },
+    "aiVisibility": null
+  },
+  "competitors": [],
+  "generated_at": "2026-11-28T02:31:17.839Z"
+}

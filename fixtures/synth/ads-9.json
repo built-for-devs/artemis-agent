@@ -1,0 +1,10 @@
+{
+  "skill": "ads",
+  "id": 9,
+  "prompt_sha256": "56742203eebc1f78bcef3a7e60a474ebd985c32603c6e42eddf8d542a44c108f",
+  "describes_company": false,
+  "reason": "The message covers how their Meta ad account is doing (40 ROAS, steady CPA, rising frequency, spend that won't grow) and asks how to reach new audiences. It never says what the company or product is, who it serves, or what it does, so it's a task request, not a company description.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:31:18.979Z"
+}

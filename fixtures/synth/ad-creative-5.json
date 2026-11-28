@@ -1,0 +1,54 @@
+{
+  "skill": "ad-creative",
+  "id": 5,
+  "prompt_sha256": "0ad95136d2c4fc67d0e85cba3ac40a152cb25577c668953a7ba55fa982dfb465",
+  "describes_company": true,
+  "reason": "The person describes their own company: a meal delivery service aimed at busy professionals. The ad platforms they mention are channels, not competitors.",
+  "context": {
+    "positioningStatement": "",
+    "productCategory": "Meal delivery service",
+    "businessModel": "",
+    "coreProblem": "",
+    "icpDefinition": {
+      "definition": "Busy professionals",
+      "decisionMaker": "",
+      "primaryUseCase": "Meal delivery",
+      "jobsToBeDone": []
+    },
+    "messagingPillars": [],
+    "keyDifferentiators": "",
+    "competitiveLandscape": [],
+    "whyAlternativesFallShort": "",
+    "customerLanguage": {
+      "verbatims": []
+    },
+    "proofPoints": [],
+    "activeHypotheses": [],
+    "brandVoice": "",
+    "wordsToUse": [],
+    "wordsToAvoid": [],
+    "audiences": [
+      {
+        "slug": "busy-professionals",
+        "name": "Busy professionals",
+        "whoTheyAre": "Busy professionals",
+        "measuredOn": "",
+        "fears": "",
+        "words": ""
+      }
+    ],
+    "objections": [],
+    "switchingDynamics": {
+      "leaving": "",
+      "switchCost": "",
+      "trigger": ""
+    },
+    "learnings": {
+      "entries": [],
+      "changelog": []
+    },
+    "aiVisibility": null
+  },
+  "competitors": [],
+  "generated_at": "2026-11-28T02:30:59.069Z"
+}

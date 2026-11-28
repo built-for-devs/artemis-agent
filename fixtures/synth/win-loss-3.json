@@ -1,0 +1,10 @@
+{
+  "skill": "win-loss",
+  "id": 3,
+  "prompt_sha256": "9f0635af2074151e677c6a3dd5f9d935683ced198cba1d6fa73e8210cbbca3a0",
+  "describes_company": false,
+  "reason": "The message asks for a lost-deal analysis (the Acme deal, where the buyer cited price). It never says what the person's company or product is, who it serves or what it does. Acme is the prospect, not a competitor, and the notes it mentions weren't included.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:40:47.275Z"
+}

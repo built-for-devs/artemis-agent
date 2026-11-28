@@ -1,0 +1,10 @@
+{
+  "skill": "content-publish",
+  "id": 4,
+  "prompt_sha256": "9312e4f46665bec496af1b91548e4b2f5834f47178687317ff06cdb04f656b42",
+  "describes_company": false,
+  "reason": "The message only asks to publish content for decision D-2310, which is still pending. It says nothing about the person's company or product: not what it is, who it's for or what it does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:33:22.775Z"
+}

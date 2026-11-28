@@ -1,0 +1,10 @@
+{
+  "skill": "launch",
+  "id": 8,
+  "prompt_sha256": "023147d8cd9b9440166d4ec2220e69890f9edef705096bbec884b688cd2f60ba",
+  "describes_company": false,
+  "reason": "The message asks for a website launch checklist. It doesn't say what the company is, who it serves or what it sells. It only names a task.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:36:04.206Z"
+}

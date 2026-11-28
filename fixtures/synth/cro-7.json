@@ -1,0 +1,49 @@
+{
+  "skill": "cro",
+  "id": 7,
+  "prompt_sha256": "de501c9f8d115606b7d1c0173fcd5db70f5cad792a6cd25631a60129da793727",
+  "describes_company": true,
+  "reason": "The person calls it 'our API monitoring tool', so they are describing their own product. They also say it offers a free trial and that most traffic comes from organic search for 'API monitoring tools'. The message doesn't give a company name, customers, competitors or figures.",
+  "context": {
+    "positioningStatement": "",
+    "productCategory": "API monitoring tool",
+    "businessModel": "Free trial offered (the feature page's goal is free trial starts)",
+    "coreProblem": "",
+    "icpDefinition": {
+      "definition": "",
+      "decisionMaker": "",
+      "primaryUseCase": "API monitoring",
+      "jobsToBeDone": []
+    },
+    "messagingPillars": [],
+    "keyDifferentiators": "",
+    "competitiveLandscape": [],
+    "whyAlternativesFallShort": "",
+    "customerLanguage": {
+      "verbatims": []
+    },
+    "proofPoints": [],
+    "activeHypotheses": [],
+    "brandVoice": "",
+    "wordsToUse": [
+      "API monitoring tools"
+    ],
+    "wordsToAvoid": [],
+    "audiences": [],
+    "objections": [],
+    "switchingDynamics": {
+      "leaving": "",
+      "switchCost": "",
+      "trigger": ""
+    },
+    "learnings": {
+      "entries": [],
+      "changelog": []
+    },
+    "aiVisibility": null,
+    "companyName": "the company",
+    "notes": "Most feature-page traffic comes from organic search for 'API monitoring tools'; the conversion goal is starting a free trial."
+  },
+  "competitors": [],
+  "generated_at": "2026-11-28T02:34:19.676Z"
+}

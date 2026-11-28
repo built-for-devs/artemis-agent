@@ -1,0 +1,10 @@
+{
+  "skill": "changelog",
+  "id": 2,
+  "prompt_sha256": "7063f7493791e3b8cea7107ae52249cd12741200fd431dc834948c50113ae89e",
+  "describes_company": false,
+  "reason": "The message only asks for a task (updating the changelog page for the latest release). It says nothing about what the company or product is, who it's for, or what it does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:32:29.529Z"
+}

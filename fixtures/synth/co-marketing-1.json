@@ -1,0 +1,54 @@
+{
+  "skill": "co-marketing",
+  "id": 1,
+  "prompt_sha256": "4ed824087c224f5f1b65310bfc86da4eeefde2a7055d9469baf62d6f562ea782",
+  "describes_company": true,
+  "reason": "The person describes their own product: a project management tool for design agencies. The message names the product category and the audience, and nothing else.",
+  "context": {
+    "positioningStatement": "",
+    "productCategory": "Project management software",
+    "businessModel": "",
+    "coreProblem": "",
+    "icpDefinition": {
+      "definition": "Design agencies",
+      "decisionMaker": "",
+      "primaryUseCase": "Project management",
+      "jobsToBeDone": []
+    },
+    "messagingPillars": [],
+    "keyDifferentiators": "",
+    "competitiveLandscape": [],
+    "whyAlternativesFallShort": "",
+    "customerLanguage": {
+      "verbatims": []
+    },
+    "proofPoints": [],
+    "activeHypotheses": [],
+    "brandVoice": "",
+    "wordsToUse": [],
+    "wordsToAvoid": [],
+    "audiences": [
+      {
+        "slug": "design-agencies",
+        "name": "Design agencies",
+        "whoTheyAre": "Design agencies that use a project management tool",
+        "measuredOn": "",
+        "fears": "",
+        "words": ""
+      }
+    ],
+    "objections": [],
+    "switchingDynamics": {
+      "leaving": "",
+      "switchCost": "",
+      "trigger": ""
+    },
+    "learnings": {
+      "entries": [],
+      "changelog": []
+    },
+    "aiVisibility": null
+  },
+  "competitors": [],
+  "generated_at": "2026-11-28T02:32:39.792Z"
+}

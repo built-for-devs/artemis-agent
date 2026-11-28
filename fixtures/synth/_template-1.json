@@ -1,0 +1,10 @@
+{
+  "skill": "_template",
+  "id": 1,
+  "prompt_sha256": "3643aa569772e097b2e57a0e16478febae3188d8a0e00312d67add62ebb9ce44",
+  "describes_company": false,
+  "reason": "The message says a request with an audience and a subject exists, but it never gives the company, product, customers or what the person sells. With nothing about the person's own business, there is no context to build.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:30:49.675Z"
+}

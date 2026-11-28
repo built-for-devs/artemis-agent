@@ -1,0 +1,10 @@
+{
+  "skill": "sales-enablement",
+  "id": 11,
+  "prompt_sha256": "7e4c9e2e65b633c859505775acc1de058e49381f164a91310831658e8c0b7572",
+  "describes_company": false,
+  "reason": "The message asks for a task (a cold call opener and voicemail) and describes the people to call (heads of growth at SaaS companies hiring growth marketers). It never says what the sender's own company or product is, who it serves or what it does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:39:24.005Z"
+}

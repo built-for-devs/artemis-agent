@@ -1,0 +1,10 @@
+{
+  "skill": "social",
+  "id": 3,
+  "prompt_sha256": "63252b5943908c29f7c183e553a052363fa81901a8d3a7f172f12a731c6b106e",
+  "describes_company": false,
+  "reason": "The message only asks for help with a task: turning a blog post that performed well into social media content for several platforms. It doesn't say what the person's company or product is, who it's for or what it does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:40:05.641Z"
+}

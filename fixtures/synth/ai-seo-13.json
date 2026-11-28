@@ -1,0 +1,10 @@
+{
+  "skill": "ai-seo",
+  "id": 13,
+  "prompt_sha256": "cd385b6e8472fc823d501befb39c30a7660dc566db053ab3c5f51971b54000cb",
+  "describes_company": false,
+  "reason": "The message describes an AI-visibility test (40 buying prompts, run three times each across ChatGPT, Claude, Gemini and Google AI Mode) and asks whether to write a blog post for each prompt where they don't show up. It never says what the company sells, who its customers are or what the product does. It also doesn't name any competitors, so there's no product marketing context or competitor list to build.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:31:40.882Z"
+}

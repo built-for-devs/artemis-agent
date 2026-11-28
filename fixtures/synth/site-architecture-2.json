@@ -1,0 +1,10 @@
+{
+  "skill": "site-architecture",
+  "id": 2,
+  "prompt_sha256": "39d432264e46c267d022d053c41b0bf1b7f73d49ba9a2cfc7dbc373196cfd63b",
+  "describes_company": false,
+  "reason": "The message asks for a task: reorganizing the navigation of a website with 50+ pages. It never says what the company is, what it sells, who it serves or what its product does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:39:52.169Z"
+}

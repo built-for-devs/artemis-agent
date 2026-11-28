@@ -1,0 +1,10 @@
+{
+  "skill": "onboarding-cro",
+  "id": 4,
+  "prompt_sha256": "934bc125f024e5a074ecfcd1a9ad55b52e7f17af44bb6944c4cc0d57eeb90b59",
+  "describes_company": false,
+  "reason": "The message asks how to design an onboarding empty state for a blank dashboard. It implies the person has a product with a dashboard and user logins. It doesn't say what the product is, who it's for, or what it does, so no company context can be drawn from it.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:37:15.599Z"
+}

@@ -1,0 +1,10 @@
+{
+  "skill": "dogfooding",
+  "id": 4,
+  "prompt_sha256": "4069e99405a85bccc68f6854714df7fcdfd1b680cebc7ef23e1bfe677cb86ea4",
+  "describes_company": false,
+  "reason": "The message only names a task (write a dogfooding report from a log, with no tracker connected). It doesn't say what the person's company or product is, who it's for, or what it does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:34:55.323Z"
+}

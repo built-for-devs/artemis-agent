@@ -1,0 +1,10 @@
+{
+  "skill": "conversion-tracking",
+  "id": 2,
+  "prompt_sha256": "fb7f66cf0fcb571302c6ecce3a906deebd91e512640f6739669c14ac32fb37cc",
+  "describes_company": false,
+  "reason": "The message describes a technical task: sending Typeform enquiry conversions from a Webflow site to Meta ads without Google Tag Manager. It names tools the person uses (Webflow, Typeform, Meta). It does not say what their company sells, who it serves or what it does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:33:33.633Z"
+}

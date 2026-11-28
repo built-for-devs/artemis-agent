@@ -1,0 +1,68 @@
+{
+  "skill": "ads",
+  "id": 11,
+  "prompt_sha256": "76e32df9ebc787e9d0775a31b7788612659003799b8826f3be7c3bd7afb40333",
+  "describes_company": true,
+  "reason": "The message gives some facts about the person's own business: a subscription model with a $9/mo starter plan and a $999/mo enterprise plan, paid acquisition on Meta, a blended LTV:CAC of 3.4:1 and a CAC of about $300. It doesn't say what the product is, who it's for or who it competes with, so most fields are left empty and the name is a placeholder. The stated figures go in proofPoints as unverified. One thing for the eval: a blended ratio can hide unprofitable tiers. With a CAC of about $300, a $9/mo plan takes about 33 months just to earn back what it cost to acquire, so the plan mix matters a lot for the Meta question.",
+  "context": {
+    "name": "the company",
+    "positioningStatement": "",
+    "productCategory": "",
+    "businessModel": "Subscription with tiered monthly plans: a $9/mo starter plan and a $999/mo enterprise plan. Acquisition includes paid Meta advertising.",
+    "coreProblem": "",
+    "icpDefinition": {
+      "definition": "",
+      "decisionMaker": "",
+      "primaryUseCase": "",
+      "jobsToBeDone": []
+    },
+    "messagingPillars": [],
+    "keyDifferentiators": "",
+    "competitiveLandscape": [],
+    "whyAlternativesFallShort": "",
+    "customerLanguage": {
+      "verbatims": []
+    },
+    "proofPoints": [
+      {
+        "claim": "Blended LTV:CAC of 3.4:1",
+        "evidence": "stated by the person in the request; not yet verified",
+        "whereUsable": []
+      },
+      {
+        "claim": "CAC of about $300 across all plans",
+        "evidence": "stated by the person in the request; not yet verified",
+        "whereUsable": []
+      },
+      {
+        "claim": "Starter plan priced at $9/mo; enterprise plan priced at $999/mo",
+        "evidence": "stated by the person in the request; not yet verified",
+        "whereUsable": []
+      }
+    ],
+    "activeHypotheses": [
+      {
+        "hypothesis": "Increasing Meta ad spend will stay profitable because blended LTV:CAC is 3.4:1",
+        "status": "untested",
+        "evidence": "The person's own reasoning in the request. CAC is not broken out by plan, and a blended ratio may hide that starter-plan customers (about $300 CAC against $9/mo) take about 33 months to pay back."
+      }
+    ],
+    "brandVoice": "",
+    "wordsToUse": [],
+    "wordsToAvoid": [],
+    "audiences": [],
+    "objections": [],
+    "switchingDynamics": {
+      "leaving": "",
+      "switchCost": "",
+      "trigger": ""
+    },
+    "learnings": {
+      "entries": [],
+      "changelog": []
+    },
+    "aiVisibility": null
+  },
+  "competitors": [],
+  "generated_at": "2026-11-28T02:31:28.338Z"
+}

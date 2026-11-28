@@ -1,0 +1,60 @@
+{
+  "skill": "referrals",
+  "id": 3,
+  "prompt_sha256": "f81d8a1fe3d536ed6930f3efe023068cfeba52d7ae74948f5be1021659c3014a",
+  "describes_company": true,
+  "reason": "The person describes their own business: they sell online courses priced at $199-499 and want other creators and influencers to promote them.",
+  "context": {
+    "positioningStatement": "",
+    "productCategory": "Online courses",
+    "businessModel": "Sells online courses priced at $199-499 (price range stated by the person; not yet verified)",
+    "coreProblem": "",
+    "icpDefinition": {
+      "definition": "",
+      "decisionMaker": "",
+      "primaryUseCase": "",
+      "jobsToBeDone": []
+    },
+    "messagingPillars": [],
+    "keyDifferentiators": "",
+    "competitiveLandscape": [],
+    "whyAlternativesFallShort": "",
+    "customerLanguage": {
+      "verbatims": []
+    },
+    "proofPoints": [],
+    "activeHypotheses": [
+      {
+        "hypothesis": "Getting other creators and influencers to promote the courses through a referral or affiliate program will drive course sales",
+        "status": "untested",
+        "evidence": "The person said they want other creators and influencers to promote them and are choosing between a referral and an affiliate program; no results stated."
+      }
+    ],
+    "brandVoice": "",
+    "wordsToUse": [],
+    "wordsToAvoid": [],
+    "audiences": [
+      {
+        "slug": "creators-and-influencers",
+        "name": "Creators and influencers (promotion partners)",
+        "whoTheyAre": "Other creators and influencers the company wants to recruit to promote its courses",
+        "measuredOn": "",
+        "fears": "",
+        "words": ""
+      }
+    ],
+    "objections": [],
+    "switchingDynamics": {
+      "leaving": "",
+      "switchCost": "",
+      "trigger": ""
+    },
+    "learnings": {
+      "entries": [],
+      "changelog": []
+    },
+    "aiVisibility": null
+  },
+  "competitors": [],
+  "generated_at": "2026-11-28T02:38:35.975Z"
+}

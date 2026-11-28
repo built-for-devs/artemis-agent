@@ -1,0 +1,10 @@
+{
+  "skill": "aso",
+  "id": 6,
+  "prompt_sha256": "1cc879ff19342f76b3681cbee9d2a31170d7375ff4a8cf2190a164309bb29a6c",
+  "describes_company": false,
+  "reason": "The message asks about a tactic: running a Custom Product Page experiment on iOS for paid search. It suggests the person has an iOS app and runs paid search campaigns, but it never says what the product is, who it's for or what it does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:31:56.989Z"
+}

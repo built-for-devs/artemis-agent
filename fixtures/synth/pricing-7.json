@@ -1,0 +1,10 @@
+{
+  "skill": "pricing",
+  "id": 7,
+  "prompt_sha256": "25a79536aa62a517781214d535ba12f5709275fc7765cff2f5473514e53f9f0a",
+  "describes_company": false,
+  "reason": "The message asks for a task (a teardown of the pricing page for clarity and for whether AI tools can read the prices). It never says what the company sells, who it sells to, or what problem it solves. \"Our pricing page\" and \"tools in our category\" don't name a product or a category, so there is no company context to record.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:37:54.753Z"
+}

@@ -1,0 +1,60 @@
+{
+  "skill": "ad-creative",
+  "id": 16,
+  "prompt_sha256": "d75c62589c3267cbb1e46f2808b459fc9143bdf545bcf5eccc8e98e6f65ee05b",
+  "describes_company": true,
+  "reason": "The person describes their own product ('our no-code website builder') and what it does: you don't need a developer, you don't set up hosting, and you don't need a credit card to start.",
+  "context": {
+    "positioningStatement": "A no-code website builder that lets you build a website with no developer, no hosting setup and no credit card to start.",
+    "productCategory": "No-code website builder",
+    "businessModel": "Free to start with no credit card required",
+    "coreProblem": "Building a website usually means hiring a developer, setting up hosting and paying up front.",
+    "icpDefinition": {
+      "definition": "",
+      "decisionMaker": "",
+      "primaryUseCase": "Building a website without code",
+      "jobsToBeDone": [
+        "Build a website without a developer",
+        "Get a website live without setting up hosting",
+        "Start building without entering a credit card"
+      ]
+    },
+    "messagingPillars": [
+      {
+        "pillar": "No developer needed"
+      },
+      {
+        "pillar": "No hosting setup"
+      },
+      {
+        "pillar": "No credit card to start"
+      }
+    ],
+    "keyDifferentiators": "No developer, no hosting setup and no credit card required to start.",
+    "competitiveLandscape": [],
+    "whyAlternativesFallShort": "",
+    "customerLanguage": {
+      "verbatims": []
+    },
+    "proofPoints": [],
+    "activeHypotheses": [],
+    "brandVoice": "",
+    "wordsToUse": [],
+    "wordsToAvoid": [],
+    "audiences": [],
+    "objections": [],
+    "switchingDynamics": {
+      "leaving": "",
+      "switchCost": "",
+      "trigger": ""
+    },
+    "learnings": {
+      "entries": [],
+      "changelog": []
+    },
+    "aiVisibility": null,
+    "name": "the company"
+  },
+  "competitors": [],
+  "generated_at": "2026-11-28T02:31:09.144Z"
+}

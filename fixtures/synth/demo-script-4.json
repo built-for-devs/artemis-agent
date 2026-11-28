@@ -1,0 +1,10 @@
+{
+  "skill": "demo-script",
+  "id": 4,
+  "prompt_sha256": "1103f7a52234d583389da94f5dc0971fe3467c658533e696f921e09aaa0b3086",
+  "describes_company": false,
+  "reason": "The message asks for a task: add a section to a demo showing an upcoming SSO feature. It mentions one feature that may ship next month, but it doesn't say what the company or product is, who it's for, or what problem it solves.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:34:34.792Z"
+}

@@ -1,0 +1,10 @@
+{
+  "skill": "ab-testing",
+  "id": 6,
+  "prompt_sha256": "fa93e248b7471f20237be9fcd72d5e417b4262c318f70aeefdbf2d50ab6d6bcd",
+  "describes_company": false,
+  "reason": "The message asks for a task, landing page copy for an A/B test against the current version. It doesn't say what the company or product is, who it's for, or what it does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:30:53.559Z"
+}

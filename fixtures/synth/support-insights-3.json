@@ -1,0 +1,10 @@
+{
+  "skill": "support-insights",
+  "id": 3,
+  "prompt_sha256": "c8d2d27f9fd1776edd799dc7ce96b2ab6a73f07f17a27fd18951117be0c0b5a1",
+  "describes_company": false,
+  "reason": "The message is only a task instruction: decision D1 was approved, so create docs tasks from the support report. It says nothing about what the person's company or product is, who it serves or what it does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:40:23.785Z"
+}

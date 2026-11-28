@@ -1,0 +1,10 @@
+{
+  "skill": "pitch",
+  "id": 4,
+  "prompt_sha256": "ebc9c99993ea1872229783e77c171730f00f814e4b95ad20b6adb9f4b385bf04",
+  "describes_company": false,
+  "reason": "The message gives two numbers about the person's business: a 78 percent gross margin last quarter and a market of about 40,000 teams. It then asks to add them. It never says what the company or product is, what it does, or who it's for. \"Teams\" is too vague to count as a target customer. Because there's no description of the company, the context is left empty. \"Add them\" sounds like it's meant to update an existing profile, but no profile was given here to add the numbers to.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:37:38.338Z"
+}

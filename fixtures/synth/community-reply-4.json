@@ -1,0 +1,10 @@
+{
+  "skill": "community-reply",
+  "id": 4,
+  "prompt_sha256": "c0139c81a9faa95bbd257d0e73c19ae7394c004e643896e7d3d9418007cc433c",
+  "describes_company": false,
+  "reason": "The person says they founded Quillmark and asks for help with a task: replying to a thread comparing Quillmark with a rival. The message never says what Quillmark is, who it's for or what it does. The rival isn't named, and the pasted thread text isn't included. Naming the company alone isn't enough to build its marketing context.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:33:03.785Z"
+}

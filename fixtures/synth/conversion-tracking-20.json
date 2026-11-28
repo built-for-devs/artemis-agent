@@ -1,0 +1,45 @@
+{
+  "skill": "conversion-tracking",
+  "id": 20,
+  "prompt_sha256": "7d0e1352fa34a1d9654ab4e57fc6e0b55dee3b1badaf01e4eaf6738d819d902b",
+  "describes_company": true,
+  "reason": "The person describes their own company: a B2B lead generation business that only runs Google Ads and counts form fills as conversions. The question is about tracking, but the message still says what the company is and how it gets customers.",
+  "context": {
+    "positioningStatement": "",
+    "productCategory": "B2B lead generation",
+    "businessModel": "B2B lead generation; acquisition runs only on Google Ads, and conversions are form fills",
+    "coreProblem": "",
+    "icpDefinition": {
+      "definition": "",
+      "decisionMaker": "",
+      "primaryUseCase": "",
+      "jobsToBeDone": []
+    },
+    "messagingPillars": [],
+    "keyDifferentiators": "",
+    "competitiveLandscape": [],
+    "whyAlternativesFallShort": "",
+    "customerLanguage": {
+      "verbatims": []
+    },
+    "proofPoints": [],
+    "activeHypotheses": [],
+    "brandVoice": "",
+    "wordsToUse": [],
+    "wordsToAvoid": [],
+    "audiences": [],
+    "objections": [],
+    "switchingDynamics": {
+      "leaving": "",
+      "switchCost": "",
+      "trigger": ""
+    },
+    "learnings": {
+      "entries": [],
+      "changelog": []
+    },
+    "aiVisibility": null
+  },
+  "competitors": [],
+  "generated_at": "2026-11-28T02:33:49.206Z"
+}

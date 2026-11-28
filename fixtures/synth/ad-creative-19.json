@@ -1,0 +1,67 @@
+{
+  "skill": "ad-creative",
+  "id": 19,
+  "prompt_sha256": "14ba91fb58fad3a25cb8ae2b797342bacc0a0b8f3ab3fc51af4bf736e49abc40",
+  "describes_company": true,
+  "reason": "The message suggests the person's own product: something that cuts weekly reconciliation time for SaaS teams. They ran a pilot with 8 SaaS teams, and they see buyers who use spreadsheets as the alternative. It does not give the company name, features or price, so most fields are left empty. The pilot result goes in as a stated claim with its real limits: 8 teams, March, median time, no independent control. The '67% for every customer' headline is not recorded, because the pilot does not support it. Spreadsheets appear in the competitive landscape as an alternative, but not as a named competitor company.",
+  "context": {
+    "positioningStatement": "",
+    "productCategory": "Reconciliation software for SaaS teams",
+    "businessModel": "",
+    "coreProblem": "Weekly reconciliation takes SaaS teams a lot of time (a median of 6 hours per week before the product, per the pilot).",
+    "icpDefinition": {
+      "definition": "SaaS teams that do weekly reconciliation",
+      "decisionMaker": "",
+      "primaryUseCase": "Weekly reconciliation",
+      "jobsToBeDone": [
+        "Cut the time spent on weekly reconciliation"
+      ]
+    },
+    "messagingPillars": [],
+    "keyDifferentiators": "",
+    "competitiveLandscape": [
+      {
+        "name": "Spreadsheets",
+        "notes": "The status-quo alternative some buyers still use for reconciliation"
+      }
+    ],
+    "whyAlternativesFallShort": "",
+    "customerLanguage": {
+      "verbatims": []
+    },
+    "proofPoints": [
+      {
+        "claim": "In a March pilot with 8 SaaS teams, median weekly reconciliation time fell from 6 hours to 2 hours. There was no independent control.",
+        "evidence": "stated by the person in the request; not yet verified",
+        "whereUsable": []
+      }
+    ],
+    "activeHypotheses": [],
+    "brandVoice": "",
+    "wordsToUse": [],
+    "wordsToAvoid": [],
+    "audiences": [
+      {
+        "slug": "saas-teams",
+        "name": "SaaS teams",
+        "whoTheyAre": "SaaS teams that do weekly reconciliation",
+        "measuredOn": "",
+        "fears": "",
+        "words": ""
+      }
+    ],
+    "objections": [],
+    "switchingDynamics": {
+      "leaving": "Spreadsheets",
+      "switchCost": "",
+      "trigger": ""
+    },
+    "learnings": {
+      "entries": [],
+      "changelog": []
+    },
+    "aiVisibility": null
+  },
+  "competitors": [],
+  "generated_at": "2026-11-28T02:31:15.741Z"
+}

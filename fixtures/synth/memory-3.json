@@ -1,0 +1,10 @@
+{
+  "skill": "memory",
+  "id": 3,
+  "prompt_sha256": "7ac75ad9c60adc2c5d457ab59f5ce3e483b0f838a5b9de2df4271d40589881bb",
+  "describes_company": false,
+  "reason": "The message asks the assistant to forget an earlier preference about bullet points and to show what it remembers. It doesn't describe the person's company, product, customers or what they sell.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:36:56.913Z"
+}

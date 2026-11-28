@@ -1,0 +1,10 @@
+{
+  "skill": "site-architecture",
+  "id": 4,
+  "prompt_sha256": "7bf064f70accd1731101543205d80bf34130fdf225d7e38ae90cb3d16d9375c5",
+  "describes_company": false,
+  "reason": "The message asks how to fit a task into the site: where 200 programmatic integration pages and 50 comparison pages should go in the site architecture. It never says what the company or product is, who it serves, or what it does. It also names no competitors.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:39:54.966Z"
+}

@@ -1,0 +1,10 @@
+{
+  "skill": "partner-program",
+  "id": 4,
+  "prompt_sha256": "d83bbf7963a430807a860460e135b05223e94dd5cce864a87d9e5f8968770154",
+  "describes_company": false,
+  "reason": "The message only asks for an edit: add a 20 percent revenue share for Preferred partners to a page. It doesn't say what the company or product is, who it serves, or what it does. It mentions a partner tier and a revenue share term, but nothing about the business itself.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:37:28.369Z"
+}

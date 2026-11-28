@@ -1,0 +1,10 @@
+{
+  "skill": "dashboards",
+  "id": 1,
+  "prompt_sha256": "800f6836d5cb0a6a2d237bfa905a3dfe178e7d6e2ac8d3af3ea16741268aaa22",
+  "describes_company": false,
+  "reason": "The message asks for a task: define dashboards for the founder (Mira) and the marketing lead (Cormac) for 'frontend-leads', and say what can be built in PostHog. It names people and an audience or segment label, but it never says what the company or product is, who it serves or what it does. PostHog is a tool the person uses, not a competitor or their own product.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:34:29.654Z"
+}

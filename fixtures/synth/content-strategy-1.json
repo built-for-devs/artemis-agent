@@ -1,0 +1,55 @@
+{
+  "skill": "content-strategy",
+  "id": 1,
+  "prompt_sha256": "1b3aeebe7277516ebf1990b24b9ff811268ddeb2ab45e10cadbeb4723a358e29",
+  "describes_company": true,
+  "reason": "The person describes their own product: B2B SaaS expense management software sold to finance teams at companies with 50-500 employees.",
+  "context": {
+    "positioningStatement": "",
+    "productCategory": "Expense management software (B2B SaaS)",
+    "businessModel": "B2B SaaS",
+    "coreProblem": "",
+    "icpDefinition": {
+      "definition": "Finance teams at companies with 50-500 employees",
+      "decisionMaker": "",
+      "primaryUseCase": "Expense management",
+      "jobsToBeDone": []
+    },
+    "messagingPillars": [],
+    "keyDifferentiators": "",
+    "competitiveLandscape": [],
+    "whyAlternativesFallShort": "",
+    "customerLanguage": {
+      "verbatims": []
+    },
+    "proofPoints": [],
+    "activeHypotheses": [],
+    "brandVoice": "",
+    "wordsToUse": [],
+    "wordsToAvoid": [],
+    "audiences": [
+      {
+        "slug": "finance-teams",
+        "name": "Finance teams",
+        "whoTheyAre": "Finance teams at companies with 50-500 employees",
+        "measuredOn": "",
+        "fears": "",
+        "words": ""
+      }
+    ],
+    "objections": [],
+    "switchingDynamics": {
+      "leaving": "",
+      "switchCost": "",
+      "trigger": ""
+    },
+    "learnings": {
+      "entries": [],
+      "changelog": []
+    },
+    "aiVisibility": null,
+    "name": "the company"
+  },
+  "competitors": [],
+  "generated_at": "2026-11-28T02:33:29.002Z"
+}

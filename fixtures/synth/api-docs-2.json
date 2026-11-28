@@ -1,0 +1,10 @@
+{
+  "skill": "api-docs",
+  "id": 2,
+  "prompt_sha256": "0daf1f01eba3ac31ba54e196e81d6002962e16b2ecdd16b116990e8b11c5ff8a",
+  "describes_company": false,
+  "reason": "The message only names a task: adding new webhooks endpoints to an API reference. It doesn't say what the company or product is, who it's for, or what it does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:31:51.920Z"
+}

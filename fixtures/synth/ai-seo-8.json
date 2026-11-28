@@ -1,0 +1,10 @@
+{
+  "skill": "ai-seo",
+  "id": 8,
+  "prompt_sha256": "11e00401f3f759ad1729601d08f7bd831593e3ae3cfd44c2477504cf5689339c",
+  "describes_company": false,
+  "reason": "The message is about a content and AI-visibility problem. The person's YouTube tutorials aren't being cited in AI answers, but an unnamed competitor's videos are. It never says what the person's company sells, who it is for, or what the product does. It mentions only 'our category' without naming it. The competitor is also unnamed.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:31:37.768Z"
+}

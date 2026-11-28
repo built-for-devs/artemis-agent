@@ -1,0 +1,10 @@
+{
+  "skill": "oss-program",
+  "id": 3,
+  "prompt_sha256": "bf0111f23777e8af32f455f2aec98b2ed3b222c1eea5f2ff8b9e3fdffc1dd091",
+  "describes_company": false,
+  "reason": "The message only names a task (write a CONTRIBUTING file). It doesn't say what the person's company or product is, who it's for, or what it does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:37:19.963Z"
+}

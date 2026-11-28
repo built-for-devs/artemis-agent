@@ -1,0 +1,62 @@
+{
+  "skill": "prospecting",
+  "id": 7,
+  "prompt_sha256": "1f5b55008589ec31f85389d0224658fac5ffed306e35a65fe0ef2601d0f424ba",
+  "describes_company": true,
+  "reason": "The person describes their own product: a tool they built that automates failed-payment follow-up for gym owners. They also say it has no customers yet.",
+  "context": {
+    "positioningStatement": "",
+    "productCategory": "Failed-payment follow-up automation for gyms",
+    "businessModel": "",
+    "coreProblem": "Gym owners have to follow up on failed member payments, and doing it by hand takes effort.",
+    "icpDefinition": {
+      "definition": "Gym owners who are dealing with failed member payments right now",
+      "decisionMaker": "Gym owner",
+      "primaryUseCase": "Automating follow-up on failed payments",
+      "jobsToBeDone": [
+        "Follow up on failed payments without doing it manually"
+      ]
+    },
+    "messagingPillars": [],
+    "keyDifferentiators": "",
+    "competitiveLandscape": [],
+    "whyAlternativesFallShort": "",
+    "customerLanguage": {
+      "verbatims": []
+    },
+    "proofPoints": [],
+    "activeHypotheses": [
+      {
+        "hypothesis": "The first customers will be gym owners who are dealing with failed payments right now.",
+        "status": "untested",
+        "evidence": "Stated by the person as how they want to target their first ten customers. The product has no customers yet."
+      }
+    ],
+    "brandVoice": "",
+    "wordsToUse": [],
+    "wordsToAvoid": [],
+    "audiences": [
+      {
+        "slug": "gym-owners",
+        "name": "Gym owners",
+        "whoTheyAre": "Owners of gyms who deal with failed member payments",
+        "measuredOn": "",
+        "fears": "",
+        "words": ""
+      }
+    ],
+    "objections": [],
+    "switchingDynamics": {
+      "leaving": "",
+      "switchCost": "",
+      "trigger": "Dealing with failed payments right now"
+    },
+    "learnings": {
+      "entries": [],
+      "changelog": []
+    },
+    "aiVisibility": null
+  },
+  "competitors": [],
+  "generated_at": "2026-11-28T02:38:21.304Z"
+}

@@ -1,0 +1,10 @@
+{
+  "skill": "webinar",
+  "id": 1,
+  "prompt_sha256": "58be76b149159bf3f6357fd80465f5710d870f5c004fd5d88b12260538035d88",
+  "describes_company": false,
+  "reason": "The message asks for a webinar plan: who it's for (analytics engineers), when (second half of December), the goal (people running \"our quickstart\") and the hosts (Rosa Menendez and Kofi Adjei). \"Our quickstart\" suggests the person has a product, but the message never says what that product is, what it does or what problem it solves. Analytics engineers are named as the webinar's audience, not as the company's customers. That isn't enough to build the company's marketing context.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:40:44.441Z"
+}

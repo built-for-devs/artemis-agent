@@ -1,0 +1,10 @@
+{
+  "skill": "change-pipeline",
+  "id": 3,
+  "prompt_sha256": "03bfb8d8204ba07097c04c50f8b90dba7556e88d30868f1ed85b5249d27ef857",
+  "describes_company": false,
+  "reason": "The message asks whether anything worth announcing shipped this week. It names a task (finding things to announce) but doesn't say what the company or product is, who it's for, or what it does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:32:26.649Z"
+}

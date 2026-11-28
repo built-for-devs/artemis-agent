@@ -1,0 +1,10 @@
+{
+  "skill": "deal-deck",
+  "id": 1,
+  "prompt_sha256": "3a881a66cd487dada864fda78fc32b085abd0fe05690f1f26548326e771358ca",
+  "describes_company": false,
+  "reason": "The message asks for a task: building a deal deck for a prospect. Marlowe Freight is the prospect being sold to, not the person's own company. The message gives the call details (2 December, 45 minutes), the contacts (Sam Ruiz, owner; Priya Nair, platform lead) and the ask (a two-week trial). It doesn't say what the person's own company or product is, who it's for, or what it does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:34:30.680Z"
+}

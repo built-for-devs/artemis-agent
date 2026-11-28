@@ -1,0 +1,10 @@
+{
+  "skill": "ab-testing",
+  "id": 5,
+  "prompt_sha256": "e9077361c37ab98769342a63a0fe1d5b48e87ba88894bee04556d638ddc2494d",
+  "describes_company": false,
+  "reason": "The message asks which metrics to track for an A/B test comparing a short and a longer trial signup form. It mentions 'our trial signup page', which suggests a product with a free trial, but it never says what the company or product is, who it is for, or what it does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:30:50.402Z"
+}

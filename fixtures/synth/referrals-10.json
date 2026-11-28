@@ -1,0 +1,10 @@
+{
+  "skill": "referrals",
+  "id": 10,
+  "prompt_sha256": "932aa94627b7172ac207acadfbd30236d9af14f4433849c4287523b8c47635de",
+  "describes_company": false,
+  "reason": "The message asks for a review-request workflow: send the Google and Trustpilot review link only to NPS 9–10 scorers and send everyone else to a private support form. It doesn't say what the company sells, who its customers are or what the product does. NPS scores and the review platforms are details of the task, not a description of the company. Separately, sending review links only to happy customers is 'review gating', which Google's and Trustpilot's policies prohibit.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:38:40.316Z"
+}

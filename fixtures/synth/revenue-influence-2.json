@@ -1,0 +1,10 @@
+{
+  "skill": "revenue-influence",
+  "id": 2,
+  "prompt_sha256": "958935bf38ff37d9e7db09a5a22c3fb78fe07e1cadc084d762a3fca4531d8e40",
+  "describes_company": false,
+  "reason": "The message asks for a task (content pipeline numbers) and mentions a data-quality figure about their opportunities. It doesn't say what the company is, who it serves or what it sells.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:38:49.703Z"
+}

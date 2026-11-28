@@ -1,0 +1,10 @@
+{
+  "skill": "vendor-tracker",
+  "id": 2,
+  "prompt_sha256": "10925d18d9da9b59afd7c17a612299bbfa5433c266b561ffe18f74e0ca5e0770",
+  "describes_company": false,
+  "reason": "The message asks for a task: update a register to show that the contract with a PR agency, Halden PR, ended. Halden PR is a vendor, not something the person sells. The message never says what the person's company or product is, who it's for or what it does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:40:35.783Z"
+}

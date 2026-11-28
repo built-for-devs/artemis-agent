@@ -1,0 +1,10 @@
+{
+  "skill": "video",
+  "id": 10,
+  "prompt_sha256": "a9db976bfec033bf91e54e617c766fbbdc794a443d68ab374814c05aed1f62e3",
+  "describes_company": false,
+  "reason": "The message asks which of two video tools, Hyperframes or Remotion, is better for making the person's product videos. It mentions 'our product videos' but never says what the company or product is, who it serves or what it does. Hyperframes and Remotion are tools the person might use, not competitors or alternatives to something they sell.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:40:42.555Z"
+}

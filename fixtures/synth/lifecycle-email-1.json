@@ -1,0 +1,10 @@
+{
+  "skill": "lifecycle-email",
+  "id": 1,
+  "prompt_sha256": "5c376b64bd2ee56ac42f7108e49a940233f71da885b8db7fd545642d710882c2",
+  "describes_company": false,
+  "reason": "The message asks for a task: write a first-value email sequence for an existing audience slug, with a named goal and event. It points to the product's activation milestone (a first preview environment) but never says what the company is, who it serves or what it sells, so there's no company description to pull a context from.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:36:15.468Z"
+}

@@ -1,0 +1,10 @@
+{
+  "skill": "churn-prevention",
+  "id": 6,
+  "prompt_sha256": "4bea7a6d4577bf3389e669ad315c2308dd03bdc7fa1593c2807782e1f4c9a7f7",
+  "describes_company": false,
+  "reason": "The message only names a task (writing a win-back email sequence for customers who cancelled). It doesn't say what the company or product is, who it serves, or what it does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:32:33.987Z"
+}

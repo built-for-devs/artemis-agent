@@ -1,0 +1,10 @@
+{
+  "skill": "marketing-loops",
+  "id": 3,
+  "prompt_sha256": "1fb5bdb3e6b82829b28e99731116ef1b395e9d72b3f6dfca5c46f006f3b196d7",
+  "describes_company": false,
+  "reason": "The message only names a task: setting up a newsjacking loop that posts to X and pitches journalists. It never says what the person's company or product is, who it serves or what it does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:36:34.072Z"
+}

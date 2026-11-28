@@ -1,0 +1,10 @@
+{
+  "skill": "public-relations",
+  "id": 2,
+  "prompt_sha256": "3eab872d35a0afe349d2fbf643de725f21895a8eba8852b9b116e1352b0e8226",
+  "describes_company": false,
+  "reason": "The message asks for a public statement about a security incident: someone accessed the customer database and people are asking on Twitter. It never says what the company sells, who its customers are or what the product does. Having a customer database doesn't describe the company or product.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:38:26.285Z"
+}

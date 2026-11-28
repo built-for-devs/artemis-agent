@@ -1,0 +1,54 @@
+{
+  "skill": "co-marketing",
+  "id": 3,
+  "prompt_sha256": "acaa564810e526c4e409396b20fb994c7d07b2a6e5e71f08985bcb1e76f56884",
+  "describes_company": true,
+  "reason": "The person says what they sell ('we make a marketing analytics tool') and who it is for (B2B marketing teams). The content management platform is a possible co-marketing partner, not a competitor, so it is not listed.",
+  "context": {
+    "positioningStatement": "",
+    "productCategory": "Marketing analytics tool",
+    "businessModel": "",
+    "coreProblem": "",
+    "icpDefinition": {
+      "definition": "B2B marketing teams",
+      "decisionMaker": "",
+      "primaryUseCase": "Marketing analytics",
+      "jobsToBeDone": []
+    },
+    "messagingPillars": [],
+    "keyDifferentiators": "",
+    "competitiveLandscape": [],
+    "whyAlternativesFallShort": "",
+    "customerLanguage": {
+      "verbatims": []
+    },
+    "proofPoints": [],
+    "activeHypotheses": [],
+    "brandVoice": "",
+    "wordsToUse": [],
+    "wordsToAvoid": [],
+    "audiences": [
+      {
+        "slug": "b2b-marketing-teams",
+        "name": "B2B marketing teams",
+        "whoTheyAre": "Marketing teams at B2B companies",
+        "measuredOn": "",
+        "fears": "",
+        "words": ""
+      }
+    ],
+    "objections": [],
+    "switchingDynamics": {
+      "leaving": "",
+      "switchCost": "",
+      "trigger": ""
+    },
+    "learnings": {
+      "entries": [],
+      "changelog": []
+    },
+    "aiVisibility": null
+  },
+  "competitors": [],
+  "generated_at": "2026-11-28T02:32:41.568Z"
+}

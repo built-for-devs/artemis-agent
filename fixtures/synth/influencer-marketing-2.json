@@ -1,0 +1,10 @@
+{
+  "skill": "influencer-marketing",
+  "id": 2,
+  "prompt_sha256": "0c405e17302e0d4c50df9a752900523d77f422e0ab817da29e3ac4e72a3bfa24",
+  "describes_company": false,
+  "reason": "The message only asks how to track ROI from podcast sponsorships. It says nothing about the person's company or product: what it is, who it is for, or what it does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:35:38.063Z"
+}

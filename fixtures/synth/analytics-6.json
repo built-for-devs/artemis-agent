@@ -1,0 +1,10 @@
+{
+  "skill": "analytics",
+  "id": 6,
+  "prompt_sha256": "0b7b54c00e355a1d3c248b541c90055890a525b4df1108e9958def043504c0c8",
+  "describes_company": false,
+  "reason": "The message asks for help with a task: setting up tracking for a pricing page A/B test. It doesn't say what the company or product is, who it serves or what it does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:31:48.434Z"
+}

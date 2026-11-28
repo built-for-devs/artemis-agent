@@ -1,0 +1,10 @@
+{
+  "skill": "ads",
+  "id": 6,
+  "prompt_sha256": "55188997ead95c869e6f07a27930230eebf98ec1dcdcd99cb0ae65cf59ae2281",
+  "describes_company": false,
+  "reason": "The message only asks for a task (Facebook ad headlines and descriptions across 5 angles). It doesn't say what the company or product is, who it serves, or what it does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:31:14.350Z"
+}

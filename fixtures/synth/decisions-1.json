@@ -1,0 +1,10 @@
+{
+  "skill": "decisions",
+  "id": 1,
+  "prompt_sha256": "6ef21c3cd861777f6282208ef0b4676fc68a3e71e38ca7e8fdfed9168bfabcc6",
+  "describes_company": false,
+  "reason": "The message only asks to see pending decisions. It says nothing about the person's company or product: what it is, who it's for, or what it does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:34:32.712Z"
+}

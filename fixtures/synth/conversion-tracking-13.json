@@ -1,0 +1,10 @@
+{
+  "skill": "conversion-tracking",
+  "id": 13,
+  "prompt_sha256": "0012ec0f2878196ad2d7bbc3690ff4e6ca6f5cbdc9277d98105eb64d2c243a10",
+  "describes_company": false,
+  "reason": "The message asks about ad attribution: why Meta ROAS looks better than Google Ads and how returns might affect that. It says the person runs a store with a fairly high return rate, but not what the store sells, who it sells to or what problem it solves. That isn't enough to describe the company or product. Meta and Google are ad channels here, not competitors.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:33:42.621Z"
+}

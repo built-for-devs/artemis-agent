@@ -1,0 +1,10 @@
+{
+  "skill": "code-examples",
+  "id": 2,
+  "prompt_sha256": "bc5f33cae68c47b16857c6430d0f9b64c30917f5e255c97d5514d4d03771cf78",
+  "describes_company": false,
+  "reason": "The message only asks for a task: adding an example for a batch upsert feature. It never says what the company or product is, who it's for, or what problem it solves.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:32:43.660Z"
+}

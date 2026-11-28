@@ -1,0 +1,10 @@
+{
+  "skill": "event-brief",
+  "id": 2,
+  "prompt_sha256": "82110f67576d45e9902e2335b2eca632f8e5dbd5f113106d13cde6427d81f97b",
+  "describes_company": false,
+  "reason": "The message asks which of two conference CFPs (calls for papers) to speak at. It names a task and two third-party events. It doesn't say what the person's company or product is, who it's for, or what it does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:35:07.306Z"
+}

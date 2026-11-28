@@ -1,0 +1,10 @@
+{
+  "skill": "site-copy",
+  "id": 3,
+  "prompt_sha256": "c63496b4eb2ce25bf0a3e92ed85b492f0a5dbee3b8130ef9db91eae422d877bd",
+  "describes_company": false,
+  "reason": "The message only asks for a task (fixing the homepage because it still shows old content). It doesn't say what the company or product is, who it serves or what it does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:39:57.228Z"
+}

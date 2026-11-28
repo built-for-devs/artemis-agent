@@ -1,0 +1,10 @@
+{
+  "skill": "roadmap-comms",
+  "id": 1,
+  "prompt_sha256": "eabef59616265c461b6de1f4d4409c0e26e23b960fe52c7287ca485cfbbe2e10",
+  "describes_company": false,
+  "reason": "The message asks for content: a monthly roadmap update and a 'you asked, we built' post for frontend developers. It names two roadmap items, scheduled publishing (in progress) and role-based access (planned), but it never says what the product is, what category it's in or what problem it solves. Those are future features, not a description of the company. Naming frontend developers as the audience for one post doesn't define the company's customers either. Because no competitors are named, the context is null.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:39:16.345Z"
+}

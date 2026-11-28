@@ -1,0 +1,10 @@
+{
+  "skill": "reverse-engineer-marketing",
+  "id": 7,
+  "prompt_sha256": "947d3799cbaf42dd91415a3698a47ac080507324e4f6163fc978a7538cadf56d",
+  "describes_company": false,
+  "reason": "The message asks for a growth comparison with Linear and gives a traffic figure (40K monthly visits per GA4). It never says what the person's company or product is, who it serves or what it does. Linear is used as a growth benchmark, not named as a competitor or alternative.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:38:54.987Z"
+}

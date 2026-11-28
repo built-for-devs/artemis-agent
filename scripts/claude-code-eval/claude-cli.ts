@@ -68,7 +68,7 @@ export function parseStream(stdout: string): StreamSummary {
   for (const e of events) {
     if (e["type"] !== "assistant" || e["parent_tool_use_id"]) continue;
     for (const block of (e["message"]?.["content"] as Record<string, any>[] | undefined) ?? []) {
-      if (block["type"] !== "tool_use" || String(block["name"]).startsWith("mcp__quiver__")) continue;
+      if (block["type"] !== "tool_use" || /^mcp__(quiver|treg)__/.test(String(block["name"]))) continue;
       otherToolUses.push({ name: String(block["name"]), input: JSON.stringify(block["input"] ?? {}).slice(0, 300) });
     }
   }

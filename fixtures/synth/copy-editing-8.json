@@ -1,0 +1,79 @@
+{
+  "skill": "copy-editing",
+  "id": 8,
+  "prompt_sha256": "96259cf502b7d81da955bd925163bf61f65dd1920efe02c373596d4defa94856",
+  "describes_company": true,
+  "reason": "The landing page copy is for the person's own product, Ledgerly. It says what the product does: nightly matching of bank transactions to invoices, keeping existing account codes, approval routing, audit trails and two-way NetSuite sync. It also says what result it promises: closing the books in two days instead of ten.",
+  "context": {
+    "positioningStatement": "Ledgerly helps teams close the books in two days instead of ten by matching bank transactions to invoices every night while keeping their existing account codes.",
+    "productCategory": "Accounting close / bank reconciliation software",
+    "businessModel": "Software offered with a 14-day free trial, no card required",
+    "coreProblem": "Closing the books takes too long (around ten days), largely because bank transactions have to be matched to invoices.",
+    "icpDefinition": {
+      "definition": "Teams responsible for closing the books who need to match bank transactions to invoices, including NetSuite users",
+      "decisionMaker": "",
+      "primaryUseCase": "Matching bank transactions to invoices automatically to speed up the close",
+      "jobsToBeDone": [
+        "Close the books faster",
+        "Match bank transactions to invoices",
+        "Keep existing account codes",
+        "Route approvals",
+        "Maintain audit trails",
+        "Keep NetSuite in sync"
+      ]
+    },
+    "messagingPillars": [
+      {
+        "pillar": "Close the books in two days instead of ten"
+      },
+      {
+        "pillar": "Nightly bank-to-invoice matching"
+      },
+      {
+        "pillar": "Works with your existing account codes"
+      },
+      {
+        "pillar": "Two-way NetSuite sync every hour"
+      }
+    ],
+    "keyDifferentiators": "Matches bank transactions to invoices every night while keeping existing account codes; two-way NetSuite sync every hour; bank matching, approval routing and audit trails.",
+    "competitiveLandscape": [],
+    "whyAlternativesFallShort": "",
+    "customerLanguage": {
+      "verbatims": []
+    },
+    "proofPoints": [
+      {
+        "claim": "Close the books in two days instead of ten",
+        "evidence": "stated by the person in the request; not yet verified",
+        "whereUsable": [
+          "landing page headline"
+        ]
+      }
+    ],
+    "activeHypotheses": [],
+    "brandVoice": "",
+    "wordsToUse": [],
+    "wordsToAvoid": [],
+    "audiences": [],
+    "objections": [
+      {
+        "objection": "Does it work with NetSuite?",
+        "antiPersona": "",
+        "answer": "Yes. It syncs both ways every hour."
+      }
+    ],
+    "switchingDynamics": {
+      "leaving": "",
+      "switchCost": "",
+      "trigger": ""
+    },
+    "learnings": {
+      "entries": [],
+      "changelog": []
+    },
+    "aiVisibility": null
+  },
+  "competitors": [],
+  "generated_at": "2026-11-28T02:34:02.570Z"
+}

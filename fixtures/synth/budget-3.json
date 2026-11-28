@@ -1,0 +1,10 @@
+{
+  "skill": "budget",
+  "id": 3,
+  "prompt_sha256": "b4992412a825b165f3ebd3c56509f7d3a6af6df30506600ba497046776e527f7",
+  "describes_company": false,
+  "reason": "The message \"where's the money going\" is a short, unclear question, possibly about spending or budget. It says nothing about what the person's company or product is, who it serves or what it does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:32:21.604Z"
+}

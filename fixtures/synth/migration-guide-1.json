@@ -1,0 +1,10 @@
+{
+  "skill": "migration-guide",
+  "id": 1,
+  "prompt_sha256": "72076eb3bbcfe68f6eb06ea88ff146677c493ffd9aaf921fb095a7834a241ae3",
+  "describes_company": false,
+  "reason": "The message asks for a task: write a migration guide from Relaywire to the person's product, aimed at data-platform leads. It never says what the product is, what it does or what problem it solves. \"Our product\" is the only reference to it. Relaywire is the tool being migrated from, and data-platform leads are the readers of the guide. Neither tells us anything about the person's own product, so I didn't build a context or a competitor list from them. The connected repo is also not described in the message.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:37:03.707Z"
+}

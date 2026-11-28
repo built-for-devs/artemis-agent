@@ -1,0 +1,10 @@
+{
+  "skill": "ai-seo",
+  "id": 9,
+  "prompt_sha256": "e2abeaa6dda84154f3a34ab6caf4a60b6cdc2be08945921766d01ba4e6374243",
+  "describes_company": false,
+  "reason": "The message is about the person's AI-visibility situation: well-written content, schema markup, a site that may not be 'agent-ready', and Reddit work. It never says what the company is, what it sells, who it serves or what the product does. It names no competitors or alternatives, so there is nothing to build a product marketing context from.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:31:37.063Z"
+}

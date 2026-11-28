@@ -1,0 +1,10 @@
+{
+  "skill": "schema",
+  "id": 7,
+  "prompt_sha256": "c2a21e3e5048834f507bc9a9f66ee3feba36de711081f894ee75082b2d776a5c",
+  "describes_company": false,
+  "reason": "The message asks a technical question about safely embedding JSON-LD in a Next.js product page. It doesn't say what the company sells, who its customers are, or what the product does. Saying 'our product page' and 'product names come from a CMS' doesn't describe the company's offering.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:39:36.111Z"
+}

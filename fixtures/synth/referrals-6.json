@@ -1,0 +1,10 @@
+{
+  "skill": "referrals",
+  "id": 6,
+  "prompt_sha256": "0e5977ed146078ec2444621168c75cbeae8f3d732816cf34162ee217c47408e9",
+  "describes_company": false,
+  "reason": "The message only asks for a task (writing referral invitation emails for when someone shares their referral link). It doesn't say what the company or product is, who it's for, or what it does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:38:34.915Z"
+}

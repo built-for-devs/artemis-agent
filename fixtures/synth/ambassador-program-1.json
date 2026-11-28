@@ -1,0 +1,54 @@
+{
+  "skill": "ambassador-program",
+  "id": 1,
+  "prompt_sha256": "4f640b967f06ded9d3247364cb580a2cf60e5bffa9ddb0504f62bbf67bd20b6d",
+  "describes_company": true,
+  "reason": "The message is mainly a task: design a champions program. It does say who the person's own platform is for, though: their 'platform-engineers audience'. It also implies the platform has a community forum. That's enough for a minimal context. The time and budget details (Priya, 5 hours a week, $3,000 a year for conference tickets) describe resources for the program, not the product, so they aren't proof points. The message names no product category, features, competitors or brand voice.",
+  "context": {
+    "positioningStatement": "",
+    "productCategory": "",
+    "businessModel": "",
+    "coreProblem": "",
+    "icpDefinition": {
+      "definition": "Platform engineers",
+      "decisionMaker": "",
+      "primaryUseCase": "",
+      "jobsToBeDone": []
+    },
+    "messagingPillars": [],
+    "keyDifferentiators": "",
+    "competitiveLandscape": [],
+    "whyAlternativesFallShort": "",
+    "customerLanguage": {
+      "verbatims": []
+    },
+    "proofPoints": [],
+    "activeHypotheses": [],
+    "brandVoice": "",
+    "wordsToUse": [],
+    "wordsToAvoid": [],
+    "audiences": [
+      {
+        "slug": "platform-engineers",
+        "name": "Platform engineers",
+        "whoTheyAre": "Platform engineers who use the company's platform and take part in its community forum",
+        "measuredOn": "",
+        "fears": "",
+        "words": ""
+      }
+    ],
+    "objections": [],
+    "switchingDynamics": {
+      "leaving": "",
+      "switchCost": "",
+      "trigger": ""
+    },
+    "learnings": {
+      "entries": [],
+      "changelog": []
+    },
+    "aiVisibility": null
+  },
+  "competitors": [],
+  "generated_at": "2026-11-28T02:31:49.499Z"
+}

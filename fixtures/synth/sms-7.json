@@ -1,0 +1,57 @@
+{
+  "skill": "sms",
+  "id": 7,
+  "prompt_sha256": "6c24b14526067370dfbce0c3e466fb8fb7e0c51aa8484e253c8278cefab3ec54",
+  "describes_company": true,
+  "reason": "The person describes their own business: they sell fashion accessories in Brazil and Mexico, see about 1,500 abandoned carts a week, and their customers mostly use WhatsApp rather than SMS.",
+  "context": {
+    "positioningStatement": "",
+    "productCategory": "Fashion accessories (online retail)",
+    "businessModel": "Online retail selling fashion accessories to consumers in Brazil and Mexico",
+    "coreProblem": "",
+    "icpDefinition": {
+      "definition": "Shoppers in Brazil and Mexico buying fashion accessories online, most of whom use WhatsApp rather than SMS",
+      "decisionMaker": "",
+      "primaryUseCase": "",
+      "jobsToBeDone": []
+    },
+    "messagingPillars": [],
+    "keyDifferentiators": "",
+    "competitiveLandscape": [],
+    "whyAlternativesFallShort": "",
+    "customerLanguage": {
+      "verbatims": []
+    },
+    "proofPoints": [
+      {
+        "claim": "About 1,500 abandoned carts per week",
+        "evidence": "stated by the person in the request; not yet verified",
+        "whereUsable": []
+      }
+    ],
+    "activeHypotheses": [
+      {
+        "hypothesis": "Sending cart reminders on WhatsApp an hour after a shopper leaves will bring back abandoned carts, because most customers use WhatsApp rather than SMS",
+        "status": "untested",
+        "evidence": ""
+      }
+    ],
+    "brandVoice": "",
+    "wordsToUse": [],
+    "wordsToAvoid": [],
+    "audiences": [],
+    "objections": [],
+    "switchingDynamics": {
+      "leaving": "",
+      "switchCost": "",
+      "trigger": ""
+    },
+    "learnings": {
+      "entries": [],
+      "changelog": []
+    },
+    "aiVisibility": null
+  },
+  "competitors": [],
+  "generated_at": "2026-11-28T02:40:06.194Z"
+}

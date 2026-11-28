@@ -1,0 +1,10 @@
+{
+  "skill": "revops",
+  "id": 6,
+  "prompt_sha256": "290e746ef7f1ae254a235dffab8cc38b32c1d5b3cf6059660fc9bc1e8a1b3edf",
+  "describes_company": false,
+  "reason": "The message only asks for a task (writing cold outreach emails to prospects in the pipeline). It doesn't say what the company sells, who it sells to, or what the product does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:39:08.503Z"
+}

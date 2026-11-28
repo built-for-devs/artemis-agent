@@ -1,0 +1,10 @@
+{
+  "skill": "ai-seo",
+  "id": 2,
+  "prompt_sha256": "c681343f10aeacaef6f3857d68d4b6dd281f59431bad7f9300352f83b8b4a903",
+  "describes_company": false,
+  "reason": "The message asks whether to block AI crawlers (GPTBot, PerplexityBot) in robots.txt because of worries about content theft. It is a task or strategy question. It doesn't say what the person's company or product is, who it serves or what it does. GPTBot and PerplexityBot are crawlers, not competitors or alternatives.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:31:33.157Z"
+}

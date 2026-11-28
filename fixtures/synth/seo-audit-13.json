@@ -1,0 +1,46 @@
+{
+  "skill": "seo-audit",
+  "id": 13,
+  "prompt_sha256": "9f6b4d0b0baa3b7c656cccb90f6e46c8cead071c1e489bba2b3286fec6485e9c",
+  "describes_company": true,
+  "reason": "The person says what their own business is: two staffed dental practices. The rest of the message asks for tasks (a local SEO recovery plan, a schema check, seeding Q&A), so the context only includes what they stated about the business.",
+  "context": {
+    "name": "the company",
+    "positioningStatement": "",
+    "productCategory": "Dental practice (local dental care)",
+    "businessModel": "Two staffed, in-person dental practice locations",
+    "coreProblem": "",
+    "icpDefinition": {
+      "definition": "",
+      "decisionMaker": "",
+      "primaryUseCase": "",
+      "jobsToBeDone": []
+    },
+    "messagingPillars": [],
+    "keyDifferentiators": "",
+    "competitiveLandscape": [],
+    "whyAlternativesFallShort": "",
+    "customerLanguage": {
+      "verbatims": []
+    },
+    "proofPoints": [],
+    "activeHypotheses": [],
+    "brandVoice": "",
+    "wordsToUse": [],
+    "wordsToAvoid": [],
+    "audiences": [],
+    "objections": [],
+    "switchingDynamics": {
+      "leaving": "",
+      "switchCost": "",
+      "trigger": ""
+    },
+    "learnings": {
+      "entries": [],
+      "changelog": []
+    },
+    "aiVisibility": null
+  },
+  "competitors": [],
+  "generated_at": "2026-11-28T02:39:48.329Z"
+}

@@ -1,0 +1,10 @@
+{
+  "skill": "journey-metrics",
+  "id": 2,
+  "prompt_sha256": "426e221e136bff65b4c8cedcb05961320630610a20f48db9d3cf654022f01796",
+  "describes_company": false,
+  "reason": "The message asks for a task (journey metrics) and notes that analytics isn't connected. It doesn't say what the person's company or product is, who it serves or what it does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:35:54.797Z"
+}

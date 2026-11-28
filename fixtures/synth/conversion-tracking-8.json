@@ -1,0 +1,10 @@
+{
+  "skill": "conversion-tracking",
+  "id": 8,
+  "prompt_sha256": "39f7f34b05ec469ee5634b2e1061268b7b706cea3780827b8332f789fb6958cb",
+  "describes_company": false,
+  "reason": "The message asks about a gap in analytics attribution (GA4 vs Google Ads lead counts). It doesn't say what the person's company or product is, who it serves or what it does. The lead figures describe a tracking discrepancy, not a product or a proof point.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:33:37.950Z"
+}

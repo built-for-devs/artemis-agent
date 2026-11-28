@@ -1,0 +1,10 @@
+{
+  "skill": "customer-research",
+  "id": 1,
+  "prompt_sha256": "fad878665569f4c9eb427aede85b0479a5cee6b30c1275dfa3c05bb2f10f47e3",
+  "describes_company": false,
+  "reason": "The message only asks for a task (analyzing 20 customer interview transcripts). It says nothing about what the person's company or product is, who it's for, or what it does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:34:16.447Z"
+}

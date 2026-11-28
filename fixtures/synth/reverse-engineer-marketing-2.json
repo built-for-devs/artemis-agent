@@ -1,0 +1,10 @@
+{
+  "skill": "reverse-engineer-marketing",
+  "id": 2,
+  "prompt_sha256": "acac53bf69c510b6eaf3416fc72a4273675cfbddea2353fefa5d4b0cbba61934",
+  "describes_company": false,
+  "reason": "The message asks for an analysis of Notion's thumbnail and hook patterns on YouTube and TikTok. Notion is a third party that the person doesn't say they sell, and the message says nothing about the person's own company or product.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:38:53.798Z"
+}

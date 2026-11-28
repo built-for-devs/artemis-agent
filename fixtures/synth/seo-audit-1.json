@@ -1,0 +1,10 @@
+{
+  "skill": "seo-audit",
+  "id": 1,
+  "prompt_sha256": "81a0c0b8f6251246db108389d07ccc44d3e0144458c3298449c2c4e39566c5e6",
+  "describes_company": false,
+  "reason": "The message asks for a task (an SEO audit of a website). It says the business is \"SaaS\" and gets about 2,000 organic visits a month, but it never says what the product is, who it's for or what it does. \"SaaS\" alone is too vague to count as describing the company. The traffic figure is a website metric, not a description of the product, and the example.com URL is a placeholder.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:39:40.741Z"
+}

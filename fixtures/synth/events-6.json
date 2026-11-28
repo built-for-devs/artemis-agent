@@ -1,0 +1,10 @@
+{
+  "skill": "events",
+  "id": 6,
+  "prompt_sha256": "175c6194b3eb455f3aa77380bdf3945eba6aee17dbca48b7223e49ff5cb3cbeb",
+  "describes_company": false,
+  "reason": "The message only names a task (planning a product announcement at a launch event). It doesn't say what the company or product is, who it's for, or what it does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:35:12.551Z"
+}

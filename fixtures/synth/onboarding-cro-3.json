@@ -1,0 +1,10 @@
+{
+  "skill": "onboarding-cro",
+  "id": 3,
+  "prompt_sha256": "6d2171d00917536e9bee8d75135574c9dfb4d56f7b444077a66c886bdc3dbbf6",
+  "describes_company": false,
+  "reason": "The message describes a retention problem (users sign up but about 50% never log in a second time) and asks for advice. It doesn't say what the product is, who it's for or what it does. A usage metric and a request for help don't describe the company, so there's no product marketing context to write.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:37:13.859Z"
+}

@@ -1,0 +1,10 @@
+{
+  "skill": "feedback-route",
+  "id": 3,
+  "prompt_sha256": "3d7043177f1756b04747c986261ebfaa2e06027c012dba1919fef72e9bdeec8b",
+  "describes_company": false,
+  "reason": "The message only asks for a task (sending retry feedback to engineering). It doesn't say what the person's company or product is, who it serves or what it does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:35:25.130Z"
+}

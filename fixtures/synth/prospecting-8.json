@@ -1,0 +1,54 @@
+{
+  "skill": "prospecting",
+  "id": 8,
+  "prompt_sha256": "420be6c97706cdc09e0d8184693d00c52094ba03b7e9d305c454415ff8d21746",
+  "describes_company": true,
+  "reason": "The person describes their own business: they sell CRO (conversion rate optimization) services to B2B SaaS companies. Apollo comes up only as a place they pull prospect lists from, not as a competitor or an alternative to their service.",
+  "context": {
+    "positioningStatement": "",
+    "productCategory": "Conversion rate optimization (CRO) services",
+    "businessModel": "Services sold to B2B SaaS companies",
+    "coreProblem": "",
+    "icpDefinition": {
+      "definition": "B2B SaaS companies",
+      "decisionMaker": "",
+      "primaryUseCase": "Conversion rate optimization",
+      "jobsToBeDone": []
+    },
+    "messagingPillars": [],
+    "keyDifferentiators": "",
+    "competitiveLandscape": [],
+    "whyAlternativesFallShort": "",
+    "customerLanguage": {
+      "verbatims": []
+    },
+    "proofPoints": [],
+    "activeHypotheses": [],
+    "brandVoice": "",
+    "wordsToUse": [],
+    "wordsToAvoid": [],
+    "audiences": [
+      {
+        "slug": "b2b-saas-companies",
+        "name": "B2B SaaS companies",
+        "whoTheyAre": "B2B SaaS companies that may need conversion rate optimization services",
+        "measuredOn": "",
+        "fears": "",
+        "words": ""
+      }
+    ],
+    "objections": [],
+    "switchingDynamics": {
+      "leaving": "",
+      "switchCost": "",
+      "trigger": ""
+    },
+    "learnings": {
+      "entries": [],
+      "changelog": []
+    },
+    "aiVisibility": null
+  },
+  "competitors": [],
+  "generated_at": "2026-11-28T02:38:19.738Z"
+}

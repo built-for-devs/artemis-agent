@@ -1,0 +1,10 @@
+{
+  "skill": "ads",
+  "id": 18,
+  "prompt_sha256": "2c408e4e93a79cf42ada06a30824c588264e7b1126929998d3d06fc18d54b3cc",
+  "describes_company": false,
+  "reason": "The message asks for advice on Google Ads (whether to turn on AI Max) and describes the person's ad account: about $6k a month in spend, about 12 conversions a month, and manual CPC on phrase and exact match. The only thing it says about the company is the generic label 'B2B SaaS'. It never says what the product is, who it is for, or what problem it solves, so there isn't enough to build a product marketing context. The spend and conversion numbers are about the ad account, not claims about the product, so they don't belong in proofPoints. No competitors or alternatives are named.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:31:31.300Z"
+}

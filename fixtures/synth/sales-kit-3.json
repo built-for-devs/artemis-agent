@@ -1,0 +1,10 @@
+{
+  "skill": "sales-kit",
+  "id": 3,
+  "prompt_sha256": "0da4a126ce36fe8fb30b969d48740f6667fcc41b34886e597a8abab88a89b92a",
+  "describes_company": false,
+  "reason": "The message asks for sales materials: objection handling and follow-up content for reps to send after calls. It mentions 'platform buyers' and a 'legal objection', but it never says what the company or product is, what it does, or who it serves beyond that vague buyer label. That's a task request, not a description of the company.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:39:30.149Z"
+}

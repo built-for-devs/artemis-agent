@@ -1,0 +1,10 @@
+{
+  "skill": "sample-app",
+  "id": 2,
+  "prompt_sha256": "3abd3a1533e53689a38427e105a4c6bdd85d62e2cc0b1efd4f0d09aa2e4b19d4",
+  "describes_company": false,
+  "reason": "The message only asks for a task (a starter for Python users). It doesn't say what the person's company or product is, who it's for, or what it does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:39:27.600Z"
+}

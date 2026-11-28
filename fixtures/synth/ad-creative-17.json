@@ -1,0 +1,80 @@
+{
+  "skill": "ad-creative",
+  "id": 17,
+  "prompt_sha256": "362180ae9931d9feb4963e0e5e36b98c56d24da76dfe0974651e7aef7589723f",
+  "describes_company": true,
+  "reason": "The person says \"we sell forecasting software.\" They also say it's for problem-aware finance teams who spend Friday comparing CSV exports, and that it imports CSVs into one approval queue. That describes their own company and product.",
+  "context": {
+    "positioningStatement": "Forecasting software for finance teams that imports CSVs into one approval queue, so Friday doesn't go to comparing CSV exports.",
+    "productCategory": "Forecasting software",
+    "businessModel": "",
+    "coreProblem": "Finance teams spend Friday comparing CSV exports and end up with several versions of the final spreadsheet instead of one finished forecast.",
+    "icpDefinition": {
+      "definition": "Problem-aware finance teams who spend Friday comparing CSV exports.",
+      "decisionMaker": "",
+      "primaryUseCase": "Importing CSV exports into one approval queue to produce the forecast.",
+      "jobsToBeDone": [
+        "Consolidate CSV exports into one place for approval",
+        "End Friday with a finished forecast",
+        "Avoid having several versions of the final spreadsheet"
+      ]
+    },
+    "messagingPillars": [
+      {
+        "pillar": "One approval queue instead of comparing CSV exports"
+      },
+      {
+        "pillar": "Friday ends with a finished forecast"
+      }
+    ],
+    "keyDifferentiators": "Imports CSVs into one approval queue.",
+    "competitiveLandscape": [],
+    "whyAlternativesFallShort": "Comparing CSV exports by hand leads to several versions of the final spreadsheet.",
+    "customerLanguage": {
+      "verbatims": [
+        {
+          "quote": "three versions of the final spreadsheet",
+          "source": "Customer note R1"
+        },
+        {
+          "quote": "I want Friday to end with a finished forecast.",
+          "source": "Customer note R2"
+        }
+      ]
+    },
+    "proofPoints": [],
+    "activeHypotheses": [
+      {
+        "hypothesis": "Messaging built on R1's pain quote ('three versions of the final spreadsheet') gets attention but does not bring in qualified demo prospects.",
+        "status": "untested",
+        "evidence": "Stated by the person: existing ad A uses R1 and gets clicks but few qualified demos. Not yet verified."
+      }
+    ],
+    "brandVoice": "",
+    "wordsToUse": [],
+    "wordsToAvoid": [],
+    "audiences": [
+      {
+        "slug": "problem-aware-finance-teams",
+        "name": "Problem-aware finance teams",
+        "whoTheyAre": "Finance teams who know they have the problem and spend Friday comparing CSV exports.",
+        "measuredOn": "",
+        "fears": "Ending up with several versions of the final spreadsheet instead of a finished forecast.",
+        "words": "final spreadsheet, versions, finished forecast, Friday, CSV exports"
+      }
+    ],
+    "objections": [],
+    "switchingDynamics": {
+      "leaving": "Comparing CSV exports and keeping several spreadsheet versions by hand",
+      "switchCost": "",
+      "trigger": ""
+    },
+    "learnings": {
+      "entries": [],
+      "changelog": []
+    },
+    "aiVisibility": null
+  },
+  "competitors": [],
+  "generated_at": "2026-11-28T02:31:14.767Z"
+}

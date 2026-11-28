@@ -1,0 +1,10 @@
+{
+  "skill": "battlecards",
+  "id": 4,
+  "prompt_sha256": "63fd61c574faf269c4509a13a6e2339fb78cc149820ee37b0b026b29099b2255",
+  "describes_company": false,
+  "reason": "The message only asks for a task: refreshing intel on Driftwatch. Driftwatch looks like a third party being tracked, not something the person sells. Nothing in the message says what the person's own company or product is, who it's for, or what it does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:32:14.275Z"
+}

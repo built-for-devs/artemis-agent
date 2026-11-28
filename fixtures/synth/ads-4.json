@@ -1,0 +1,60 @@
+{
+  "skill": "ads",
+  "id": 4,
+  "prompt_sha256": "3deb75042224a4d633ced9552586784951d1a67c846dc4c31062a5a2322be066",
+  "describes_company": true,
+  "reason": "The person describes their own company: they sell accounting software to small businesses, and they currently run ads on Google and Meta. Google and Meta are ad channels, not competitors.",
+  "context": {
+    "positioningStatement": "",
+    "productCategory": "Accounting software",
+    "businessModel": "",
+    "coreProblem": "",
+    "icpDefinition": {
+      "definition": "Small businesses",
+      "decisionMaker": "",
+      "primaryUseCase": "Accounting",
+      "jobsToBeDone": []
+    },
+    "messagingPillars": [],
+    "keyDifferentiators": "",
+    "competitiveLandscape": [],
+    "whyAlternativesFallShort": "",
+    "customerLanguage": {
+      "verbatims": []
+    },
+    "proofPoints": [],
+    "activeHypotheses": [
+      {
+        "hypothesis": "Advertising on TikTok could be an effective channel alongside the current Google and Meta ads.",
+        "status": "untested",
+        "evidence": ""
+      }
+    ],
+    "brandVoice": "",
+    "wordsToUse": [],
+    "wordsToAvoid": [],
+    "audiences": [
+      {
+        "slug": "small-businesses",
+        "name": "Small businesses",
+        "whoTheyAre": "Small businesses that need accounting software",
+        "measuredOn": "",
+        "fears": "",
+        "words": ""
+      }
+    ],
+    "objections": [],
+    "switchingDynamics": {
+      "leaving": "",
+      "switchCost": "",
+      "trigger": ""
+    },
+    "learnings": {
+      "entries": [],
+      "changelog": []
+    },
+    "aiVisibility": null
+  },
+  "competitors": [],
+  "generated_at": "2026-11-28T02:31:15.039Z"
+}

@@ -1,0 +1,72 @@
+{
+  "skill": "cold-email",
+  "id": 1,
+  "prompt_sha256": "c9e054fb26973e8a1fc635f336c05722c0ad327c793dc8d798545560025f0e26",
+  "describes_company": true,
+  "reason": "The person describes their own product ('We sell a content analytics platform that shows which blog posts actually drive pipeline'), names the target audience (VP of Marketing at mid-size B2B SaaS companies), and gives a proof point they stated themselves.",
+  "context": {
+    "positioningStatement": "A content analytics platform that shows which blog posts actually drive pipeline.",
+    "productCategory": "Content analytics platform",
+    "businessModel": "",
+    "coreProblem": "Marketing teams can't see which blog posts actually drive pipeline.",
+    "icpDefinition": {
+      "definition": "Mid-size B2B SaaS companies",
+      "decisionMaker": "VP of Marketing",
+      "primaryUseCase": "Identifying which blog posts drive pipeline",
+      "jobsToBeDone": [
+        "Understand which blog posts actually drive pipeline",
+        "Grow content-attributed revenue"
+      ]
+    },
+    "messagingPillars": [
+      {
+        "pillar": "See which blog posts actually drive pipeline"
+      },
+      {
+        "pillar": "Grow content-attributed revenue"
+      }
+    ],
+    "keyDifferentiators": "",
+    "competitiveLandscape": [],
+    "whyAlternativesFallShort": "",
+    "customerLanguage": {
+      "verbatims": []
+    },
+    "proofPoints": [
+      {
+        "claim": "Customers see a 3x increase in content-attributed revenue within 90 days",
+        "evidence": "stated by the person in the request; not yet verified",
+        "whereUsable": [
+          "cold email"
+        ]
+      }
+    ],
+    "activeHypotheses": [],
+    "brandVoice": "",
+    "wordsToUse": [],
+    "wordsToAvoid": [],
+    "audiences": [
+      {
+        "slug": "vp-of-marketing",
+        "name": "VP of Marketing",
+        "whoTheyAre": "VP of Marketing at mid-size B2B SaaS companies",
+        "measuredOn": "",
+        "fears": "",
+        "words": ""
+      }
+    ],
+    "objections": [],
+    "switchingDynamics": {
+      "leaving": "",
+      "switchCost": "",
+      "trigger": ""
+    },
+    "learnings": {
+      "entries": [],
+      "changelog": []
+    },
+    "aiVisibility": null
+  },
+  "competitors": [],
+  "generated_at": "2026-11-28T02:32:49.762Z"
+}

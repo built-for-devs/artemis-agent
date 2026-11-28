@@ -1,0 +1,10 @@
+{
+  "skill": "expansion-plays",
+  "id": 3,
+  "prompt_sha256": "5b5196f2fdd6fb67b65047f32e72676ef10df281dcfae2df18378e32377c2328",
+  "describes_company": false,
+  "reason": "The message 'who's ready to upgrade' only asks a question or names a task, like finding customers ready to upgrade. It doesn't say what the person's company or product is, who it's for, or what it does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:35:16.748Z"
+}

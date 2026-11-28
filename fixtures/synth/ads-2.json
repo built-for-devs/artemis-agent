@@ -1,0 +1,10 @@
+{
+  "skill": "ads",
+  "id": 2,
+  "prompt_sha256": "7fd8d42f9133d591405a01187eeb0303e3b954b3d8e73d8c2467c849de2ac365",
+  "describes_company": false,
+  "reason": "The message gives Google Ads numbers ($12 CPC, $180 cost per lead, about 80 leads a month on a $15k budget) and asks whether they are good. It never says what the company sells, who its customers are or what the product does. So there is no company or product description to build a context from.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:31:11.369Z"
+}

@@ -1,0 +1,10 @@
+{
+  "skill": "analytics",
+  "id": 2,
+  "prompt_sha256": "6898db50cc58b0ada7ebd13a615798cbfc9a5ccb05728d3c76f3eb9864f33c95",
+  "describes_company": false,
+  "reason": "The message asks for a task (a UTM parameter scheme) and lists the person's marketing channels (Google, Meta and LinkedIn ads, a weekly newsletter, organic LinkedIn posts). It never says what the company is, what it sells, who it's for or what the product does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:31:46.853Z"
+}

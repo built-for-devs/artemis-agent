@@ -1,0 +1,10 @@
+{
+  "skill": "event-brief",
+  "id": 4,
+  "prompt_sha256": "a5b6f1500b46894a182342bd95352eb2d8f5df1e50d3c0edb14a65d3b8ef2981",
+  "describes_company": false,
+  "reason": "The message asks whether to sponsor the Berlin meetup again this year, based on last year's ROI report. It never says what the person's company or product is, who it's for, or what it does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:35:08.060Z"
+}

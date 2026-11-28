@@ -1,0 +1,10 @@
+{
+  "skill": "marketing-loops",
+  "id": 4,
+  "prompt_sha256": "4512b8f88d6f965f07741196f9ca204f9a1d03a9c122cab3d4d02b14a5b23bb8",
+  "describes_company": false,
+  "reason": "The message asks how to schedule loops so they run automatically. It doesn't say what the person's company or product is, who it's for, or what it does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:36:34.688Z"
+}

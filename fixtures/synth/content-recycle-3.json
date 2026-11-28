@@ -1,0 +1,10 @@
+{
+  "skill": "content-recycle",
+  "id": 3,
+  "prompt_sha256": "afe15f0eabff51cdfcd11e6d5708027ebfcc123a805300e34e48d2281ee4531d",
+  "describes_company": false,
+  "reason": "The message only asks for a task (run content-recycle for the platform-engineers audience) and gives a note about post eligibility. It doesn't say what the person's company or product is, who it's for, or what it does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:33:22.635Z"
+}

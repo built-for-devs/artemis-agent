@@ -1,0 +1,10 @@
+{
+  "skill": "marketing-plan",
+  "id": 3,
+  "prompt_sha256": "b6bd4b7fa943c2651c1e8cedd06a94eaf9433a780b67693a98694f5d161fd86d",
+  "describes_company": false,
+  "reason": "The message only names a task: turn an existing audit into a plan. It doesn't say what the company or product is, who it serves or what it does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:36:40.120Z"
+}

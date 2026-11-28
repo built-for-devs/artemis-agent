@@ -1,0 +1,10 @@
+{
+  "skill": "attribution",
+  "id": 3,
+  "prompt_sha256": "d9abc8f24819387f0f585a294526488a911ccd62dbff0515cb72987df04d09f4",
+  "describes_company": false,
+  "reason": "The message asks how to track attribution: connecting SavvyCal bookings back to their original traffic sources in PostHog. It says their main conversion is a booked sales call and that they control their marketing site. It never says what the company sells, who it sells to, or what the product does. SavvyCal and PostHog are tools they use, not competitors or alternatives to what they sell.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:32:03.453Z"
+}

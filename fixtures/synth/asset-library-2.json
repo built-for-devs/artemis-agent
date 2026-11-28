@@ -1,0 +1,10 @@
+{
+  "skill": "asset-library",
+  "id": 2,
+  "prompt_sha256": "5da8533c3df9d8200e5c78c004c11fa77a6bba51cdfd97afdac18607429bb958",
+  "describes_company": false,
+  "reason": "The message only asks for a task (updating an asset inventory using earlier sources). It doesn't say what the person's company or product is, who it's for, or what it does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:31:59.088Z"
+}

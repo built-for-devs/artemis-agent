@@ -1,0 +1,10 @@
+{
+  "skill": "event-roi",
+  "id": 1,
+  "prompt_sha256": "1c99a5cd9e7198b832ee2aaee92b83d82169c840653c03101ebf82273db5f4d3",
+  "describes_company": false,
+  "reason": "The message asks for a task: an ROI report on sponsoring a booth at Gopherfield 2026 in Denver. It gives event costs, a target audience slug and a contact goal, but it never says what the person's company is, what it sells or what it does. Naming a target audience for one event isn't enough to describe the company or its product.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:35:08.588Z"
+}

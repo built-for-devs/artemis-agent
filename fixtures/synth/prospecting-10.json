@@ -1,0 +1,10 @@
+{
+  "skill": "prospecting",
+  "id": 10,
+  "prompt_sha256": "7cde4bdc55571a9d410a2dd35fc24f1b1e49f36a505a1873ec3bafe4d2256672",
+  "describes_company": false,
+  "reason": "The message asks for a task: designing a cost-bounded enrichment waterfall for 200 B2B prospects. It describes their data setup (cache, enrichment providers, CRM contacts), but it never says what the company sells, who it serves or what its product does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:38:21.302Z"
+}

@@ -1,0 +1,10 @@
+{
+  "skill": "ai-visibility",
+  "id": 4,
+  "prompt_sha256": "fb9089b700d81057570304ea4306a254055a9be832900c8cc9ae3ef5c9ed5d00",
+  "describes_company": false,
+  "reason": "The message asks for a task (rerun the AI visibility set) and mentions a missing Perplexity API key. It doesn't say what the person's company or product is, who it's for, or what it does. Perplexity is a tool provider here, not a named competitor.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:31:42.491Z"
+}

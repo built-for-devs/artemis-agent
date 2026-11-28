@@ -1,0 +1,10 @@
+{
+  "skill": "event-roi",
+  "id": 4,
+  "prompt_sha256": "5eb0ad45549deca0cf278c853864e3dce70019c2399f6f566165a1510e7446d4",
+  "describes_company": false,
+  "reason": "The message asks for a task: a report on how an Austin meetup performed, with cost, contacts, opportunities and one closed-won deal. It never says what the person's company or product is, who it serves or what it does, so there is nothing to build a product marketing context from.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:35:09.930Z"
+}

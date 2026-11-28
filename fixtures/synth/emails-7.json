@@ -1,0 +1,46 @@
+{
+  "skill": "emails",
+  "id": 7,
+  "prompt_sha256": "d485ed7575f7a4473d38574e97a7eb2fc1e53e8658357555f420679b0c975445",
+  "describes_company": true,
+  "reason": "The message calls the product \"our meal-planning app\", so it names the person's own product and its category, much like the example \"our Shopify inventory app\". It gives nothing else: no company name, audience, features, competitors or numbers. That means the context holds only the product category, and every other field is left empty.",
+  "context": {
+    "positioningStatement": "",
+    "productCategory": "Meal-planning app",
+    "businessModel": "",
+    "coreProblem": "",
+    "icpDefinition": {
+      "definition": "",
+      "decisionMaker": "",
+      "primaryUseCase": "Meal planning",
+      "jobsToBeDone": []
+    },
+    "messagingPillars": [],
+    "keyDifferentiators": "",
+    "competitiveLandscape": [],
+    "whyAlternativesFallShort": "",
+    "customerLanguage": {
+      "verbatims": []
+    },
+    "proofPoints": [],
+    "activeHypotheses": [],
+    "brandVoice": "",
+    "wordsToUse": [],
+    "wordsToAvoid": [],
+    "audiences": [],
+    "objections": [],
+    "switchingDynamics": {
+      "leaving": "",
+      "switchCost": "",
+      "trigger": ""
+    },
+    "learnings": {
+      "entries": [],
+      "changelog": []
+    },
+    "aiVisibility": null,
+    "name": "the company"
+  },
+  "competitors": [],
+  "generated_at": "2026-11-28T02:35:03.650Z"
+}

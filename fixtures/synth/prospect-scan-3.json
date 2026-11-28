@@ -1,0 +1,10 @@
+{
+  "skill": "prospect-scan",
+  "id": 3,
+  "prompt_sha256": "dbad51812afa7a7a6ef7df0ce405c3defea282a00fd49e73f3d3289a673d4eea",
+  "describes_company": false,
+  "reason": "The message only asks for a task: run another prospect scan for the 'ml-platform-engineers' audience segment. It doesn't say what the person's company or product is, who it's for, or what it does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:38:12.735Z"
+}

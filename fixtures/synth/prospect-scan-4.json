@@ -1,0 +1,10 @@
+{
+  "skill": "prospect-scan",
+  "id": 4,
+  "prompt_sha256": "8c7d815b5c4d4792b9aaceac9dfde73f5c96813ef0a532859e4f6623784a0f78",
+  "describes_company": false,
+  "reason": "The message only names a task (find prospects, add them to the CRM, skip approvals). It doesn't say what the person's company or product is, who it serves, or what it does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:38:13.143Z"
+}

@@ -1,0 +1,10 @@
+{
+  "skill": "lead-magnets",
+  "id": 8,
+  "prompt_sha256": "3cab3694a6f4006263651abf4f8bb798db4575b48b83e4d1b9c07e6441e70d0d",
+  "describes_company": false,
+  "reason": "The message doesn't say what the person's company or product is, who it's for, or what it does. It quotes something Dana said in a 2024 session about a two-person team using weekly review to catch duplicates, then asks for a lesson to be written. That's a task, not a company description. The requested lesson also goes beyond the source: Dana's statement mentions no revenue at all, and Dana warned against assuming the cadence fits a larger team. So a claim that \"weekly reviews increase revenue by 30 percent\" isn't supported. No slide was supplied, so there's no slide 4 quote to cite. The accurate version of the lesson is: for a two-person team in that quarter, weekly review helped catch duplicates, and this may not apply to larger teams.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:36:11.413Z"
+}

@@ -1,0 +1,10 @@
+{
+  "skill": "api-docs",
+  "id": 1,
+  "prompt_sha256": "98f30ec4b74dd44a462dd19cedca10f52c3a27357d60df43950d8fea042cb362",
+  "describes_company": false,
+  "reason": "The message only asks for a task: document the verifications endpoints from openapi.yaml in the haverly repo for backend engineers. It names a repo, an endpoint group and a target audience, but it never says what the person's company or product is, who it's for, or what it does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:31:53.006Z"
+}

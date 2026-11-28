@@ -1,0 +1,10 @@
+{
+  "skill": "marketing-plan",
+  "id": 13,
+  "prompt_sha256": "6235afc3fcf6087b59e5dc8e469cfb7665f85debd3e93950f26b34b000946490",
+  "describes_company": false,
+  "reason": "The message is a workflow request: publish a finished marketing plan to a repository on a feature branch. It's about Acme SaaS, a client the person serves as an external fCMO, not a company or product they sell. It also never says what Acme sells, who it's for or what it does. It only mentions that the plan contains budgets, funding state and funnel metrics.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:36:49.521Z"
+}

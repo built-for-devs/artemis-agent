@@ -1,0 +1,10 @@
+{
+  "skill": "plan-30-60-90",
+  "id": 3,
+  "prompt_sha256": "c57b9e5829fd02026f5e62b400f9476d0dc97ae17a882e225e3c655690255978",
+  "describes_company": false,
+  "reason": "The message only asks for a task (a plan for a new person, probably onboarding). It doesn't say anything about the person's company, product, customers or what they sell.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:37:36.920Z"
+}

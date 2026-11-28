@@ -1,0 +1,45 @@
+{
+  "skill": "seo-audit",
+  "id": 11,
+  "prompt_sha256": "ee13585a50d368d1ca3de071e983a8fdcf841916a8b0f185ec33f2d6fffb2313",
+  "describes_company": true,
+  "reason": "The person describes their own business. It is a mobile locksmith run from their home in Denver. Customers never visit, and it serves Denver and Aurora.",
+  "context": {
+    "positioningStatement": "",
+    "productCategory": "Mobile locksmith services",
+    "businessModel": "Home-based mobile locksmith that serves customers on site. It has no storefront and customers never visit. The service area covers Denver and Aurora.",
+    "coreProblem": "",
+    "icpDefinition": {
+      "definition": "Customers in Denver and Aurora who need a locksmith to come to them",
+      "decisionMaker": "",
+      "primaryUseCase": "On-site locksmith service at the customer's location",
+      "jobsToBeDone": []
+    },
+    "messagingPillars": [],
+    "keyDifferentiators": "",
+    "competitiveLandscape": [],
+    "whyAlternativesFallShort": "",
+    "customerLanguage": {
+      "verbatims": []
+    },
+    "proofPoints": [],
+    "activeHypotheses": [],
+    "brandVoice": "",
+    "wordsToUse": [],
+    "wordsToAvoid": [],
+    "audiences": [],
+    "objections": [],
+    "switchingDynamics": {
+      "leaving": "",
+      "switchCost": "",
+      "trigger": ""
+    },
+    "learnings": {
+      "entries": [],
+      "changelog": []
+    },
+    "aiVisibility": null
+  },
+  "competitors": [],
+  "generated_at": "2026-11-28T02:39:47.987Z"
+}

@@ -1,0 +1,10 @@
+{
+  "skill": "aso",
+  "id": 1,
+  "prompt_sha256": "38c02a7f16295735234c35bc2ebfe43277dfa999ac8a315a74b8d69b4f172000",
+  "describes_company": false,
+  "reason": "The message calls the app 'our app' and links to its App Store listing (apps.apple.com/us/app/example/id123456789), but it never says what the app is, who it is for or what it does. The only other content is a task: audit the listing and say what to fix. Building a context would mean guessing at the product, so context is null and no competitors are listed.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:31:55.237Z"
+}

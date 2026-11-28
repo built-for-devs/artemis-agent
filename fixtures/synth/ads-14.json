@@ -1,0 +1,10 @@
+{
+  "skill": "ads",
+  "id": 14,
+  "prompt_sha256": "7bbefd57b87a1198805e343a051c1bada9ad3e1c7863d8a1bf8f6b82b2862f06",
+  "describes_company": false,
+  "reason": "The message gives only unit-economics figures (CAC $300, monthly ARPU $99, 20% gross margin, cohort retention curves) and asks a payback-math question. It never says what the company sells, who it's for or what the product does, so it doesn't describe the person's company. On the math itself: 3.0 months comes from dividing CAC by revenue ($300 / $99). Using gross margin, payback is $300 / ($99 × 20%) = about 15.2 months. And annual retention alone can't give payback dates. Two cohorts that both retain 70% at month 12 build up very different margin depending on when the 30% loss happens. If it happens before month 1, monthly margin is about $55.44 and payback is about month 5.4. If it happens just before month 12, payback is about month 3.8.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:31:25.292Z"
+}

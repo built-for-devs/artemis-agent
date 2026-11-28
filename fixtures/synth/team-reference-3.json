@@ -1,0 +1,10 @@
+{
+  "skill": "team-reference",
+  "id": 3,
+  "prompt_sha256": "033b96db6011e0f84479eb6065f761086ebcc8a0c27708231bf320d6e8f446e8",
+  "describes_company": false,
+  "reason": "The message asks about a workflow or approval process for blog posts. It doesn't say what the person's company or product is, who it serves, or what it does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:40:28.347Z"
+}

@@ -1,0 +1,51 @@
+{
+  "skill": "co-marketing",
+  "id": 7,
+  "prompt_sha256": "7438ae129970846ac7d81fe19b1a2733d609bd6acd40c2acb03b3ed73a4e1ec9",
+  "describes_company": true,
+  "reason": "The person describes their own company as a SaaS scheduling tool (\"We're a SaaS scheduling tool\") and then asks for help with partnership strategy. That is enough to name the product category and business model. The message gives no ICP, competitors, features or figures.",
+  "context": {
+    "positioningStatement": "",
+    "productCategory": "Scheduling software",
+    "businessModel": "SaaS",
+    "coreProblem": "",
+    "icpDefinition": {
+      "definition": "",
+      "decisionMaker": "",
+      "primaryUseCase": "Scheduling",
+      "jobsToBeDone": []
+    },
+    "messagingPillars": [],
+    "keyDifferentiators": "",
+    "competitiveLandscape": [],
+    "whyAlternativesFallShort": "",
+    "customerLanguage": {
+      "verbatims": []
+    },
+    "proofPoints": [],
+    "activeHypotheses": [
+      {
+        "hypothesis": "Partnerships could be a worthwhile growth channel for the company",
+        "status": "untested",
+        "evidence": "The person says they keep hearing 'you should do partnerships' but have not yet looked into partnership types"
+      }
+    ],
+    "brandVoice": "",
+    "wordsToUse": [],
+    "wordsToAvoid": [],
+    "audiences": [],
+    "objections": [],
+    "switchingDynamics": {
+      "leaving": "",
+      "switchCost": "",
+      "trigger": ""
+    },
+    "learnings": {
+      "entries": [],
+      "changelog": []
+    },
+    "aiVisibility": null
+  },
+  "competitors": [],
+  "generated_at": "2026-11-28T02:32:42.604Z"
+}

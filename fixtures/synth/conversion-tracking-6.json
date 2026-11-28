@@ -1,0 +1,10 @@
+{
+  "skill": "conversion-tracking",
+  "id": 6,
+  "prompt_sha256": "62a0759e1813d557c86e5ee0d55b7fce593b5c1d7e4f9a65e9df0ad09aa5161c",
+  "describes_company": false,
+  "reason": "The message asks for help troubleshooting why Google Ads conversion tracking dropped to zero. It says the person runs a Shopify store, but it doesn't say what the store sells, who its customers are or what it offers. That isn't enough to build a product marketing context without inventing details.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:33:36.076Z"
+}

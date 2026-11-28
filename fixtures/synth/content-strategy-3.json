@@ -1,0 +1,63 @@
+{
+  "skill": "content-strategy",
+  "id": 3,
+  "prompt_sha256": "9bbdb84a91e8432e002c676816181a8231ce02a57ce123a14e950d73e50b7a0a",
+  "describes_company": true,
+  "reason": "The person describes their own product: a developer tool, specifically an API testing platform, for backend developers and QA engineers.",
+  "context": {
+    "positioningStatement": "",
+    "productCategory": "Developer tool: API testing platform",
+    "businessModel": "",
+    "coreProblem": "",
+    "icpDefinition": {
+      "definition": "Backend developers and QA engineers",
+      "decisionMaker": "",
+      "primaryUseCase": "API testing",
+      "jobsToBeDone": []
+    },
+    "messagingPillars": [],
+    "keyDifferentiators": "",
+    "competitiveLandscape": [],
+    "whyAlternativesFallShort": "",
+    "customerLanguage": {
+      "verbatims": []
+    },
+    "proofPoints": [],
+    "activeHypotheses": [],
+    "brandVoice": "",
+    "wordsToUse": [],
+    "wordsToAvoid": [],
+    "audiences": [
+      {
+        "slug": "backend-developers",
+        "name": "Backend developers",
+        "whoTheyAre": "Backend developers",
+        "measuredOn": "",
+        "fears": "",
+        "words": ""
+      },
+      {
+        "slug": "qa-engineers",
+        "name": "QA engineers",
+        "whoTheyAre": "QA engineers",
+        "measuredOn": "",
+        "fears": "",
+        "words": ""
+      }
+    ],
+    "objections": [],
+    "switchingDynamics": {
+      "leaving": "",
+      "switchCost": "",
+      "trigger": ""
+    },
+    "learnings": {
+      "entries": [],
+      "changelog": []
+    },
+    "aiVisibility": null,
+    "name": "the company"
+  },
+  "competitors": [],
+  "generated_at": "2026-11-28T02:33:29.084Z"
+}

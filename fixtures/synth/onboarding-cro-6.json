@@ -1,0 +1,10 @@
+{
+  "skill": "onboarding-cro",
+  "id": 6,
+  "prompt_sha256": "a42f77bb2adc9f800c20c54d668efc5f56d0879032af0b7a0fe946696f14d7d5",
+  "describes_company": false,
+  "reason": "The message asks for help with a task: fixing a signup flow where an 8-field form is losing users. It never says what the company or product is, who it's for, or what it does, so there's no product marketing context to build.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:37:15.759Z"
+}

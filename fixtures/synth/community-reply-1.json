@@ -1,0 +1,10 @@
+{
+  "skill": "community-reply",
+  "id": 1,
+  "prompt_sha256": "3ccdb43012a1e839ed3a2968cdb7c0bf59312d10034946db4b970b455b1824aa",
+  "describes_company": false,
+  "reason": "The message asks for a task: drafting a reply to an r/node thread. Jonas gives his role (developer advocate) and an audience label (backend engineers), but he never says what his company or product is, who it's for or what it does. The thread is about someone else's email-template problem. React Email comes up only as a suggestion from other commenters, not as something Jonas sells or competes with.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:32:59.201Z"
+}

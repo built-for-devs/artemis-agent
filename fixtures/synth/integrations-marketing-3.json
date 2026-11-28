@@ -1,0 +1,10 @@
+{
+  "skill": "integrations-marketing",
+  "id": 3,
+  "prompt_sha256": "872264f1a6bd4415bee7512c567ca9d000bc959e891c928c722457fb2e62b70c",
+  "describes_company": false,
+  "reason": "The message says the person shipped something called \"pagewire\" and asks what to publish. It doesn't say what pagewire is, who it's for or what it does, and it doesn't describe the company. Naming a shipped item and asking for content is a task request, not a company description.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:35:45.605Z"
+}

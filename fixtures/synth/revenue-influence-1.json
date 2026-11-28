@@ -1,0 +1,10 @@
+{
+  "skill": "revenue-influence",
+  "id": 1,
+  "prompt_sha256": "3200a5cac00d2bcab94db6d9f45288f02cbf732957ec3e741a98befbc9afcc58",
+  "describes_company": false,
+  "reason": "The message asks for an attribution analysis: which content and shipped feedback touched pipeline in the last 90 days. It also mentions the connected tools (CRM, PostHog) and that amounts are in USD. It never says what the person's company or product is, who it's for, or what it does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:38:49.714Z"
+}

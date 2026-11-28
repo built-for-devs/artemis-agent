@@ -1,0 +1,10 @@
+{
+  "skill": "lead-magnets",
+  "id": 5,
+  "prompt_sha256": "a06d647dc786e385e12e9f6e4dc2dc3016da2dddb701d08a3ec8f996a6446c20",
+  "describes_company": false,
+  "reason": "The message asks about a task: turning an existing blog post on email subject lines into a lead magnet. It doesn't say what the person's company or product is, who it's for, or what it does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:36:06.809Z"
+}

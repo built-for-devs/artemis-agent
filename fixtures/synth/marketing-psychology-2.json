@@ -1,0 +1,10 @@
+{
+  "skill": "marketing-psychology",
+  "id": 2,
+  "prompt_sha256": "95c2f35d2c13473648936798ee6ea2656adbf209a64ab961c3fe15487b50619a",
+  "describes_company": false,
+  "reason": "The message asks for an explanation of the scarcity principle and how to use it ethically in SaaS marketing in general. It says nothing about the person's own company or product: not what it is, who it's for, or what it does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:36:49.321Z"
+}

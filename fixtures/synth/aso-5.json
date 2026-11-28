@@ -1,0 +1,10 @@
+{
+  "skill": "aso",
+  "id": 5,
+  "prompt_sha256": "2dbcc40cf948addea1e393367103f593740ebd213307ef360ce1be361a45455e",
+  "describes_company": false,
+  "reason": "The message asks whether having only 3 screenshots and no preview video matters, which is probably about an app store or marketplace listing. It never says what the product is, who it is for or what it does, so it names a task or concern without describing the person's company.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:31:56.206Z"
+}

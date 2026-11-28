@@ -1,0 +1,51 @@
+{
+  "skill": "ad-creative",
+  "id": 13,
+  "prompt_sha256": "0d2750933ad5b78d2744a8509c6c1396e185a9912415505e16dae74647365cd6",
+  "describes_company": true,
+  "reason": "The person describes their own company in a few words: a DTC (direct-to-consumer) brand with several SKUs that advertises on Meta. They don't say what they sell, who they sell to or what sets them apart, so most fields are left empty. The goal of reaching cold net-new audiences on Meta is recorded as a hypothesis to test.",
+  "context": {
+    "positioningStatement": "",
+    "productCategory": "DTC (direct-to-consumer) consumer brand",
+    "businessModel": "Direct-to-consumer brand selling several SKUs, acquiring customers through paid Meta advertising",
+    "coreProblem": "",
+    "icpDefinition": {
+      "definition": "",
+      "decisionMaker": "",
+      "primaryUseCase": "",
+      "jobsToBeDone": []
+    },
+    "messagingPillars": [],
+    "keyDifferentiators": "",
+    "competitiveLandscape": [],
+    "whyAlternativesFallShort": "",
+    "customerLanguage": {
+      "verbatims": []
+    },
+    "proofPoints": [],
+    "activeHypotheses": [
+      {
+        "hypothesis": "Fresh static ad concepts can reach cold net-new audiences on Meta and restart a stalled account, beyond retargeting",
+        "status": "untested",
+        "evidence": "Stated as a goal by the person; the Meta account is described as stalled"
+      }
+    ],
+    "brandVoice": "",
+    "wordsToUse": [],
+    "wordsToAvoid": [],
+    "audiences": [],
+    "objections": [],
+    "switchingDynamics": {
+      "leaving": "",
+      "switchCost": "",
+      "trigger": ""
+    },
+    "learnings": {
+      "entries": [],
+      "changelog": []
+    },
+    "aiVisibility": null
+  },
+  "competitors": [],
+  "generated_at": "2026-11-28T02:31:06.816Z"
+}

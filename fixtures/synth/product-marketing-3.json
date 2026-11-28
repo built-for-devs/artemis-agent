@@ -1,0 +1,47 @@
+{
+  "skill": "product-marketing",
+  "id": 3,
+  "prompt_sha256": "2ecd611caecfad982806a9653ff11e545fd1110083807c6ce0f834ff23c0a940",
+  "describes_company": true,
+  "reason": "The person describes their own product: a mobile app that helps people find hiking trails, at an early stage.",
+  "context": {
+    "positioningStatement": "A mobile app that helps people find hiking trails.",
+    "productCategory": "Mobile app for finding hiking trails",
+    "businessModel": "",
+    "coreProblem": "People need help finding hiking trails.",
+    "icpDefinition": {
+      "definition": "People who want to find hiking trails",
+      "decisionMaker": "",
+      "primaryUseCase": "Finding hiking trails",
+      "jobsToBeDone": [
+        "Find hiking trails"
+      ]
+    },
+    "messagingPillars": [],
+    "keyDifferentiators": "",
+    "competitiveLandscape": [],
+    "whyAlternativesFallShort": "",
+    "customerLanguage": {
+      "verbatims": []
+    },
+    "proofPoints": [],
+    "activeHypotheses": [],
+    "brandVoice": "",
+    "wordsToUse": [],
+    "wordsToAvoid": [],
+    "audiences": [],
+    "objections": [],
+    "switchingDynamics": {
+      "leaving": "",
+      "switchCost": "",
+      "trigger": ""
+    },
+    "learnings": {
+      "entries": [],
+      "changelog": []
+    },
+    "aiVisibility": null
+  },
+  "competitors": [],
+  "generated_at": "2026-11-28T02:37:58.761Z"
+}

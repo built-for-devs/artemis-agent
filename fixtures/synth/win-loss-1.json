@@ -1,0 +1,10 @@
+{
+  "skill": "win-loss",
+  "id": 1,
+  "prompt_sha256": "2bdf2380a4b75a1e52ee2fb0d36aa3b396c8580b532d4ef30f657503b204badf",
+  "describes_company": false,
+  "reason": "The message asks for a task: a synthesis of win and loss reasons from deal transcripts. It names a target audience (backend developers), but it never says what the company or product is, what it does, or what problem it solves.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:40:46.034Z"
+}

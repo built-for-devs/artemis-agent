@@ -1,0 +1,10 @@
+{
+  "skill": "event-brief",
+  "id": 3,
+  "prompt_sha256": "71dddd3128df33b2410946d5bac93a16d4be6bd8415a211c816e9671b50dd590",
+  "describes_company": false,
+  "reason": "The message asks which events are worth attending and lists KubeCon EU, local meetups and a mobile conference in Amsterdam. It never says what the person's company or product is, who it's for, or what it does. The events don't count as competitors or alternatives.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:35:07.325Z"
+}

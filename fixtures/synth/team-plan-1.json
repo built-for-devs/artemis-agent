@@ -1,0 +1,10 @@
+{
+  "skill": "team-plan",
+  "id": 1,
+  "prompt_sha256": "5cc00b20470647f063c35683d92352e6cbcb87512a8138997fd8387c67fe9427",
+  "describes_company": false,
+  "reason": "The message asks for a team plan and describes how the team is staffed (four people, a docs contractor, a content agency, budget for one hire). It never says what the company sells, who it sells to or what problem the product solves, so it names a task and does not describe the company.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:40:26.209Z"
+}

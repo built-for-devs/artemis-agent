@@ -1,0 +1,10 @@
+{
+  "skill": "churn-prevention",
+  "id": 4,
+  "prompt_sha256": "3de142313891c94c766ac7e8ee1bd8a5f2e703170bf3f5b67882c466427c3702",
+  "describes_company": false,
+  "reason": "The message asks how to spot customers who might churn. It doesn't say what the company sells, who it sells to, or what its product does. Having customers who can cancel suggests some kind of subscription, but that's not enough to describe the company.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:32:32.460Z"
+}

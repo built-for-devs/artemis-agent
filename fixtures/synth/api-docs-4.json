@@ -1,0 +1,10 @@
+{
+  "skill": "api-docs",
+  "id": 4,
+  "prompt_sha256": "cf0f8967d5c6cce6d616721bd2211f59919d015e431aec73c3874d7c8adda5a8",
+  "describes_company": false,
+  "reason": "The message only asks for a task: guess what an undocumented risk_band field means. It says nothing about the person's company, its product, who it serves or what it does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:31:53.851Z"
+}

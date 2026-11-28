@@ -1,0 +1,10 @@
+{
+  "skill": "change-pipeline",
+  "id": 2,
+  "prompt_sha256": "6ddb9f757ced04f3a6598bfeb2e0b6c746033e6483f89ab460f03e787d35408b",
+  "describes_company": false,
+  "reason": "The message only asks for a task: classify the last deploy on acme/api, which was CI tweaks and a dependency bump. It doesn't say what the person's company or product is, who it's for, or what it does. The repo name 'acme/api' isn't enough to describe a company.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:32:25.823Z"
+}

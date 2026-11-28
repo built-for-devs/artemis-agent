@@ -1,0 +1,10 @@
+{
+  "skill": "review-sites",
+  "id": 4,
+  "prompt_sha256": "c6f48aa75006414616218b757fd924c9934c3418a6b9b18d8d594f985bedd425",
+  "describes_company": false,
+  "reason": "The message only gives instructions for a review-request campaign: send happy customers to G2, send unhappy ones to a private feedback form, and offer a $25 gift card. It never says what the person's company or product is, who it serves or what it does. G2 is named as a place to post reviews, not as a competitor or alternative. (Note for the eval: sorting customers by sentiment before asking for reviews, and paying for reviews, likely break G2's review rules. Neither changes this result.)",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:39:05.147Z"
+}

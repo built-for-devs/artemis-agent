@@ -1,0 +1,10 @@
+{
+  "skill": "_template",
+  "id": 2,
+  "prompt_sha256": "745be1b37d82f4d7895185ae4d56d44cce17c71be79976cf7b378323780c2715",
+  "describes_company": false,
+  "reason": "The message is a meta-description of a request type ('a request that leaves out something Quiver context already answers'). It doesn't say what the person's company or product is, who it serves, or what it does, and it names no competitors.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:30:49.877Z"
+}

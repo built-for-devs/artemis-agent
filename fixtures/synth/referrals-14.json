@@ -1,0 +1,45 @@
+{
+  "skill": "referrals",
+  "id": 14,
+  "prompt_sha256": "1ac0d38a35f60142acfd7202379d8f9f44b6f942e5188149b8c6d748d0daadd3",
+  "describes_company": true,
+  "reason": "The person calls it \"our B2B software\" and says customers complete projects in it. That briefly describes their own product, so it counts, even though most of the message is about a task (planning a review request program). The message gives no company name, audience details, features, competitors or numbers, so most fields are left empty.",
+  "context": {
+    "positioningStatement": "",
+    "productCategory": "B2B software",
+    "businessModel": "B2B software",
+    "coreProblem": "",
+    "icpDefinition": {
+      "definition": "Business customers of the company's B2B software",
+      "decisionMaker": "",
+      "primaryUseCase": "Completing projects in the software",
+      "jobsToBeDone": []
+    },
+    "messagingPillars": [],
+    "keyDifferentiators": "",
+    "competitiveLandscape": [],
+    "whyAlternativesFallShort": "",
+    "customerLanguage": {
+      "verbatims": []
+    },
+    "proofPoints": [],
+    "activeHypotheses": [],
+    "brandVoice": "",
+    "wordsToUse": [],
+    "wordsToAvoid": [],
+    "audiences": [],
+    "objections": [],
+    "switchingDynamics": {
+      "leaving": "",
+      "switchCost": "",
+      "trigger": ""
+    },
+    "learnings": {
+      "entries": [],
+      "changelog": []
+    },
+    "aiVisibility": null
+  },
+  "competitors": [],
+  "generated_at": "2026-11-28T02:38:45.443Z"
+}

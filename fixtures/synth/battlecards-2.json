@@ -1,0 +1,10 @@
+{
+  "skill": "battlecards",
+  "id": 2,
+  "prompt_sha256": "6d3c227205c58f5a4b6dd2c32f923a4b5868867cf28f878d5ef9c82fa62c7fc1",
+  "describes_company": false,
+  "reason": "The message names a product ('Hooklane') and asks for a task (a battlecard), but it never says what Hooklane is, who it's for or what it does. It also names no competitors and points to existing Quiver context instead. There is nothing to build a context from without inventing it.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:32:12.702Z"
+}

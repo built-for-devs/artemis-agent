@@ -1,0 +1,46 @@
+{
+  "skill": "free-tools",
+  "id": 4,
+  "prompt_sha256": "a7c7a778a8990394fe3d7208398332918b062ae29482d93f7f0fc1ab38bb215c",
+  "describes_company": true,
+  "reason": "The person describes their own product: a free website speed test tool they built six months ago that gets very little traffic. The message doesn't name the company, its audience, competitors or any numbers, so most fields are left empty.",
+  "context": {
+    "positioningStatement": "",
+    "productCategory": "Website speed test tool",
+    "businessModel": "Free tool",
+    "coreProblem": "",
+    "icpDefinition": {
+      "definition": "",
+      "decisionMaker": "",
+      "primaryUseCase": "Testing website speed",
+      "jobsToBeDone": []
+    },
+    "messagingPillars": [],
+    "keyDifferentiators": "",
+    "competitiveLandscape": [],
+    "whyAlternativesFallShort": "",
+    "customerLanguage": {
+      "verbatims": []
+    },
+    "proofPoints": [],
+    "activeHypotheses": [],
+    "brandVoice": "",
+    "wordsToUse": [],
+    "wordsToAvoid": [],
+    "audiences": [],
+    "objections": [],
+    "switchingDynamics": {
+      "leaving": "",
+      "switchCost": "",
+      "trigger": ""
+    },
+    "learnings": {
+      "entries": [],
+      "changelog": []
+    },
+    "aiVisibility": null,
+    "companyName": "the company"
+  },
+  "competitors": [],
+  "generated_at": "2026-11-28T02:35:31.421Z"
+}

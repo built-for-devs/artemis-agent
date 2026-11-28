@@ -1,0 +1,10 @@
+{
+  "skill": "influencer-marketing",
+  "id": 5,
+  "prompt_sha256": "0a93d792118e6b32cf2e5605f5f266b899921703e38e9e481feb6371076de8ab",
+  "describes_company": false,
+  "reason": "The message asks for help with a task: checking a third-party creator's followers before paying them. It says nothing about the person's own company or product, such as what they sell, who it is for or what it does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:35:40.873Z"
+}

@@ -1,0 +1,30 @@
+{
+  "analytics": {
+    "tool": "posthog",
+    "fields": {
+      "sessions": "$pageview sessions",
+      "signups": "user_signed_up"
+    }
+  },
+  "search_console": {
+    "tool": "gsc",
+    "fields": {
+      "property": "sc-domain:relaywire.dev"
+    }
+  },
+  "crm": {
+    "tool": "attio",
+    "fields": {
+      "opportunity": "deals",
+      "stage": "stage",
+      "source": "lead_source"
+    }
+  },
+  "social": {
+    "tool": "buffer",
+    "fields": {
+      "linkedin": "Relaywire LinkedIn page",
+      "x": "@relaywire"
+    }
+  }
+}

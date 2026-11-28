@@ -1,0 +1,10 @@
+{
+  "skill": "content-recycle",
+  "id": 2,
+  "prompt_sha256": "c1bde9d45a8790b63e718d2265bf6c6962aa652255c25e7b9eda8aad2553428f",
+  "describes_company": false,
+  "reason": "The message only asks for a task: reviewing old blog posts to see which are worth redoing. It doesn't say what the person's company or product is, who it serves or what it does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:33:22.671Z"
+}

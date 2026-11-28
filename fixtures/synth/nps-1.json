@@ -1,0 +1,10 @@
+{
+  "skill": "nps",
+  "id": 1,
+  "prompt_sha256": "8a0dca833da08553eba7ede0f1b09c4dd2f6595ee343072587a93b68544cebf6",
+  "describes_company": false,
+  "reason": "The message asks for a task: synthesize the October NPS survey results. It says who was surveyed (backend developers) and gives survey numbers (140 sent, 112 valid responses, previous score of 34). It never says what the person's company or product is, what it does, or what it sells.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:37:03.875Z"
+}

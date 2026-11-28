@@ -1,0 +1,10 @@
+{
+  "skill": "marketing-plan",
+  "id": 6,
+  "prompt_sha256": "ee25c36301411d63b02564cfb04b2804fa341fb7359240949413f8177702f737",
+  "describes_company": false,
+  "reason": "The message only asks for a task (a short marketing plan). It doesn't say what the person's company or product is, who it's for, or what it does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:36:42.023Z"
+}

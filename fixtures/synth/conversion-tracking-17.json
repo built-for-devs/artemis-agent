@@ -1,0 +1,10 @@
+{
+  "skill": "conversion-tracking",
+  "id": 17,
+  "prompt_sha256": "2bd3d31d30789e530ee5516964c818441cf8c39f199955a4886bf2a595ce48ae",
+  "describes_company": false,
+  "reason": "The message is about the person's own tracking setup (server-side GTM run through Stape) and asks whether to switch to managed conversion tracking tools. It doesn't say what their company sells, who it serves or what it does. Stape is a vendor they use, not a product they sell or compete with.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:33:45.532Z"
+}

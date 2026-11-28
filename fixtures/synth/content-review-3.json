@@ -1,0 +1,10 @@
+{
+  "skill": "content-review",
+  "id": 3,
+  "prompt_sha256": "0bbcb6150578d3d797a91cb6752ac2e9d50f349d12e4db2b792c46e0f587a5d9",
+  "describes_company": false,
+  "reason": "The message only asks for a task (fact-checking a post) and mentions a '2,000 teams' figure without saying what the company or product is, who it serves, or what it does. Nothing here describes the person's own company or product.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:33:26.113Z"
+}

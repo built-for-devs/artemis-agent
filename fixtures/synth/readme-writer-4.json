@@ -1,0 +1,10 @@
+{
+  "skill": "readme-writer",
+  "id": 4,
+  "prompt_sha256": "54f6d6c16615608c1e298bf9caa6a55ebe1fbe0da948ba823e07dc0a3a746033",
+  "describes_company": false,
+  "reason": "The message only asks for a task (opening a PR for a README decision). It doesn't say what the person's company or product is, who it's for, or what it does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:38:31.241Z"
+}

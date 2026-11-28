@@ -1,0 +1,10 @@
+{
+  "skill": "agent-readiness",
+  "id": 3,
+  "prompt_sha256": "d364b7945e31e19fec23a33f5d9129146648941f8506dac932f7b370f5fc8981",
+  "describes_company": false,
+  "reason": "The message only asks whether AI crawlers can read the person's site. It doesn't say what the company is, who it serves or what it sells, and it names no competitors.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:31:31.296Z"
+}

@@ -1,0 +1,10 @@
+{
+  "skill": "site-copy",
+  "id": 1,
+  "prompt_sha256": "48d7e4e2fcb1982243622f1216a9cf6979d7ce0af2282852c441c02704be4c16",
+  "describes_company": false,
+  "reason": "The message asks for a task: write homepage and pricing page copy for the 'ci-owners' audience from existing messaging, then open PRs once each page is approved. It names an audience segment and mentions a connected site repo. It never says what the company or product is, who it serves or what it does, so there is no context or competitor to extract.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:39:58.144Z"
+}

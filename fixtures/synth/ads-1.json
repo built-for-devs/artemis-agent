@@ -1,0 +1,60 @@
+{
+  "skill": "ads",
+  "id": 1,
+  "prompt_sha256": "b0a794458438c7686243a223d1ae02ace465740d87deab428432c0aa7f90025d",
+  "describes_company": true,
+  "reason": "The person describes their own company: a B2B SaaS tool for HR teams priced at $99 per seat per month. The rest of the message is the ad task itself: a $15k monthly budget, a demo-request goal and a question about where to advertise.",
+  "context": {
+    "positioningStatement": "",
+    "productCategory": "B2B SaaS tool for HR teams",
+    "businessModel": "SaaS subscription priced per seat at $99/month; sales motion driven by demo requests",
+    "coreProblem": "",
+    "icpDefinition": {
+      "definition": "HR teams at businesses (B2B)",
+      "decisionMaker": "",
+      "primaryUseCase": "",
+      "jobsToBeDone": []
+    },
+    "messagingPillars": [],
+    "keyDifferentiators": "",
+    "competitiveLandscape": [],
+    "whyAlternativesFallShort": "",
+    "customerLanguage": {
+      "verbatims": []
+    },
+    "proofPoints": [
+      {
+        "claim": "Priced at $99/month per seat",
+        "evidence": "stated by the person in the request; not yet verified",
+        "whereUsable": []
+      }
+    ],
+    "activeHypotheses": [],
+    "brandVoice": "",
+    "wordsToUse": [],
+    "wordsToAvoid": [],
+    "audiences": [
+      {
+        "slug": "hr-teams",
+        "name": "HR teams",
+        "whoTheyAre": "HR teams at businesses buying B2B SaaS",
+        "measuredOn": "",
+        "fears": "",
+        "words": ""
+      }
+    ],
+    "objections": [],
+    "switchingDynamics": {
+      "leaving": "",
+      "switchCost": "",
+      "trigger": ""
+    },
+    "learnings": {
+      "entries": [],
+      "changelog": []
+    },
+    "aiVisibility": null
+  },
+  "competitors": [],
+  "generated_at": "2026-11-28T02:31:15.754Z"
+}

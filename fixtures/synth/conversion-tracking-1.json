@@ -1,0 +1,10 @@
+{
+  "skill": "conversion-tracking",
+  "id": 1,
+  "prompt_sha256": "a09e88be9eb4b59e4053923c94b294a4132efbc6b1f894cb48e2a2d007b0da79",
+  "describes_company": false,
+  "reason": "The message asks for help with a task: setting up Google Ads conversion tracking for Gravity Forms submissions through Google Tag Manager on a WordPress site. It names the person's tools (WordPress, Gravity Forms, GTM, Google Ads), but it never says what the company sells, who it serves or what problem it solves. Those tools are third-party platforms, not competitors or alternatives.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:33:33.977Z"
+}

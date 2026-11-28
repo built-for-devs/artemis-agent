@@ -1,0 +1,10 @@
+{
+  "skill": "images",
+  "id": 4,
+  "prompt_sha256": "738d62d8dee153c9565b50c6801109e009ccce5022b689e0c15dc998db869a9c",
+  "describes_company": false,
+  "reason": "The message only names a task (making a social image for a launch post). It doesn't say what the company or product is, who it's for, or what it does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:35:37.449Z"
+}

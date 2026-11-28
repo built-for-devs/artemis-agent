@@ -1,0 +1,10 @@
+{
+  "skill": "emails",
+  "id": 6,
+  "prompt_sha256": "340128cd495e4ad9478c7ceecb41d6309ff59105c30d9492db89e8ad7d5a9814",
+  "describes_company": false,
+  "reason": "The message asks for help with a task (improving post-signup onboarding) and gives one metric: 60% of users never finish setup. It doesn't say what the product is, who it's for or what it does. So there's no company context to build, and it names no competitors.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:35:01.181Z"
+}

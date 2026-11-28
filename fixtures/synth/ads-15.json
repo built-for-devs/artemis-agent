@@ -1,0 +1,10 @@
+{
+  "skill": "ads",
+  "id": 15,
+  "prompt_sha256": "7c86d2cc871a8a7339663bf0b11b2d8d973847b0268ae936ceb7372d3f39befd",
+  "describes_company": false,
+  "reason": "The message asks about budget for the person's Google Ads lead-gen account and gives performance numbers: spend, CPA, a conversion-count mismatch and a thank-you page change. It never says what the company sells, who it serves or what the product does. So there is no company or product context to record.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:31:22.131Z"
+}

@@ -1,0 +1,10 @@
+{
+  "skill": "co-marketing",
+  "id": 5,
+  "prompt_sha256": "ca9caa68715b610f4ee469fab4b628bf586807809952f846bd35f438fc3c21dc",
+  "describes_company": false,
+  "reason": "The message asks how to split leads from a partnership webinar. Saying \"another SaaS company\" implies the person works at a SaaS company, but it never says what their product is, who it's for or what it does. The 200 signups describe the webinar, not the company's positioning.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:32:39.667Z"
+}

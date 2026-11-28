@@ -1,0 +1,10 @@
+{
+  "skill": "ads",
+  "id": 13,
+  "prompt_sha256": "061839df698719dd64b114a2acedcd93c2dada8b4d8bb888a314cbfc81a75e5d",
+  "describes_company": false,
+  "reason": "The message asks for a judgment on how a non-brand Google Ads campaign is performing: 48 clicks, 0 conversions, $6 CPC and a $150 target CPA. It never says what the company sells, who it sells to or what the product does. Campaign numbers on their own don't describe the company or product.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:31:20.274Z"
+}

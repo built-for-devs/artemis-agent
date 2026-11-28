@@ -1,0 +1,10 @@
+{
+  "skill": "social",
+  "id": 6,
+  "prompt_sha256": "5374604c33951c084586dcb921be5345a3aa79d3347ef2ac5a249faa9c736827",
+  "describes_company": false,
+  "reason": "The message only names a task: write a 5-email welcome sequence for new subscribers from a LinkedIn audience. It doesn't say what the person's company or product is, who it serves or what it does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:40:06.493Z"
+}

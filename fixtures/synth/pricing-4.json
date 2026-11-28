@@ -1,0 +1,57 @@
+{
+  "skill": "pricing",
+  "id": 4,
+  "prompt_sha256": "0c110ad943997acd58dad258d34c15deb51de32b71cc03c3fc65166a33194cfc",
+  "describes_company": true,
+  "reason": "The person describes their own company's pricing: three plans (Basic $19, Pro $49, Enterprise custom) and says Pro gets 70% of signups. That covers the business model, but the message doesn't say what the product is, who it's for or what it does. So most fields are left empty, and the context has no category, ICP or positioning.",
+  "context": {
+    "positioningStatement": "",
+    "productCategory": "",
+    "businessModel": "Three pricing plans: Basic ($19), Pro ($49) and Enterprise (custom pricing). The message doesn't say how often each plan is billed.",
+    "coreProblem": "",
+    "icpDefinition": {
+      "definition": "",
+      "decisionMaker": "",
+      "primaryUseCase": "",
+      "jobsToBeDone": []
+    },
+    "messagingPillars": [],
+    "keyDifferentiators": "",
+    "competitiveLandscape": [],
+    "whyAlternativesFallShort": "",
+    "customerLanguage": {
+      "verbatims": []
+    },
+    "proofPoints": [
+      {
+        "claim": "The Pro plan gets 70% of signups.",
+        "evidence": "stated by the person in the request; not yet verified",
+        "whereUsable": []
+      }
+    ],
+    "activeHypotheses": [
+      {
+        "hypothesis": "Adding a plan between Pro ($49) and Enterprise (custom) could improve the pricing structure.",
+        "status": "untested",
+        "evidence": "The person is considering a new plan because Pro gets 70% of signups."
+      }
+    ],
+    "brandVoice": "",
+    "wordsToUse": [],
+    "wordsToAvoid": [],
+    "audiences": [],
+    "objections": [],
+    "switchingDynamics": {
+      "leaving": "",
+      "switchCost": "",
+      "trigger": ""
+    },
+    "learnings": {
+      "entries": [],
+      "changelog": []
+    },
+    "aiVisibility": null
+  },
+  "competitors": [],
+  "generated_at": "2026-11-28T02:37:58.772Z"
+}

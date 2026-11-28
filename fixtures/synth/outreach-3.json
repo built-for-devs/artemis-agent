@@ -1,0 +1,10 @@
+{
+  "skill": "outreach",
+  "id": 3,
+  "prompt_sha256": "ab67608e61d5ddf3e0bf045ad9169fa8755058512fa939917be754dce9756d2b",
+  "describes_company": false,
+  "reason": "The message only names a task (rewriting cold emails that get no replies). It says nothing about what the company or product is, who it serves or what it does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:37:22.338Z"
+}

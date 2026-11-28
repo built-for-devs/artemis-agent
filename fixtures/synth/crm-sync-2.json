@@ -1,0 +1,10 @@
+{
+  "skill": "crm-sync",
+  "id": 2,
+  "prompt_sha256": "c00abb06593604fba591099b2ef78144d6650310d79caf97faa6065adbfdd743",
+  "describes_company": false,
+  "reason": "The message only asks for a task (running a CRM sync). It says nothing about the person's own company or product: not what it is, who it's for or what it does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:34:09.377Z"
+}

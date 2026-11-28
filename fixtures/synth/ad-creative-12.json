@@ -1,0 +1,50 @@
+{
+  "skill": "ad-creative",
+  "id": 12,
+  "prompt_sha256": "2b15b9397f366618c015e49174342177a4208d61164737be725a1a6ca5bffd4c",
+  "describes_company": true,
+  "reason": "The person says what their own product is (\"We're a mobile app\"), so this counts as describing their company, though only barely. The message does not give a name, audience, problem, features or competitors. The context only records that the product is a mobile app and that they want to run TikTok/Reels ads. Every other field is left empty.",
+  "context": {
+    "positioningStatement": "",
+    "productCategory": "Mobile app",
+    "businessModel": "",
+    "coreProblem": "",
+    "icpDefinition": {
+      "definition": "",
+      "decisionMaker": "",
+      "primaryUseCase": "",
+      "jobsToBeDone": []
+    },
+    "messagingPillars": [],
+    "keyDifferentiators": "",
+    "competitiveLandscape": [],
+    "whyAlternativesFallShort": "",
+    "customerLanguage": {
+      "verbatims": []
+    },
+    "proofPoints": [],
+    "activeHypotheses": [],
+    "brandVoice": "",
+    "wordsToUse": [],
+    "wordsToAvoid": [],
+    "audiences": [],
+    "objections": [],
+    "switchingDynamics": {
+      "leaving": "",
+      "switchCost": "",
+      "trigger": ""
+    },
+    "learnings": {
+      "entries": [],
+      "changelog": []
+    },
+    "aiVisibility": null,
+    "companyName": "the company",
+    "plannedChannels": [
+      "TikTok ads",
+      "Instagram Reels ads"
+    ]
+  },
+  "competitors": [],
+  "generated_at": "2026-11-28T02:31:05.308Z"
+}

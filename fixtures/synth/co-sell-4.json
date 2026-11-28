@@ -1,0 +1,10 @@
+{
+  "skill": "co-sell",
+  "id": 4,
+  "prompt_sha256": "6f4f7f3774065e64fcbe0a55f6e937ddf6ecf76be4634cd75e6564ae9635fd4c",
+  "describes_company": false,
+  "reason": "The message gives a task instruction: put an exclusivity promise to Marrow on hosted gateways into a plan. Marrow is a third party, likely a partner or prospect, and not something the person sells. The message doesn't say what the person's own company or product is, who it's for, or what it does. Mentioning 'hosted gateways' isn't enough to tell us the company's category or offering.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:32:45.058Z"
+}

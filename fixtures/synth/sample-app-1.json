@@ -1,0 +1,10 @@
+{
+  "skill": "sample-app",
+  "id": 1,
+  "prompt_sha256": "e6508d05e73a3e95e710730c7fca8c1860ef512dd96ff428acebc6275d448520",
+  "describes_company": false,
+  "reason": "The message asks for a task: build a Node and Express starter app for the backend-engineers audience. It names a repo path (thornley-example/starters) and a sandbox key, but it never says what the company or product is, who it's for, or what it does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:39:28.941Z"
+}

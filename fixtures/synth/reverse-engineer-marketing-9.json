@@ -1,0 +1,10 @@
+{
+  "skill": "reverse-engineer-marketing",
+  "id": 9,
+  "prompt_sha256": "0dd72002b061f62898ab3979f42f5e0bb93d7a10fe2b6d0cc1bc66d3a51647b3",
+  "describes_company": false,
+  "reason": "The message asks for analysis of Acme, which reads as a third party (likely a competitor). It doesn't describe the person's own company or product.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:38:58.013Z"
+}

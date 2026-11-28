@@ -1,0 +1,10 @@
+{
+  "skill": "case-study",
+  "id": 1,
+  "prompt_sha256": "5b41ed1ed96e4b4bd7824a22f120d7ab8c8c6ab7905be26e63a6dabdae4b879b",
+  "describes_company": false,
+  "reason": "The message asks for a task: write a case study about Harbourline, which seems to be a customer. It gives the details for that case study (research entry R-52, median triage time dropping from 52 to 9 minutes over four weeks, and the people who built it). It never says what the person's own company or product is, who it's for, or what it does. So no product marketing context can be built from it.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:32:26.225Z"
+}

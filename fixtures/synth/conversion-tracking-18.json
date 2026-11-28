@@ -1,0 +1,10 @@
+{
+  "skill": "conversion-tracking",
+  "id": 18,
+  "prompt_sha256": "9cf033debceb0c86b19e163ca74c5e49d6a921a6a2273039569fa3231dd3c3c3",
+  "describes_company": false,
+  "reason": "The message asks how to do a task: send Typeform conversions to Meta Ads. It doesn't say what the person's company or product is, who it's for, or what it does. Typeform and Meta Ads are third-party tools the person uses, not products they sell, and neither is named as a competitor.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:33:45.868Z"
+}

@@ -1,0 +1,10 @@
+{
+  "skill": "feedback-close",
+  "id": 3,
+  "prompt_sha256": "1ad31643199041562c136164185e72aaa4578714c56b16583017bab53df200e2",
+  "describes_company": false,
+  "reason": "The message asks for a task: check whether a webhook retry feature shipped and tell the person who asked. It doesn't say what the person's company or product is, who it serves or what it does. A webhook retry feature alone isn't enough to build a product marketing context.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:35:22.738Z"
+}

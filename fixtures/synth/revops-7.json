@@ -1,0 +1,10 @@
+{
+  "skill": "revops",
+  "id": 7,
+  "prompt_sha256": "9f8c2bd584e671b48769294732936e2623b5aa82bb0f94d075ae01c1a453d1a4",
+  "describes_company": false,
+  "reason": "The message asks for a routing design for the demo form, covering enrichment timeouts, conflicting territories, existing-customer owners and duplicate webhooks, plus what to measure. It describes the person's internal lead-routing setup. It doesn't say what the company sells, who it sells to, or what its product does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:39:11.738Z"
+}

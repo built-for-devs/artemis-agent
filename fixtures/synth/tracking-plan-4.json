@@ -1,0 +1,10 @@
+{
+  "skill": "tracking-plan",
+  "id": 4,
+  "prompt_sha256": "a6535575eaf1443913c9b93ca612f81b281542e322387fee91273249e7ded599",
+  "describes_company": false,
+  "reason": "The message only names a task: audit the events and write a plan, with no analytics tool connected. It doesn't say what the company or product is, who it's for, or what it does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:40:32.148Z"
+}

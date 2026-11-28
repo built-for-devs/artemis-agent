@@ -1,0 +1,10 @@
+{
+  "skill": "seo-audit",
+  "id": 3,
+  "prompt_sha256": "2f8076a9b2733e26a4b25bb6da62f8933be59a2449b123b9678e7e8968e3e632",
+  "describes_company": false,
+  "reason": "The message is about a website platform migration (WordPress to Next.js) and a drop in organic traffic. It never says what the company sells, who it sells to, or what problem its product solves. WordPress and Next.js are the person's tech stack, not competitors or alternatives to anything they sell.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:39:38.548Z"
+}

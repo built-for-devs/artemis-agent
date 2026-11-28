@@ -1,0 +1,10 @@
+{
+  "skill": "hackathon",
+  "id": 2,
+  "prompt_sha256": "f502afdc4a1001f857986e86c7f5465b84ecec1e47090c4a7f08fbfd0008895c",
+  "describes_company": false,
+  "reason": "The message asks for a hackathon theme. It mentions \"the new api\" but never says what the API does, who it's for or what the company sells, so there isn't enough to build a product marketing context from.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:35:33.833Z"
+}

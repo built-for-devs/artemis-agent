@@ -1,0 +1,10 @@
+{
+  "skill": "newsletter",
+  "id": 3,
+  "prompt_sha256": "ba5e0ac118068b428d416b6045288de81640787cddcc79a1ee5c265e580f7b89",
+  "describes_company": false,
+  "reason": "The message only names a task: writing a newsletter for a 'platform-engineers' audience, and it notes that no email tool is connected. It says nothing about what the person's company or product is, who it serves or what it does. Naming an audience segment and a tooling limit does not describe the company.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:37:02.217Z"
+}

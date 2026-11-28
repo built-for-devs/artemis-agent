@@ -1,0 +1,10 @@
+{
+  "skill": "rubric",
+  "id": 3,
+  "prompt_sha256": "0ad0d8cc0f5cd99025eb2c1950d7bb383af2c7e41440f99390d1646e9e6d798e",
+  "describes_company": false,
+  "reason": "The message asks for a task: a rubric for a custom output type called 'sdk-reference'. It doesn't say what the person's company or product is, who it serves, or what it does. Artemis is mentioned only as a skill source, not as a product they sell or a competitor.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:39:17.454Z"
+}

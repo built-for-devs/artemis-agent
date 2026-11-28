@@ -1,0 +1,10 @@
+{
+  "skill": "reverse-engineer-marketing",
+  "id": 14,
+  "prompt_sha256": "a6f37f747e8bd8b9d7c3542262e7e0a72554cbe30f82559570fd0c241e123cba",
+  "describes_company": false,
+  "reason": "The message asks about a third party, OrangeBox Fitness, and how it adds franchise locations. It doesn't say the person owns or sells OrangeBox Fitness, and it says nothing about the person's own company or product.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:38:59.389Z"
+}

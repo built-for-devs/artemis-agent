@@ -1,0 +1,10 @@
+{
+  "skill": "beta-program",
+  "id": 2,
+  "prompt_sha256": "7ebf07aff85dda073712bb0255964feb333639a42d87c2d1606a7199d3d5c835",
+  "describes_company": false,
+  "reason": "The message asks for a task, planning a beta. It mentions \"the new CLI\" and \"the same audience as the last one,\" but it never says what the CLI does or who it's for. The audience it points to isn't described anywhere in the message, so there's no company or product context to record.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:32:15.656Z"
+}

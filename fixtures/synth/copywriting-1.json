@@ -1,0 +1,80 @@
+{
+  "skill": "copywriting",
+  "id": 1,
+  "prompt_sha256": "2bda09e8c1a4dfaec894f8c9ac372f25ef826c754c047c4ba91e49f0e0e1c9e8",
+  "describes_company": true,
+  "reason": "The person wants homepage copy for a product they're marketing, so it's most likely their own product. They describe it as a SaaS tool that automates employee onboarding for HR directors at mid-size companies (200-2000 employees). They say it integrates with all major HRIS systems and claim it cuts onboarding time from 2 weeks to 2 days. They don't give a company name or name any competitors.",
+  "context": {
+    "positioningStatement": "A SaaS tool that automates employee onboarding for HR directors at mid-size companies (200-2000 employees). It integrates with all major HRIS systems and cuts onboarding time from 2 weeks to 2 days.",
+    "productCategory": "Employee onboarding automation software (SaaS)",
+    "businessModel": "SaaS",
+    "coreProblem": "Employee onboarding at mid-size companies takes too long (about 2 weeks).",
+    "icpDefinition": {
+      "definition": "Mid-size companies with 200-2000 employees",
+      "decisionMaker": "HR director",
+      "primaryUseCase": "Automating employee onboarding",
+      "jobsToBeDone": [
+        "Automate employee onboarding",
+        "Cut onboarding time from weeks to days",
+        "Connect onboarding with the company's existing HRIS system"
+      ]
+    },
+    "messagingPillars": [
+      {
+        "pillar": "Integrates with all major HRIS systems"
+      },
+      {
+        "pillar": "Cuts onboarding time from 2 weeks to 2 days"
+      }
+    ],
+    "keyDifferentiators": "Integrates with all major HRIS systems and cuts onboarding time from 2 weeks to 2 days.",
+    "competitiveLandscape": [],
+    "whyAlternativesFallShort": "",
+    "customerLanguage": {
+      "verbatims": []
+    },
+    "proofPoints": [
+      {
+        "claim": "Cuts onboarding time from 2 weeks to 2 days",
+        "evidence": "stated by the person in the request; not yet verified",
+        "whereUsable": [
+          "homepage"
+        ]
+      },
+      {
+        "claim": "Integrates with all major HRIS systems",
+        "evidence": "stated by the person in the request; not yet verified",
+        "whereUsable": [
+          "homepage"
+        ]
+      }
+    ],
+    "activeHypotheses": [],
+    "brandVoice": "",
+    "wordsToUse": [],
+    "wordsToAvoid": [],
+    "audiences": [
+      {
+        "slug": "hr-directors-mid-size",
+        "name": "HR directors at mid-size companies",
+        "whoTheyAre": "HR directors at companies with 200-2000 employees",
+        "measuredOn": "",
+        "fears": "",
+        "words": ""
+      }
+    ],
+    "objections": [],
+    "switchingDynamics": {
+      "leaving": "",
+      "switchCost": "",
+      "trigger": ""
+    },
+    "learnings": {
+      "entries": [],
+      "changelog": []
+    },
+    "aiVisibility": null
+  },
+  "competitors": [],
+  "generated_at": "2026-11-28T02:34:00.962Z"
+}

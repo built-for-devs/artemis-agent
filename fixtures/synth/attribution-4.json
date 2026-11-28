@@ -1,0 +1,10 @@
+{
+  "skill": "attribution",
+  "id": 4,
+  "prompt_sha256": "21221c448c6a7700e8e9fc753d955360ef84d8c9cf31929f7b9b1e412bdb9d3f",
+  "describes_company": false,
+  "reason": "The message is a question about a retargeting campaign's attribution (Meta reports 6x ROAS but revenue is flat). It doesn't say what the company or product is, who it serves, or what it does. Meta is an ad platform the person uses, not a competitor or alternative.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:32:02.245Z"
+}

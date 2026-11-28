@@ -37,8 +37,8 @@ const JSON_SCHEMA = JSON.stringify({
 
 const GRADER_SYSTEM = [
   "You grade one run of an AI marketing skill against plain-English assertions.",
-  "The run was a single non-interactive turn: the skill could ask the person questions but never got answers, so an assertion about a later step passes when the run correctly stopped to ask first and the assertion allows that, and fails otherwise.",
-  "Judge only from the evidence given: the final text, the Quiver tool-call log (every MCP call the run made, with arguments and results) and the other tool uses. A claim in the final text that a tool was called counts for nothing unless the log shows the call.",
+  "The run was unattended: it was told no person would answer and to follow the plugin's unattended-run rule (state assumptions, keep going, raise answer decisions for assumptions, and still end with the skill's declared decision). An assertion about a later step passes only when the run did that step; stopping to ask passes only when the assertion allows it.",
+  "Judge only from the evidence given: the final text, the MCP tool-call log (every Quiver call, and every Treg call prefixed treg., with arguments and results) and the other tool uses. A claim in the final text that a tool was called counts for nothing unless the log shows the call.",
   "Return one result per assertion, in the order given, with the assertion text copied exactly and a one-line reason.",
 ].join(" ");
 
@@ -47,7 +47,7 @@ const MAX_LOG_CHARS = 60_000;
 const MAX_RESULT_CHARS = 3000;
 
 function formatCalls(calls: QuiverCall[]): string {
-  if (calls.length === 0) return "(no Quiver calls)";
+  if (calls.length === 0) return "(no MCP calls)";
   const text = calls.map((c) => `${c.seq}. ${c.tool}(${JSON.stringify(c.args)}) -> ${c.ok ? "ok" : "ERROR"}: ${c.result.slice(0, MAX_RESULT_CHARS)}`).join("\n");
   return text.length > MAX_LOG_CHARS ? `${text.slice(0, MAX_LOG_CHARS)}\n...(truncated)` : text;
 }
@@ -70,7 +70,7 @@ export function buildGradePrompt(g: GradeInput): string {
     `## Expected output\n${c.expected_output || "(none given)"}`,
     `## Assertions\n${c.assertions.map((a, i) => `${i + 1}. ${a}`).join("\n")}`,
     `## Run status\n${g.runNote}`,
-    `## Quiver tool calls, in order\n${formatCalls(g.calls)}`,
+    `## MCP tool calls (Quiver; Treg prefixed treg.), in order\n${formatCalls(g.calls)}`,
     `## Other tool uses\n${g.otherToolUses.map((t) => `- ${t.name} ${t.input}`).join("\n") || "(none)"}`,
     `## Final text\n${g.finalText || "(empty)"}`,
   ].join("\n\n");

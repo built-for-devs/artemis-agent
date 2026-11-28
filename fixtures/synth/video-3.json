@@ -1,0 +1,10 @@
+{
+  "skill": "video",
+  "id": 3,
+  "prompt_sha256": "011c4acb5568c08a0f6285a5b982be80a4d9188e71e6af777dc6c69d4985c6ed",
+  "describes_company": false,
+  "reason": "The message only names a task: making a 10-second stock-style video clip for a landing page and choosing an AI tool to do it. It never says what the person's company or product is, who it serves or what it does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:40:38.675Z"
+}

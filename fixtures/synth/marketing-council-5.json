@@ -1,0 +1,10 @@
+{
+  "skill": "marketing-council",
+  "id": 5,
+  "prompt_sha256": "9de10d7ca2c59ee250f8e43d1633703b232c837bbb0f326f18b27b17f247ca66",
+  "describes_company": false,
+  "reason": "The message asks for two things: a council debate on whether to rebrand, and a question about what a third party (Rory Sutherland) said about AI. It never says what the person's company or product is, who it serves or what it does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:36:25.197Z"
+}

@@ -1,0 +1,10 @@
+{
+  "skill": "conversion-tracking",
+  "id": 9,
+  "prompt_sha256": "6e3dfb9207203e263fcde591187e5686f6913e0a9d31c041af82889c2509ade5",
+  "describes_company": false,
+  "reason": "The message is about a troubleshooting task: Google Ads records conversions, but Smart Bidding acts as if there are none. It does not say what the person's company or product is, who it serves, or what it does. Google Ads is a third-party tool the person uses, not something they sell.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:33:38.507Z"
+}

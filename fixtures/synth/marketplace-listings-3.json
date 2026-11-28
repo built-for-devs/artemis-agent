@@ -1,0 +1,10 @@
+{
+  "skill": "marketplace-listings",
+  "id": 3,
+  "prompt_sha256": "5984846d689e69e63b3848bd6dfd4e4c7ee46857907944a22341d1ae32f88bea",
+  "describes_company": false,
+  "reason": "The message asks whether to list on a cloud marketplace. It doesn't say what the person's company or product is, who it's for, or what it does, so there's no company to build context from.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:36:53.896Z"
+}

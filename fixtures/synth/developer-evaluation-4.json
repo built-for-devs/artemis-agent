@@ -1,0 +1,10 @@
+{
+  "skill": "developer-evaluation",
+  "id": 4,
+  "prompt_sha256": "5ced072dcc613b822fab80d611957eb31e23566d15001f91e96b8cf98c389c6f",
+  "describes_company": false,
+  "reason": "The message asks for a task (approve and send invitations) and mentions that no email tool is connected. It says nothing about the person's company or product: what it is, who it's for, or what it does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:34:37.404Z"
+}

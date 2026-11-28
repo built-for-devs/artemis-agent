@@ -1,0 +1,10 @@
+{
+  "skill": "community-reply",
+  "id": 2,
+  "prompt_sha256": "6491c64db60e99ead20d1b797e96f199d1e68796e3c8f04c4ed4ce3a3886893e",
+  "describes_company": false,
+  "reason": "The message asks for a task (drafting a reply to a Hacker News thread) and links to a thread \"about us,\" but it does not say what the company or product is, who it is for, or what it does. There is no description of the company to build context from.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:33:01.486Z"
+}

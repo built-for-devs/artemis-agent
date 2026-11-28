@@ -1,0 +1,10 @@
+{
+  "skill": "docs-architecture",
+  "id": 3,
+  "prompt_sha256": "390de5176976c8bc2327d026d9643f64c6450138fdb3abc3ca90b65de1a91981",
+  "describes_company": false,
+  "reason": "The message asks for a task: help with laying out documentation and fixing the navigation. It doesn't say what the company or product is, who it's for, or what it does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:34:47.905Z"
+}

@@ -1,0 +1,10 @@
+{
+  "skill": "revops",
+  "id": 5,
+  "prompt_sha256": "2fbfeeb477a8d46f364c00d0f16ce4109c8ea0fe21a5f76f51497085d47d099a",
+  "describes_company": false,
+  "reason": "The message asks how to clean up and maintain the person's CRM data. It talks about an internal operations problem and doesn't say what the company sells, who it serves or what its product does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:39:08.687Z"
+}

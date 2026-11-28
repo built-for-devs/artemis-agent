@@ -1,0 +1,10 @@
+{
+  "skill": "research-report",
+  "id": 2,
+  "prompt_sha256": "88a8b30e49044d8162a2071ba220a262e52715d1ce9f0b92364cc196ff779557",
+  "describes_company": false,
+  "reason": "The message only asks for a task: writing up a survey. It doesn't say what the person's company or product is, who it's for, or what it does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:38:48.766Z"
+}

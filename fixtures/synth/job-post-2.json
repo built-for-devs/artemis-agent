@@ -1,0 +1,10 @@
+{
+  "skill": "job-post",
+  "id": 2,
+  "prompt_sha256": "eea1a977dc2d0c7c9d0f32ee3e78132eee31284983dbe4ad22b20d0f1a1e5e5a",
+  "describes_company": false,
+  "reason": "The message only asks for a task (drafting a community manager job post) and mentions undecided pay and remote status. It says nothing about the person's company or product: not what it is, who it serves or what it does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:35:50.827Z"
+}

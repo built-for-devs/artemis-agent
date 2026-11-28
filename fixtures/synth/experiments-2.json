@@ -1,0 +1,10 @@
+{
+  "skill": "experiments",
+  "id": 2,
+  "prompt_sha256": "7b254d57b712dfab94873e5703a27247c7d05e0de260f9bf3129845260fb02fc",
+  "describes_company": false,
+  "reason": "The message asks for a readout of pricing page A/B test results: control had 250 signups from 6,200 visitors and B had 301 from 6,190. It names a task and gives test data. It never says what the company or product is, who it serves or what it does, and it names no competitors.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:35:18.574Z"
+}

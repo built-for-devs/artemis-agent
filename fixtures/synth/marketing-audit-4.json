@@ -1,0 +1,10 @@
+{
+  "skill": "marketing-audit",
+  "id": 4,
+  "prompt_sha256": "ebb4dce5a136db48b0669a345286c1765eb292b847ff87f35637b72953f64229",
+  "describes_company": false,
+  "reason": "The message only asks for a task (a marketing audit) and mentions tools that aren't connected (Search Console, Treg). It never says what the company or product is, who it serves or what it does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:36:23.604Z"
+}

@@ -1,0 +1,10 @@
+{
+  "skill": "conversion-tracking",
+  "id": 12,
+  "prompt_sha256": "4827aded3fc744308fad12bed78cad98d873ca63f7aae4586cb525a9aafcca33",
+  "describes_company": false,
+  "reason": "The message asks a technical question: can leads from a Squarespace contact form be sent into Google Ads? It names the tools the person uses (Squarespace, Google Ads) but doesn't say what their company or product is, who it's for, or what it does. Squarespace and Google Ads are platforms they use, not things they sell, and no competitors are named.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:33:40.819Z"
+}

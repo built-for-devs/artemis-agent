@@ -1,0 +1,10 @@
+{
+  "skill": "landing-page",
+  "id": 3,
+  "prompt_sha256": "2335b8e10468d6d518e441388eeab1fde8d9acf9008336e20338c724da50f516",
+  "describes_company": false,
+  "reason": "The message asks for copy for an SSO launch page. It says the company is launching SSO, but not what the company or product is, who it serves, or what it does, so there's nothing to build a product marketing context from.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:36:00.409Z"
+}

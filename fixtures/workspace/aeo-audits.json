@@ -1,0 +1,71 @@
+[
+  {
+    "id": "aeo_1",
+    "site": "https://relaywire.dev",
+    "run_at": "2026-11-02T10:00:00.000Z",
+    "passes": 7,
+    "fails": 3,
+    "checks": [
+      {
+        "number": 1,
+        "name": "robots.txt allows GPTBot, ClaudeBot and PerplexityBot",
+        "pass": true,
+        "evidence": "https://relaywire.dev/robots.txt 200, no Disallow for the three agents"
+      },
+      {
+        "number": 2,
+        "name": "llms.txt present",
+        "pass": false,
+        "evidence": "https://relaywire.dev/llms.txt 404"
+      },
+      {
+        "number": 3,
+        "name": "Docs render without JavaScript",
+        "pass": true,
+        "evidence": "curl https://relaywire.dev/docs returns full text"
+      },
+      {
+        "number": 4,
+        "name": "Pricing page states prices in text",
+        "pass": true,
+        "evidence": "'Free for 100,000 events a month' on /pricing"
+      },
+      {
+        "number": 5,
+        "name": "Organization schema on homepage",
+        "pass": false,
+        "evidence": "No application/ld+json on /"
+      },
+      {
+        "number": 6,
+        "name": "Comparison pages dated",
+        "pass": false,
+        "evidence": "/vs/hookstack has no 'checked on' date"
+      },
+      {
+        "number": 7,
+        "name": "Sitemap lists docs and blog",
+        "pass": true,
+        "evidence": "/sitemap.xml lists 84 URLs"
+      },
+      {
+        "number": 8,
+        "name": "Canonical tags on blog",
+        "pass": true,
+        "evidence": "rel=canonical on 12 of 12 posts"
+      },
+      {
+        "number": 9,
+        "name": "FAQ answers in HTML",
+        "pass": true,
+        "evidence": "/pricing FAQ is static HTML"
+      },
+      {
+        "number": 10,
+        "name": "Status page linked from docs",
+        "pass": true,
+        "evidence": "Footer link to status.relaywire.dev"
+      }
+    ]
+  }
+]

@@ -1,0 +1,10 @@
+{
+  "skill": "ads",
+  "id": 17,
+  "prompt_sha256": "6bcc6569f1fa4e250550ce4c8c5fe7bb398b6506e559563d838ca35203972e60",
+  "describes_company": false,
+  "reason": "The message asks for a task: building an in-house replacement for an ad spy tool that refreshes weekly. It mentions that they have 6 competitors, but it never says what their company or product is, who it serves or what it does. The ad spy tool is a third-party vendor they pay for, not something they sell, and none of the competitors are named.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:31:24.820Z"
+}

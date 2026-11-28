@@ -1,0 +1,10 @@
+{
+  "skill": "link-building",
+  "id": 4,
+  "prompt_sha256": "684e97d3c75b6b4e5cace6f9bbe723f586b0c24f8121b7c895bd1306f0c32050",
+  "describes_company": false,
+  "reason": "The message asks an SEO question about disavowing backlinks that Ahrefs flagged. It says nothing about what the person's company or product is, who it's for or what it does. Ahrefs is a tool they use, not a competitor they named.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:36:15.464Z"
+}

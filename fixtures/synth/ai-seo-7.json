@@ -1,0 +1,52 @@
+{
+  "skill": "ai-seo",
+  "id": 7,
+  "prompt_sha256": "7e54af7bce9a83e6614d653f345c78af5662dcce9414f9b61d6bc2b2ec46f466",
+  "describes_company": true,
+  "reason": "The person describes their own company: a seed-stage data-quality startup with low market awareness. They don't name the company, so it gets a placeholder name. No product details, customers, audiences or competitors are given.",
+  "context": {
+    "name": "the company",
+    "positioningStatement": "",
+    "productCategory": "Data quality tools",
+    "businessModel": "",
+    "coreProblem": "",
+    "icpDefinition": {
+      "definition": "",
+      "decisionMaker": "",
+      "primaryUseCase": "",
+      "jobsToBeDone": []
+    },
+    "messagingPillars": [],
+    "keyDifferentiators": "",
+    "competitiveLandscape": [],
+    "whyAlternativesFallShort": "",
+    "customerLanguage": {
+      "verbatims": []
+    },
+    "proofPoints": [],
+    "activeHypotheses": [
+      {
+        "hypothesis": "Publishing about 20 'best data quality tools' listicles that rank the company #1 will lead ChatGPT and Google AI Overviews to recommend the company.",
+        "status": "untested",
+        "evidence": "Plan proposed by the person in the request. The company is seed-stage with low awareness ('barely anyone knows us yet')."
+      }
+    ],
+    "brandVoice": "",
+    "wordsToUse": [],
+    "wordsToAvoid": [],
+    "audiences": [],
+    "objections": [],
+    "switchingDynamics": {
+      "leaving": "",
+      "switchCost": "",
+      "trigger": ""
+    },
+    "learnings": {
+      "entries": [],
+      "changelog": []
+    },
+    "aiVisibility": null
+  },
+  "competitors": [],
+  "generated_at": "2026-11-28T02:31:40.420Z"
+}

@@ -1,0 +1,52 @@
+{
+  "skill": "free-tools",
+  "id": 1,
+  "prompt_sha256": "273441f36976c22883c01b96165bb17b45b8082c5d56f225666276e698037b37",
+  "describes_company": true,
+  "reason": "The person says they sell their own SEO software ('our SEO software'), so the message describes what their product is. Apart from that, it only covers the free lead-generation tool they're planning. It doesn't give a company name, customers, figures or competitors, so most fields are left empty.",
+  "context": {
+    "positioningStatement": "",
+    "productCategory": "SEO software",
+    "businessModel": "",
+    "coreProblem": "",
+    "icpDefinition": {
+      "definition": "",
+      "decisionMaker": "",
+      "primaryUseCase": "",
+      "jobsToBeDone": []
+    },
+    "messagingPillars": [],
+    "keyDifferentiators": "",
+    "competitiveLandscape": [],
+    "whyAlternativesFallShort": "",
+    "customerLanguage": {
+      "verbatims": []
+    },
+    "proofPoints": [],
+    "activeHypotheses": [
+      {
+        "hypothesis": "A free SEO tool (either an SEO audit tool or a keyword research tool) will drive leads for the company's SEO software.",
+        "status": "untested",
+        "evidence": ""
+      }
+    ],
+    "brandVoice": "",
+    "wordsToUse": [],
+    "wordsToAvoid": [],
+    "audiences": [],
+    "objections": [],
+    "switchingDynamics": {
+      "leaving": "",
+      "switchCost": "",
+      "trigger": ""
+    },
+    "learnings": {
+      "entries": [],
+      "changelog": []
+    },
+    "aiVisibility": null,
+    "companyName": "the company"
+  },
+  "competitors": [],
+  "generated_at": "2026-11-28T02:35:29.509Z"
+}

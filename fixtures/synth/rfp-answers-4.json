@@ -1,0 +1,10 @@
+{
+  "skill": "rfp-answers",
+  "id": 4,
+  "prompt_sha256": "9b1bd15b725be794ea18978525e6f5b038133365a987ce6fcfc7cb095dbb0fb6",
+  "describes_company": false,
+  "reason": "The message is an instruction for a task, namely answering an encryption-in-transit question on what is probably a security questionnaire. It mentions one security practice the person says they follow. It doesn't say what the company is, who it serves or what its product does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:39:14.086Z"
+}

@@ -1,0 +1,52 @@
+{
+  "skill": "prospecting",
+  "id": 1,
+  "prompt_sha256": "da42281c938ee7a75e4b9313386fc2ad5787a099c4dec83a49a89f21d11ca24e",
+  "describes_company": true,
+  "reason": "The person describes their own company: a B2B SaaS company that sells RevOps tooling at a $30K ACV. The prospect list is the task they're asking for, but the message also says what the company sells and how it charges.",
+  "context": {
+    "positioningStatement": "",
+    "productCategory": "RevOps tooling (B2B SaaS)",
+    "businessModel": "B2B SaaS at about $30K annual contract value (ACV)",
+    "coreProblem": "",
+    "icpDefinition": {
+      "definition": "",
+      "decisionMaker": "",
+      "primaryUseCase": "",
+      "jobsToBeDone": []
+    },
+    "messagingPillars": [],
+    "keyDifferentiators": "",
+    "competitiveLandscape": [],
+    "whyAlternativesFallShort": "",
+    "customerLanguage": {
+      "verbatims": []
+    },
+    "proofPoints": [
+      {
+        "claim": "$30K ACV",
+        "evidence": "stated by the person in the request; not yet verified",
+        "whereUsable": []
+      }
+    ],
+    "activeHypotheses": [],
+    "brandVoice": "",
+    "wordsToUse": [],
+    "wordsToAvoid": [],
+    "audiences": [],
+    "objections": [],
+    "switchingDynamics": {
+      "leaving": "",
+      "switchCost": "",
+      "trigger": ""
+    },
+    "learnings": {
+      "entries": [],
+      "changelog": []
+    },
+    "aiVisibility": null,
+    "name": "the company"
+  },
+  "competitors": [],
+  "generated_at": "2026-11-28T02:38:17.230Z"
+}

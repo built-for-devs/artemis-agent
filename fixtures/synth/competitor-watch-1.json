@@ -1,0 +1,10 @@
+{
+  "skill": "competitor-watch",
+  "id": 1,
+  "prompt_sha256": "a08009cf7d614b00402d7e97d53a6c91a9ea88fe7aad52bd62f8edbfec5d0081",
+  "describes_company": false,
+  "reason": "The message only asks for a task: run a competitor watch for the platform-engineers audience. It doesn't say what the person's company or product is, who it serves or what it does, and it names no competitors.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:33:07.749Z"
+}

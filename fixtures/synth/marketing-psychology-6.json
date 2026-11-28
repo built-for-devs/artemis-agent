@@ -1,0 +1,10 @@
+{
+  "skill": "marketing-psychology",
+  "id": 6,
+  "prompt_sha256": "957295fda8d4bda8fca8c2873508c613b31fd63d29d64618c6be117e62d37b80",
+  "describes_company": false,
+  "reason": "The message names a task: setting up an A/B test of scarcity vs. social proof for a CTA. It says nothing about what the person's company or product is, who it's for, or what it does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:36:52.669Z"
+}

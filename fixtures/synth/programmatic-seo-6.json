@@ -1,0 +1,10 @@
+{
+  "skill": "programmatic-seo",
+  "id": 6,
+  "prompt_sha256": "2dc79ede9141697ccceb0183004875f7172120e042cc8c9d47df095b6ba3a389",
+  "describes_company": false,
+  "reason": "The message asks for a task: a technical SEO audit of programmatic pages that have crawl errors and 404s. It doesn't say what the company is, who it serves or what it sells.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:38:04.675Z"
+}

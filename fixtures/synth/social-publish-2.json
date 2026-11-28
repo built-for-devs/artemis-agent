@@ -1,0 +1,10 @@
+{
+  "skill": "social-publish",
+  "id": 2,
+  "prompt_sha256": "5113917b5eca7aa2dc575e6e5224e72fa4bd79b95f439d666efd3d8478452c60",
+  "describes_company": false,
+  "reason": "The message only asks to publish a decision (dec_8f3a22) and mentions that the post was edited. It doesn't say anything about the person's company, product, customers or what they do.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:40:15.593Z"
+}

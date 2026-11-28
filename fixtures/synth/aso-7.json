@@ -1,0 +1,10 @@
+{
+  "skill": "aso",
+  "id": 7,
+  "prompt_sha256": "fea8953889aedd1973d87da453e970f54f7f36c20ca2fa0626e2021c7a6fd300",
+  "describes_company": false,
+  "reason": "The message asks whether to make a Google Play preview video and what its opening should show. It implies the person has an app listed on Google Play, but it never says what the app does, who it's for or what problem it solves. The 6% tap-play figure is about how people use the store page, not about the company or product. No competitors or alternatives are named.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:31:58.070Z"
+}

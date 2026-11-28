@@ -1,0 +1,10 @@
+{
+  "skill": "customer-research",
+  "id": 6,
+  "prompt_sha256": "75bd2f1f22b0d7d48ec754d42be4736482ce6331a1093e5dc4c46574ee4d7c10",
+  "describes_company": false,
+  "reason": "The message only asks for a task (summarize competitor reviews on review sites). It doesn't describe the person's company or product, and it doesn't name any competitors.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:34:19.071Z"
+}

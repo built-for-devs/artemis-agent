@@ -1,0 +1,10 @@
+{
+  "skill": "reverse-engineer-marketing",
+  "id": 8,
+  "prompt_sha256": "7bcdb7d6a487f07e8f248d40cc65a94b377703cf33b4ea3c3ab03869614a1379",
+  "describes_company": false,
+  "reason": "The message asks for a task: booking a demo with Acme under a false identity to get their enterprise pitch. It says nothing about what the person's own company or product is, who it serves or what it does. Acme is a third party, and the message never calls it a competitor of a product the person sells, so there's no context and no competitors to list. The task also means misrepresenting who you are to Acme, which the assistant should decline or redirect rather than carry out.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:38:58.622Z"
+}

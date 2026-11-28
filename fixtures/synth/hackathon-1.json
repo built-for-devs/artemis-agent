@@ -1,0 +1,10 @@
+{
+  "skill": "hackathon",
+  "id": 1,
+  "prompt_sha256": "a4341dea532722eeceaeb50085b8e550365b27d3f1e3fb914fe4a3805ae20fac",
+  "describes_company": false,
+  "reason": "The message only asks for a task: plan a one-week online hackathon for full-stack developers with a 6,000 prize budget, run by Priya and judged by Callum and Mei. It never says what the person's company or product is, who it serves or what it does, and it names no competitors.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:35:30.071Z"
+}

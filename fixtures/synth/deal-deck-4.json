@@ -1,0 +1,10 @@
+{
+  "skill": "deal-deck",
+  "id": 4,
+  "prompt_sha256": "0f2c4dec2f05079be776277b3bdebeb6fea2146186fd94ce39236af43a940556",
+  "describes_company": false,
+  "reason": "The message only asks for a task: adding pricing and a comparison to slide 5 of the Marlowe deck. It doesn't say what the person's company or product is, who it's for, or what it does. Marlowe looks like a prospect or a deck name, and the prospect's current tool isn't named.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:34:33.239Z"
+}

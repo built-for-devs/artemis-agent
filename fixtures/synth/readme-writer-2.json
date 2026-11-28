@@ -1,0 +1,10 @@
+{
+  "skill": "readme-writer",
+  "id": 2,
+  "prompt_sha256": "1a3a919ac234868aef1228593d19c5a85455132ec22359aa6a2fa3249a377bbb",
+  "describes_company": false,
+  "reason": "The message only asks for a task: turn the README into a docs quickstart page for the same audience as before. It doesn't say what the company or product is, who it's for, or what it does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:38:30.345Z"
+}

@@ -1,0 +1,10 @@
+{
+  "skill": "cold-email",
+  "id": 8,
+  "prompt_sha256": "c3081d7bd27af547a24247e596055174020843da1f72c9a729c44b4d892f0484",
+  "describes_company": false,
+  "reason": "The message asks about a cold email setup: a Google Workspace inbox on the main domain, 300 emails a day and open tracking. It calls the company \"our agency\" but doesn't say what kind of agency it is, what it does or who it serves, so there isn't enough to build a product marketing context. No competitors or alternatives are named.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:32:53.617Z"
+}

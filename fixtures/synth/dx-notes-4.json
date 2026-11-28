@@ -1,0 +1,10 @@
+{
+  "skill": "dx-notes",
+  "id": 4,
+  "prompt_sha256": "b871c41b7e733bb1a2c3329da1b18c1cb9b6e49a6b7b7febb209d36fad432fde",
+  "describes_company": false,
+  "reason": "The message only asks for a task (filing a cache key ticket). It doesn't describe the person's company or product.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:34:57.090Z"
+}

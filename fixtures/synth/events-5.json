@@ -1,0 +1,10 @@
+{
+  "skill": "events",
+  "id": 5,
+  "prompt_sha256": "bb90402d5423acec1daeb80a90e03a8af5f1dc31742881c15e4136d722c7fcdf",
+  "describes_company": false,
+  "reason": "The message asks for advice on following up with 412 trade show badge scans. It never says what the company sells, who it sells to or what the product does. It names a go-to-market task, not the company or product.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:35:12.555Z"
+}

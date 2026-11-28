@@ -1,0 +1,10 @@
+{
+  "skill": "referrals",
+  "id": 4,
+  "prompt_sha256": "48442b989129e8787d61dd78f6071a7e6089c0bc03e01205f09f55c9dfaf73d1",
+  "describes_company": false,
+  "reason": "The message asks for advice on how to set up referral incentives. It gives the price ($29/month) and the current referrer reward ($10 off), but it never says what the product is, who it's for or what it does. Price and referral terms alone don't describe the company, so no context is filled in.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:38:36.526Z"
+}

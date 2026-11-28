@@ -1,0 +1,10 @@
+{
+  "skill": "feedback-trends",
+  "id": 1,
+  "prompt_sha256": "78e7b223a0471acb11767a630bcb1ef712d973609f308fbe8c6fb1bfc6030d4d",
+  "describes_company": false,
+  "reason": "The message only asks for a task: feedback themes for the last 28 days across all audiences, compared with the period before, to prepare for a meeting with product owners. It doesn't say what the person's company or product is, who it's for, or what it does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:35:25.651Z"
+}

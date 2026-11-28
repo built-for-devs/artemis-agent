@@ -1,0 +1,10 @@
+{
+  "skill": "oss-program",
+  "id": 1,
+  "prompt_sha256": "179bba751a7aaf21844596ff9272b755114e712569a0959452d8c18e584bfe0f",
+  "describes_company": false,
+  "reason": "The message asks for a task: build an open-source program aimed at backend and database engineers. It also lists the resources available, which are one engineer for four hours a week and up to 1,800 a year in sponsorship. It names the hollowpool repo the person owns, but never says what hollowpool or the company does, what it sells, or who its customers are. Backend and database engineers are the audience for the program, not a stated customer profile. There isn't enough here to describe the company or product without inventing details, and no competitors are named.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:37:22.861Z"
+}

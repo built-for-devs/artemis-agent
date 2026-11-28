@@ -1,0 +1,10 @@
+{
+  "skill": "ai-seo",
+  "id": 4,
+  "prompt_sha256": "1532029dccf6ade9caa1660c1e8894e363440e9498d1be7057684f88aa69306e",
+  "describes_company": false,
+  "reason": "The message asks for help with AI Overview visibility but never says what the company is, who it serves or what it does, and it names no competitors.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:31:35.112Z"
+}

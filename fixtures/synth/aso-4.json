@@ -1,0 +1,65 @@
+{
+  "skill": "aso",
+  "id": 4,
+  "prompt_sha256": "cd302a4cf94579fcd9ba773e9c6b95f89f75f1ba2f2c683919febac9e36e7439",
+  "describes_company": true,
+  "reason": "The person calls the first App Store link 'our app', so it is their own product, and they name two apps as competitors. All the message says about the product is that it is an iOS app on the App Store. It doesn't say who the app is for, what it does, or how it makes money, so most context fields are left empty.",
+  "context": {
+    "name": "ourapp",
+    "homepageUrl": "https://apps.apple.com/us/app/ourapp/id111",
+    "positioningStatement": "",
+    "productCategory": "iOS app (listed on the Apple App Store)",
+    "businessModel": "",
+    "coreProblem": "",
+    "icpDefinition": {
+      "definition": "",
+      "decisionMaker": "",
+      "primaryUseCase": "",
+      "jobsToBeDone": []
+    },
+    "messagingPillars": [],
+    "keyDifferentiators": "",
+    "competitiveLandscape": [
+      {
+        "name": "competitor1",
+        "notes": "Named by the person as a competitor; App Store listing https://apps.apple.com/us/app/competitor1/id222"
+      },
+      {
+        "name": "competitor2",
+        "notes": "Named by the person as a competitor; App Store listing https://apps.apple.com/us/app/competitor2/id333"
+      }
+    ],
+    "whyAlternativesFallShort": "",
+    "customerLanguage": {
+      "verbatims": []
+    },
+    "proofPoints": [],
+    "activeHypotheses": [],
+    "brandVoice": "",
+    "wordsToUse": [],
+    "wordsToAvoid": [],
+    "audiences": [],
+    "objections": [],
+    "switchingDynamics": {
+      "leaving": "",
+      "switchCost": "",
+      "trigger": ""
+    },
+    "learnings": {
+      "entries": [],
+      "changelog": []
+    },
+    "aiVisibility": null
+  },
+  "competitors": [
+    {
+      "name": "competitor1",
+      "homepageUrl": "https://apps.apple.com/us/app/competitor1/id222"
+    },
+    {
+      "name": "competitor2",
+      "homepageUrl": "https://apps.apple.com/us/app/competitor2/id333"
+    }
+  ],
+  "generated_at": "2026-11-28T02:32:04.848Z"
+}

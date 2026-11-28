@@ -1,0 +1,10 @@
+{
+  "skill": "directory-submissions",
+  "id": 2,
+  "prompt_sha256": "c183ed634d015885be16a29ea2998089d70e17b7acde1a129f5688e3fd992c67",
+  "describes_company": false,
+  "reason": "The message asks a task question about reusing one description across directories. It doesn't say what the person's company or product is, who it serves or what it does, and it names no competitors.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:34:41.084Z"
+}

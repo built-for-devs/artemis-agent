@@ -1,0 +1,10 @@
+{
+  "skill": "teammate-onboarding",
+  "id": 3,
+  "prompt_sha256": "46ec18cbd812076dd9ba16c6120bc62ce06eda69852e7830e2b780b4fc8d3f77",
+  "describes_company": false,
+  "reason": "The message asks what a new hire starting Monday needs, which is an onboarding task. It doesn't say what the person's company or product is, who it serves, or what it does, and it names no competitors.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:40:30.871Z"
+}

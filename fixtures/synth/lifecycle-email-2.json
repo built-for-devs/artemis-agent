@@ -1,0 +1,10 @@
+{
+  "skill": "lifecycle-email",
+  "id": 2,
+  "prompt_sha256": "37ca2adce58eaf1b11aaf8df0f57c6f78c564dfe8ad3a3654cd6f7d117194b4e",
+  "describes_company": false,
+  "reason": "The message only names a task (write welcome emails) and refers to an earlier sequence's audience. It doesn't say what the company or product is, who it's for, or what it does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:36:12.850Z"
+}

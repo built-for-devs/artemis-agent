@@ -1,0 +1,10 @@
+{
+  "skill": "cold-email",
+  "id": 6,
+  "prompt_sha256": "e00b157f4440ce2313228d68177bbffd39b9afb01b7949f6ac6dd3205b86e160",
+  "describes_company": false,
+  "reason": "The message asks for help with a task: setting up an automated email drip campaign for whitepaper leads. It doesn't say what the company or product is, who it serves or what it does, and it names no competitors. Mentioning 'our whitepaper' isn't enough to describe the company.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:32:49.414Z"
+}

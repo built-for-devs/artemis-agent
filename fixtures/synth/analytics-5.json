@@ -1,0 +1,10 @@
+{
+  "skill": "analytics",
+  "id": 5,
+  "prompt_sha256": "923be645b52900f0578ac9be7a06d37cb742d96c2360c812e6cda04829de0320",
+  "describes_company": false,
+  "reason": "The message asks for help with a task: making analytics tracking GDPR compliant. It names the tools in use (GA4, Hotjar, Facebook Pixel) and says the company has European users. It never says what the company or product is, who it serves or what it does. The tools it names are vendors, not competitors.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:31:49.359Z"
+}

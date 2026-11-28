@@ -1,0 +1,45 @@
+{
+  "skill": "conversion-tracking",
+  "id": 3,
+  "prompt_sha256": "b81e745ab7df807ff72e3edb7af66a8664d62cf83402c8bdd28b61f5d89781fc",
+  "describes_company": true,
+  "reason": "The person describes their own business: they're a plumber who runs Google Ads, and customers contact them by calling the number on their website because the site has no form. The question is about tracking those calls, but the message still says what the business is and how customers reach it.",
+  "context": {
+    "positioningStatement": "",
+    "productCategory": "Plumbing services",
+    "businessModel": "Local plumbing service business that gets leads from Google Ads; customers phone the number on the website (there is no form)",
+    "coreProblem": "",
+    "icpDefinition": {
+      "definition": "",
+      "decisionMaker": "",
+      "primaryUseCase": "",
+      "jobsToBeDone": []
+    },
+    "messagingPillars": [],
+    "keyDifferentiators": "",
+    "competitiveLandscape": [],
+    "whyAlternativesFallShort": "",
+    "customerLanguage": {
+      "verbatims": []
+    },
+    "proofPoints": [],
+    "activeHypotheses": [],
+    "brandVoice": "",
+    "wordsToUse": [],
+    "wordsToAvoid": [],
+    "audiences": [],
+    "objections": [],
+    "switchingDynamics": {
+      "leaving": "",
+      "switchCost": "",
+      "trigger": ""
+    },
+    "learnings": {
+      "entries": [],
+      "changelog": []
+    },
+    "aiVisibility": null
+  },
+  "competitors": [],
+  "generated_at": "2026-11-28T02:33:35.877Z"
+}

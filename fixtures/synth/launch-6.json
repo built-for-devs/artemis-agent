@@ -1,0 +1,10 @@
+{
+  "skill": "launch",
+  "id": 6,
+  "prompt_sha256": "963ac91759e0ccfd96cad3d2e053bde394b45aab777fad12a07cb826bd1db554",
+  "describes_company": false,
+  "reason": "The message asks for a task (creative, low-budget marketing ideas) and mentions only that the company is bootstrapped. It doesn't say what the product is, who it's for, or what it does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:36:03.044Z"
+}

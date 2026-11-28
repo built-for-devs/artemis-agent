@@ -1,0 +1,10 @@
+{
+  "skill": "feedback-capture",
+  "id": 1,
+  "prompt_sha256": "12108bdd35d01a26a0745389403d33bc3ec2e121a82ccfcbf32cf7629a064ea4",
+  "describes_company": false,
+  "reason": "The message asks for a task: pull product feedback out of customer calls and open repo issues for a backend-developers audience. It doesn't say what the person's company or product is, who it's for, or what it does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:35:20.154Z"
+}

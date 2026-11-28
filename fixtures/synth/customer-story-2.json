@@ -1,0 +1,10 @@
+{
+  "skill": "customer-story",
+  "id": 2,
+  "prompt_sha256": "9bcb2430575f212f61d9ef19f870a6ddafec0e843cb4114221dcde0e311cbd6f",
+  "describes_company": false,
+  "reason": "The message only names a task: turning a customer quote into a homepage story. It names a person (Dara) and a customer (Fenwick), but it never says what the person's company or product is, who it serves or what it does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:34:24.835Z"
+}

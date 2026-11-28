@@ -1,0 +1,10 @@
+{
+  "skill": "ambassador-program",
+  "id": 4,
+  "prompt_sha256": "6b15165e42b40ed0edc18dcd9f98d0b691a97d767d6df410cb0eee01d3099130",
+  "describes_company": false,
+  "reason": "The message asks for a task: reordering names on a Stewards page. It doesn't say what the person's company or product is, who it serves or what it does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:31:44.764Z"
+}

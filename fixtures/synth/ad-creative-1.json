@@ -1,0 +1,66 @@
+{
+  "skill": "ad-creative",
+  "id": 1,
+  "prompt_sha256": "1dddf38894f007d26d44867ce475056cc9d8b0de91ccae78c0b81e69f1772860",
+  "describes_company": true,
+  "reason": "The person describes their own product: an AI writing assistant they sell to content marketers. They give its main value prop (write blog posts 5x faster) and their target audience (content marketing managers at B2B SaaS companies).",
+  "context": {
+    "positioningStatement": "An AI writing assistant for content marketers that helps them write blog posts 5x faster.",
+    "productCategory": "AI writing assistant",
+    "businessModel": "",
+    "coreProblem": "Writing blog posts takes content marketers too long.",
+    "icpDefinition": {
+      "definition": "Content marketing managers at B2B SaaS companies",
+      "decisionMaker": "",
+      "primaryUseCase": "Writing blog posts",
+      "jobsToBeDone": [
+        "Write blog posts faster"
+      ]
+    },
+    "messagingPillars": [
+      {
+        "pillar": "Write blog posts 5x faster"
+      }
+    ],
+    "keyDifferentiators": "",
+    "competitiveLandscape": [],
+    "whyAlternativesFallShort": "",
+    "customerLanguage": {
+      "verbatims": []
+    },
+    "proofPoints": [
+      {
+        "claim": "Write blog posts 5x faster",
+        "evidence": "stated by the person in the request; not yet verified",
+        "whereUsable": []
+      }
+    ],
+    "activeHypotheses": [],
+    "brandVoice": "",
+    "wordsToUse": [],
+    "wordsToAvoid": [],
+    "audiences": [
+      {
+        "slug": "content-marketing-managers-b2b-saas",
+        "name": "Content marketing managers at B2B SaaS companies",
+        "whoTheyAre": "Content marketing managers working at B2B SaaS companies",
+        "measuredOn": "",
+        "fears": "",
+        "words": ""
+      }
+    ],
+    "objections": [],
+    "switchingDynamics": {
+      "leaving": "",
+      "switchCost": "",
+      "trigger": ""
+    },
+    "learnings": {
+      "entries": [],
+      "changelog": []
+    },
+    "aiVisibility": null
+  },
+  "competitors": [],
+  "generated_at": "2026-11-28T02:30:57.769Z"
+}

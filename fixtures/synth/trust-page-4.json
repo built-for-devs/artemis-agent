@@ -1,0 +1,10 @@
+{
+  "skill": "trust-page",
+  "id": 4,
+  "prompt_sha256": "5e8b4fab9662023c0ea9a21c381e67be985c93def33d17428dfdeb540dac9155",
+  "describes_company": false,
+  "reason": "The message asks for an edit to a page (adding an 'ISO 27001 certified' claim) and mentions an audit that is still in progress. It doesn't say what the company or product is, who it's for, or what it does, so there's no product marketing context to write. The claim also isn't true yet: the audit is in progress and certification hasn't been granted, so 'ISO 27001 certified' shouldn't be treated as a proof point.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:40:36.571Z"
+}

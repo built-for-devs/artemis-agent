@@ -1,0 +1,10 @@
+{
+  "skill": "lead-magnets",
+  "id": 6,
+  "prompt_sha256": "ca96bbde03a32e39fe019c84969a22b399123163c14bc8f3ce66c058e45c6b27",
+  "describes_company": false,
+  "reason": "The message asks for help with a marketing problem: a checklist lead magnet gets many downloads but few trial signups. It mentions a checklist and a trial, but it never says what the product is, who it's for, or what it does. It's a diagnostic task request, not a description of the company.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:36:08.657Z"
+}

@@ -1,0 +1,10 @@
+{
+  "skill": "seo-audit",
+  "id": 10,
+  "prompt_sha256": "f9b95d6edb181ea61b912e83322cc84b5539f22408ff72df2ad6e5abc3cdba92",
+  "describes_company": false,
+  "reason": "The message asks a technical SEO question about canonicals, hreflang, a French translation and pagination on the person's site (example.de and example.com/de/). It never says what the company sells, who it serves or what the product does, so there is no company or product description to build a context from.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:39:43.682Z"
+}

@@ -1,0 +1,10 @@
+{
+  "skill": "co-marketing",
+  "id": 2,
+  "prompt_sha256": "0bb3a65ed86a3317c56c2b0e93d8c667493b151f393957675bb6543f8883d717",
+  "describes_company": false,
+  "reason": "The message asks for co-marketing campaign ideas with a partner. The only company it describes is the partner, a CRM company the person explicitly says is complementary and not a competitor. It says nothing about what the person's own company sells, who it serves or what it does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:32:38.623Z"
+}

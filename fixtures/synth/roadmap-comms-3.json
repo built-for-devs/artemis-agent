@@ -1,0 +1,10 @@
+{
+  "skill": "roadmap-comms",
+  "id": 3,
+  "prompt_sha256": "75629af023383b29e92f4e882fe549254c794624869c374371259d0d4a74b52f",
+  "describes_company": false,
+  "reason": "The message asks whether a Q1 roadmap item (\"scheduled publishing\") can be announced. That's a request for advice on a task. It names one planned feature, but it doesn't say what the company or product is, who it's for, or what problem it solves, so there isn't enough to build a product marketing context.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:39:15.835Z"
+}

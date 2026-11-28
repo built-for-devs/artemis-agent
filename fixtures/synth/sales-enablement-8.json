@@ -1,0 +1,10 @@
+{
+  "skill": "sales-enablement",
+  "id": 8,
+  "prompt_sha256": "ca244c4ab72647cd329c9f2b46cc0183a2a016bf25cab011884fbc25992ba494",
+  "describes_company": false,
+  "reason": "The message only asks for a task (a battle card). It doesn't say what the person's company or product is, who it's for, or what it does. 'Them' refers to an unnamed competitor, so no competitor can be recorded.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:39:21.363Z"
+}

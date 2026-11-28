@@ -1,0 +1,10 @@
+{
+  "skill": "images",
+  "id": 1,
+  "prompt_sha256": "7f819b32779cc68787fd43c0dd5832cac4c93f89408c7e589887e825bc691a93",
+  "describes_company": false,
+  "reason": "The message only asks for a task: making an image set (cover, square social and wide) for a blog post using the Tidemark Blog template. It doesn't say what the person's company or product is, who it's for or what it does. 'Tidemark Blog' is just the name of a template, and the blog post title is a topic, not a description of the business.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:35:37.937Z"
+}

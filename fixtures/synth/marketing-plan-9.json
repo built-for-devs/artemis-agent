@@ -1,0 +1,10 @@
+{
+  "skill": "marketing-plan",
+  "id": 9,
+  "prompt_sha256": "09724a89964f52256227e25ac37aa2f009cf4dedec1fc8d48072b42a11c51fa5",
+  "describes_company": false,
+  "reason": "The message is a request to plan ARR growth and a CAC budget. It gives financial figures (starting ARR, target ARR, ARPC, CAC, retention) but never says what the company sells, who its customers are or what the product does. Financial metrics alone don't describe the company or product, so no context or competitors are produced.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:36:45.511Z"
+}

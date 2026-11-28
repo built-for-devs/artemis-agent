@@ -1,0 +1,10 @@
+{
+  "skill": "dashboards",
+  "id": 3,
+  "prompt_sha256": "078647ec929dde2f8a9bf8accdce26c822cb23ad96908c0537432ab7a9e88880",
+  "describes_company": false,
+  "reason": "The message asks which metrics a founder should track because their dashboards are messy. It doesn't say what the company sells, who it sells to, or what the product does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:34:28.852Z"
+}

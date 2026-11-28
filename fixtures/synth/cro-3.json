@@ -1,0 +1,45 @@
+{
+  "skill": "cro",
+  "id": 3,
+  "prompt_sha256": "0cf0ce873e1da4f7b9d110c854a50037cafe2d004396f22c362bcd74c6f9671c",
+  "describes_company": true,
+  "reason": "The person calls it 'our homepage for a B2B project management tool', so they are describing their own product: a project management tool sold to businesses. The message says nothing else about the company, so most fields are left empty.",
+  "context": {
+    "positioningStatement": "",
+    "productCategory": "Project management tool",
+    "businessModel": "B2B",
+    "coreProblem": "",
+    "icpDefinition": {
+      "definition": "Businesses (B2B)",
+      "decisionMaker": "",
+      "primaryUseCase": "Project management",
+      "jobsToBeDone": []
+    },
+    "messagingPillars": [],
+    "keyDifferentiators": "",
+    "competitiveLandscape": [],
+    "whyAlternativesFallShort": "",
+    "customerLanguage": {
+      "verbatims": []
+    },
+    "proofPoints": [],
+    "activeHypotheses": [],
+    "brandVoice": "",
+    "wordsToUse": [],
+    "wordsToAvoid": [],
+    "audiences": [],
+    "objections": [],
+    "switchingDynamics": {
+      "leaving": "",
+      "switchCost": "",
+      "trigger": ""
+    },
+    "learnings": {
+      "entries": [],
+      "changelog": []
+    },
+    "aiVisibility": null
+  },
+  "competitors": [],
+  "generated_at": "2026-11-28T02:34:15.088Z"
+}

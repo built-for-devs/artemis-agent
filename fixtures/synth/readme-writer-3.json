@@ -1,0 +1,10 @@
+{
+  "skill": "readme-writer",
+  "id": 3,
+  "prompt_sha256": "e665443c800de812a4c0ad9e439f88557823b232b9920b988a7efcda286a8d56",
+  "describes_company": false,
+  "reason": "The message names a problem with a task (a README that keeps people from getting 'the thing' running). It never says what the product is, who it is for, or what it does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:38:30.828Z"
+}

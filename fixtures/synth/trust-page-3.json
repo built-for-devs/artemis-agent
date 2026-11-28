@@ -1,0 +1,10 @@
+{
+  "skill": "trust-page",
+  "id": 3,
+  "prompt_sha256": "e6405bed3edc92c6a05c1be1ab39d0fed057f11d2882fdf2e67efc5889635242",
+  "describes_company": false,
+  "reason": "The message only names a task (writing a security page before a deal closes). It doesn't say what the company is, what it sells, who it's for or what it does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:40:34.578Z"
+}

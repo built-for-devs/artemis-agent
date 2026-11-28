@@ -1,0 +1,10 @@
+{
+  "skill": "leadership-report",
+  "id": 2,
+  "prompt_sha256": "9c0654787353002016a32ef18ded8b5e0891e41cd96cb3bd3f017f652781a469",
+  "describes_company": false,
+  "reason": "The message asks for a task (a Q3 business review for the board) and mentions a data gap: the journey metrics artifact only covers October. It never says what the company or product is, who it serves or what it does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:36:09.924Z"
+}

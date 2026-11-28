@@ -1,0 +1,10 @@
+{
+  "skill": "context-proposal",
+  "id": 2,
+  "prompt_sha256": "44642b0a9f8018a01d3d9fc4ae41111a46e88018c05dc25035f3f1c5073fd045",
+  "describes_company": false,
+  "reason": "The message asks to stop using one word in messaging ('real-time') because it isn't accurate. It hints at one thing the product can't do, but it never says what the company or product is, who it's for, or what it does. There's not enough here to build a product marketing context.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:33:33.236Z"
+}

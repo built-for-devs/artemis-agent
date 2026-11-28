@@ -1,0 +1,10 @@
+{
+  "skill": "video",
+  "id": 2,
+  "prompt_sha256": "6da2e778ed3b4ccf30a06f6ae990002124f9d174f280230c3842fc08afa11b81",
+  "describes_company": false,
+  "reason": "The message asks for a task: a setup recommendation for weekly 60-second product update videos without being on camera. It mentions 'product' but never says what the product or company is, who it is for, or what it does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:40:37.795Z"
+}

@@ -1,0 +1,86 @@
+{
+  "skill": "referrals",
+  "id": 9,
+  "prompt_sha256": "4e9cec450368f4fa0466f2258ab60e24e08d6fdfd712f3fb703f927547b91201",
+  "describes_company": true,
+  "reason": "The message describes the person's own business: a B2B SaaS company with paying, partner-attributed customers that wants to start an affiliate program. It gives last month's partner-channel figures and a 20% commission on net collected eligible revenue. It doesn't give a company name, product details, an ideal customer profile or any competitors. The agency and the coupon site are partners, not competitors.",
+  "context": {
+    "companyName": "the company",
+    "positioningStatement": "",
+    "productCategory": "B2B SaaS",
+    "businessModel": "B2B SaaS that sells to paying business customers. It is planning an affiliate/partner program that pays a 20% commission on net collected eligible revenue.",
+    "coreProblem": "",
+    "icpDefinition": {
+      "definition": "",
+      "decisionMaker": "",
+      "primaryUseCase": "",
+      "jobsToBeDone": []
+    },
+    "messagingPillars": [],
+    "keyDifferentiators": "",
+    "competitiveLandscape": [],
+    "whyAlternativesFallShort": "",
+    "customerLanguage": {
+      "verbatims": []
+    },
+    "proofPoints": [
+      {
+        "claim": "Last month, partner-attributed customers paid $12,000",
+        "evidence": "stated by the person in the request; not yet verified",
+        "whereUsable": [
+          "internal"
+        ]
+      },
+      {
+        "claim": "Last month, refunds on partner-attributed revenue were $2,000",
+        "evidence": "stated by the person in the request; not yet verified",
+        "whereUsable": [
+          "internal"
+        ]
+      },
+      {
+        "claim": "Last month, partner-attributed revenue had $3,000 in variable costs, $800 in partner support, $1,200 in operations and $100 in payout fees",
+        "evidence": "stated by the person in the request; not yet verified",
+        "whereUsable": [
+          "internal"
+        ]
+      },
+      {
+        "claim": "A 20% commission applies to net collected eligible revenue",
+        "evidence": "stated by the person in the request; not yet verified",
+        "whereUsable": [
+          "internal"
+        ]
+      }
+    ],
+    "activeHypotheses": [
+      {
+        "hypothesis": "Partners that bring in new buyers, such as the agency, add revenue the company would not otherwise get",
+        "status": "untested",
+        "evidence": "The person says an agency introduced new buyers"
+      },
+      {
+        "hypothesis": "Partners that touch existing customers at checkout, such as the coupon site, take credit for revenue the company would have earned anyway",
+        "status": "untested",
+        "evidence": "The person says a coupon site touched existing customers at checkout"
+      }
+    ],
+    "brandVoice": "",
+    "wordsToUse": [],
+    "wordsToAvoid": [],
+    "audiences": [],
+    "objections": [],
+    "switchingDynamics": {
+      "leaving": "",
+      "switchCost": "",
+      "trigger": ""
+    },
+    "learnings": {
+      "entries": [],
+      "changelog": []
+    },
+    "aiVisibility": null
+  },
+  "competitors": [],
+  "generated_at": "2026-11-28T02:38:45.416Z"
+}

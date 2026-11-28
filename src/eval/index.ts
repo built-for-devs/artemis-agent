@@ -110,7 +110,7 @@ export async function evalSkill(skillName: string, opts: EvalOptions): Promise<S
     try {
       const registry = await buildRegistry({ scopes: EVAL_SCOPES, quiver, skill, config: opts.config, ...(opts.plugin ? { plugin: opts.plugin } : {}) });
       const system = [
-        "You are running an Artemis plugin skill in a session with a person. The Quiver tools are connected. Answer the person's message by following the skill. When you would ask the person a question, write the question and stop.",
+        "You are running an Artemis plugin skill. The Quiver tools are connected. Answer the message by following the skill. This run is unattended: no person will answer, so follow the conventions' section 11a (Unattended runs): never stop to ask; state each assumption in one line and continue, list the assumptions under Open decisions, and still end with the decision the skill declares.",
         `# Conventions\n\n${conventions}`,
         `# Skill: ${skill.name}\n\n${skill.body}`,
       ].join("\n\n---\n\n");

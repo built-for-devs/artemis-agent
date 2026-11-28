@@ -1,0 +1,10 @@
+{
+  "skill": "ai-seo",
+  "id": 12,
+  "prompt_sha256": "325163d34693d7b5da79d1f48af4bf71f4f37b80b516f8cddcbea40a3ef4555d",
+  "describes_company": false,
+  "reason": "The message asks a content distribution and AI visibility question: should they republish blog posts as LinkedIn articles. It mentions \"our blog posts\" but never says what the company or product is, who it serves or what it does. No competitors or alternatives are named.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:31:39.540Z"
+}

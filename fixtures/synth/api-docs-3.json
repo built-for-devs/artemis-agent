@@ -1,0 +1,10 @@
+{
+  "skill": "api-docs",
+  "id": 3,
+  "prompt_sha256": "434ff877f1b507a556cee2cf253ba932c46baaaea73a0b3bd3cce8fbddab579c",
+  "describes_company": false,
+  "reason": "The message only names a task: documenting API routes because the API reference is out of date. It doesn't say what the person's company or product is, who it's for, or what it does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:31:52.569Z"
+}

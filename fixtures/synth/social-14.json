@@ -1,0 +1,48 @@
+{
+  "skill": "social",
+  "id": 14,
+  "prompt_sha256": "175346f1aed9f8c2d20b468b79381e8dcacecef5849a989b5b71cd5d0cda3156",
+  "describes_company": true,
+  "reason": "The person is asking for launch posts about their own commits, and the message says what their product does. It's an invoicing product where users create invoices with due dates. A new CSV export means users no longer have to copy invoices into a spreadsheet by hand to send to their accountant. The company isn't named, so it gets a placeholder name, and no competitors are named.",
+  "context": {
+    "name": "the company",
+    "positioningStatement": "",
+    "productCategory": "Invoicing software",
+    "businessModel": "",
+    "coreProblem": "Users had to copy invoices into a spreadsheet by hand to send them to their accountant.",
+    "icpDefinition": {
+      "definition": "Users of the invoicing product who send their invoices to an accountant.",
+      "decisionMaker": "",
+      "primaryUseCase": "Creating invoices and exporting them as CSV to send to an accountant.",
+      "jobsToBeDone": [
+        "Get invoice data to my accountant without copying it into a spreadsheet by hand"
+      ]
+    },
+    "messagingPillars": [],
+    "keyDifferentiators": "",
+    "competitiveLandscape": [],
+    "whyAlternativesFallShort": "Copying invoices into a spreadsheet by hand is manual work. Clicking Export gives a CSV instead.",
+    "customerLanguage": {
+      "verbatims": []
+    },
+    "proofPoints": [],
+    "activeHypotheses": [],
+    "brandVoice": "",
+    "wordsToUse": [],
+    "wordsToAvoid": [],
+    "audiences": [],
+    "objections": [],
+    "switchingDynamics": {
+      "leaving": "Copying invoices into a spreadsheet by hand",
+      "switchCost": "",
+      "trigger": ""
+    },
+    "learnings": {
+      "entries": [],
+      "changelog": []
+    },
+    "aiVisibility": null
+  },
+  "competitors": [],
+  "generated_at": "2026-11-28T02:40:16.648Z"
+}

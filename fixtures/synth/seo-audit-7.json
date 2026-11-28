@@ -1,0 +1,10 @@
+{
+  "skill": "seo-audit",
+  "id": 7,
+  "prompt_sha256": "34906e402c1d557ed09890995248edec68deb7ab03b92879acfb90558703ea88",
+  "describes_company": false,
+  "reason": "The message asks whether slow site load times (5-6 seconds, especially on mobile) are hurting SEO. It mentions their site but never says what the company or product is, who it serves or what it does. It only names a task or question.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:39:40.990Z"
+}

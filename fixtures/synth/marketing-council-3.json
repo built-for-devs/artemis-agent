@@ -1,0 +1,61 @@
+{
+  "skill": "marketing-council",
+  "id": 3,
+  "prompt_sha256": "542c6faf973aa8030fc17957cf3fa7e7ce0fde509107c68c7a75bb33512ac4c4",
+  "describes_company": true,
+  "reason": "The person describes their own product: a niche newsletter. They also describe its strategy, which is to build a core of 500 superfans instead of chasing broad reach. That's enough for a thin context. The 500 figure is a target, not something they've achieved, so it goes in as an untested hypothesis rather than a proof point. They're asking for validation, so the strategy is treated as unproven.",
+  "context": {
+    "name": "the newsletter",
+    "positioningStatement": "",
+    "productCategory": "Niche newsletter",
+    "businessModel": "",
+    "coreProblem": "",
+    "icpDefinition": {
+      "definition": "A small, highly engaged core of superfans within a niche (target: 500)",
+      "decisionMaker": "",
+      "primaryUseCase": "",
+      "jobsToBeDone": []
+    },
+    "messagingPillars": [],
+    "keyDifferentiators": "Focuses on depth with a small set of superfans rather than chasing reach",
+    "competitiveLandscape": [],
+    "whyAlternativesFallShort": "",
+    "customerLanguage": {
+      "verbatims": []
+    },
+    "proofPoints": [],
+    "activeHypotheses": [
+      {
+        "hypothesis": "Focusing on 500 superfans beats chasing reach for this niche newsletter",
+        "status": "untested",
+        "evidence": "Stated by the person as their strategy; they are seeking validation, no supporting data provided"
+      }
+    ],
+    "brandVoice": "",
+    "wordsToUse": [],
+    "wordsToAvoid": [],
+    "audiences": [
+      {
+        "slug": "superfans",
+        "name": "Superfans",
+        "whoTheyAre": "The small, highly engaged core readership the newsletter targets (goal of 500)",
+        "measuredOn": "",
+        "fears": "",
+        "words": ""
+      }
+    ],
+    "objections": [],
+    "switchingDynamics": {
+      "leaving": "",
+      "switchCost": "",
+      "trigger": ""
+    },
+    "learnings": {
+      "entries": [],
+      "changelog": []
+    },
+    "aiVisibility": null
+  },
+  "competitors": [],
+  "generated_at": "2026-11-28T02:36:30.144Z"
+}

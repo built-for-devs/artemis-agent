@@ -1,0 +1,10 @@
+{
+  "skill": "marketing-plan",
+  "id": 11,
+  "prompt_sha256": "215bee3cbdc5310de3845eca569b2f781eafbb2dff3bd6c9611d84d2c43db594",
+  "describes_company": false,
+  "reason": "The message is a workflow request: what to do next about publishing a finished marketing plan to a repository whose visibility is unknown. It names a client, Acme SaaS, which the person works for as an external fCMO. But it never says what Acme sells, who it sells to, or what problem it solves, and the person doesn't describe a company or product of their own. That makes it a task, not a company description, so context is null and there are no competitors.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:36:47.970Z"
+}

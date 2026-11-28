@@ -1,0 +1,10 @@
+{
+  "skill": "paywalls",
+  "id": 3,
+  "prompt_sha256": "e4de132925c95c27b058d16d485aaadb68ce363cc07b867692c1074620cb7709",
+  "describes_company": false,
+  "reason": "The message is a question about when to show upgrade prompts. It implies the person runs a freemium product with free and paid tiers, but it doesn't say what the product is, who it's for, or what it does. It names no competitors either, so there isn't enough here to write a product marketing context.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:37:31.085Z"
+}

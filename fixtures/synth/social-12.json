@@ -1,0 +1,10 @@
+{
+  "skill": "social",
+  "id": 12,
+  "prompt_sha256": "c500982c0b7e999d142b6e7c0eb0b15d63a324ceeab6c60472d0cf94e85568ec",
+  "describes_company": false,
+  "reason": "The message asks for a task: drafting a build-in-public post from a list of commits. It never says what the product is, who it's for or what it does. The commits (upgrading Next.js, caching the pnpm store in CI, renaming utils, bumping dependencies) are maintenance work and don't describe the product. The '2x faster' line is something the person wants the post to say, not a measured result. Nothing in the commits backs it up, so it doesn't count as a stated proof point.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:40:11.644Z"
+}

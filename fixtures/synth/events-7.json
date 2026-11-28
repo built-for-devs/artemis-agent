@@ -1,0 +1,58 @@
+{
+  "skill": "events",
+  "id": 7,
+  "prompt_sha256": "c32c03519e41dea8713d20eff6782b675023de42bf3b0ae2e4d17b8f61e4782e",
+  "describes_company": true,
+  "reason": "The person describes their own company's business model: a B2B SaaS that sells enterprise deals at an $80k ACV. They don't name the product, its category, the problem it solves or its buyers, so most fields are left empty.",
+  "context": {
+    "name": "the company",
+    "positioningStatement": "",
+    "productCategory": "B2B SaaS",
+    "businessModel": "B2B SaaS sold through enterprise deals with an average contract value of about $80k",
+    "coreProblem": "",
+    "icpDefinition": {
+      "definition": "Enterprise B2B buyers",
+      "decisionMaker": "",
+      "primaryUseCase": "",
+      "jobsToBeDone": []
+    },
+    "messagingPillars": [],
+    "keyDifferentiators": "",
+    "competitiveLandscape": [],
+    "whyAlternativesFallShort": "",
+    "customerLanguage": {
+      "verbatims": []
+    },
+    "proofPoints": [
+      {
+        "claim": "Enterprise deals average about $80k ACV",
+        "evidence": "stated by the person in the request; not yet verified",
+        "whereUsable": []
+      }
+    ],
+    "activeHypotheses": [
+      {
+        "hypothesis": "Being at the upcoming 10,000-person industry conference will be worth it for the company's enterprise pipeline",
+        "status": "untested",
+        "evidence": "Person reports that 'everyone says we have to be there'; no results data provided"
+      }
+    ],
+    "brandVoice": "",
+    "wordsToUse": [],
+    "wordsToAvoid": [],
+    "audiences": [],
+    "objections": [],
+    "switchingDynamics": {
+      "leaving": "",
+      "switchCost": "",
+      "trigger": ""
+    },
+    "learnings": {
+      "entries": [],
+      "changelog": []
+    },
+    "aiVisibility": null
+  },
+  "competitors": [],
+  "generated_at": "2026-11-28T02:35:18.428Z"
+}

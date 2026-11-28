@@ -1,0 +1,10 @@
+{
+  "skill": "site-architecture",
+  "id": 6,
+  "prompt_sha256": "e852c3e66b1dad4282071c118d6a1f107b1f52c2faa106556552d728ccb60d8c",
+  "describes_company": false,
+  "reason": "The message asks for a task (fixing technical SEO: an outdated XML sitemap and Search Console crawl errors). It never says what the company is, who it serves or what it sells.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:39:55.675Z"
+}

@@ -1,0 +1,45 @@
+{
+  "skill": "marketing-ideas",
+  "id": 2,
+  "prompt_sha256": "f265e023c307f64bffc4608d9e770a34a18cec0add5ab111486a4816b5b4365a",
+  "describes_company": true,
+  "reason": "The person says what they sell: \"We sell enterprise security software.\" That describes their own company, but only barely. The message gives no company name, product details, buyer type, competitors or differentiators, so most fields are left empty. It also says the marketing budget is $10k/month. That is a fact about their spending, not a claim about the product that could be used in marketing, so I left it out of proofPoints and mention it only here.",
+  "context": {
+    "positioningStatement": "",
+    "productCategory": "Enterprise security software",
+    "businessModel": "Sells software to enterprises (B2B)",
+    "coreProblem": "",
+    "icpDefinition": {
+      "definition": "Enterprise organizations",
+      "decisionMaker": "",
+      "primaryUseCase": "Security",
+      "jobsToBeDone": []
+    },
+    "messagingPillars": [],
+    "keyDifferentiators": "",
+    "competitiveLandscape": [],
+    "whyAlternativesFallShort": "",
+    "customerLanguage": {
+      "verbatims": []
+    },
+    "proofPoints": [],
+    "activeHypotheses": [],
+    "brandVoice": "",
+    "wordsToUse": [],
+    "wordsToAvoid": [],
+    "audiences": [],
+    "objections": [],
+    "switchingDynamics": {
+      "leaving": "",
+      "switchCost": "",
+      "trigger": ""
+    },
+    "learnings": {
+      "entries": [],
+      "changelog": []
+    },
+    "aiVisibility": null
+  },
+  "competitors": [],
+  "generated_at": "2026-11-28T02:36:32.057Z"
+}

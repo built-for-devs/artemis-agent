@@ -1,0 +1,10 @@
+{
+  "skill": "advisory-board",
+  "id": 2,
+  "prompt_sha256": "83a1d1be0cacf10362378ac8d3cff7b8d1cb78af42f0b5b8b2d42c9276346822",
+  "describes_company": false,
+  "reason": "The message only asks for a task (preparing an advisory call with the same board as last time). It doesn't say what the person's company or product is, who it serves, or what it does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:31:26.827Z"
+}

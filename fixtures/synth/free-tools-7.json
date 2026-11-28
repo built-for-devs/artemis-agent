@@ -1,0 +1,10 @@
+{
+  "skill": "free-tools",
+  "id": 7,
+  "prompt_sha256": "a9276707399852925a1fa88dc6a5c3ef3957090cd06ac27f6da7406a2090dcb7",
+  "describes_company": false,
+  "reason": "The message says only that the person has 'our SaaS'. It asks a general question about how free tools perform and where they go wrong. It doesn't say what the product is, who it's for or what it does, so there isn't enough to build a product marketing context.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:35:30.565Z"
+}

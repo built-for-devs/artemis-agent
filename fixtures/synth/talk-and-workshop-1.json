@@ -1,0 +1,10 @@
+{
+  "skill": "talk-and-workshop",
+  "id": 1,
+  "prompt_sha256": "ee663633bd8a7bee68c43d1733da576cfaefa4582e968af0c6be1906403a522d",
+  "describes_company": false,
+  "reason": "The message asks for a task: write a CFP submission and outline for a conference talk. It gives the talk topic, the speaker and the CFP rules. It never says what the person's own company or product is, who it serves or what it does. Rolling back mobile releases is the talk's subject, not something the person says they sell.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:40:24.170Z"
+}

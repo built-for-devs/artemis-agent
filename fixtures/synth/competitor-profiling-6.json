@@ -1,0 +1,10 @@
+{
+  "skill": "competitor-profiling",
+  "id": 6,
+  "prompt_sha256": "c33d0c610a5aefdaab82cb36e4ccec565943491851d846670629514f93981e73",
+  "describes_company": false,
+  "reason": "The message asks whether a competitor's customer logo wall is reliable evidence. It doesn't say what the person's own company or product is, who it serves or what it does, and it names no competitor.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:33:04.953Z"
+}

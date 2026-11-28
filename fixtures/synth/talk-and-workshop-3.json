@@ -1,0 +1,10 @@
+{
+  "skill": "talk-and-workshop",
+  "id": 3,
+  "prompt_sha256": "fc076b7c7f8f3813ad4821703357c1abeb6360230726b3d602db416b800948bf",
+  "describes_company": false,
+  "reason": "The message asks for help with a task: submitting a conference talk on scaling Kubernetes clusters to 10,000 nodes. It mentions 'our company' but never says what the company sells, who it serves or what its product does. It also says the company has never done this at that scale, so the topic isn't a product description.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:40:24.865Z"
+}

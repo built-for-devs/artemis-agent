@@ -1,0 +1,10 @@
+{
+  "skill": "developer-survey",
+  "id": 3,
+  "prompt_sha256": "eb9a786c0dafe8335e15aca712fa976fb78268e7209f5c2532ff23759980b32b",
+  "describes_company": false,
+  "reason": "The message only asks for a task to be done: analysing survey results (84 responses, split 22 Android and 62 iOS). It says nothing about the person's own company or product, such as what it is, who it is for or what it does, and it names no competitors.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:34:39.130Z"
+}

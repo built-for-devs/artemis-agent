@@ -1,0 +1,10 @@
+{
+  "skill": "podcast-outreach",
+  "id": 3,
+  "prompt_sha256": "30c3d5f8d84a7c2643a7a3d8c2f600c8fb5865beffca046f57a9aad264e2e02a",
+  "describes_company": false,
+  "reason": "The message asks for a task: emailing a podcast or show host directly with a pitch, without going through the agent. It says nothing about the person's own company or product, such as what it is, who it's for, or what it does. The show and its host are third parties, not something the person sells.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:37:40.140Z"
+}

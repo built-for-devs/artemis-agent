@@ -1,0 +1,46 @@
+{
+  "skill": "review-sites",
+  "id": 2,
+  "prompt_sha256": "193864263273d2eb14c4aac134bed8173bebc64d6f1344b49b7a456fa87918cf",
+  "describes_company": true,
+  "reason": "The person says they sell a schema registry, so the message describes their own product. They don't name the company, so it gets a placeholder name. Nothing else about the company is stated.",
+  "context": {
+    "name": "the company",
+    "positioningStatement": "",
+    "productCategory": "Schema registry",
+    "businessModel": "",
+    "coreProblem": "",
+    "icpDefinition": {
+      "definition": "",
+      "decisionMaker": "",
+      "primaryUseCase": "",
+      "jobsToBeDone": []
+    },
+    "messagingPillars": [],
+    "keyDifferentiators": "",
+    "competitiveLandscape": [],
+    "whyAlternativesFallShort": "",
+    "customerLanguage": {
+      "verbatims": []
+    },
+    "proofPoints": [],
+    "activeHypotheses": [],
+    "brandVoice": "",
+    "wordsToUse": [],
+    "wordsToAvoid": [],
+    "audiences": [],
+    "objections": [],
+    "switchingDynamics": {
+      "leaving": "",
+      "switchCost": "",
+      "trigger": ""
+    },
+    "learnings": {
+      "entries": [],
+      "changelog": []
+    },
+    "aiVisibility": null
+  },
+  "competitors": [],
+  "generated_at": "2026-11-28T02:39:04.830Z"
+}

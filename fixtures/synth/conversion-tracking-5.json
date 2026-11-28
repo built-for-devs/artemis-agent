@@ -1,0 +1,10 @@
+{
+  "skill": "conversion-tracking",
+  "id": 5,
+  "prompt_sha256": "4b400ef2e9feb6ce067452433e9ae3611131538918cf32eb4b66c38c204ed628",
+  "describes_company": false,
+  "reason": "The message asks for help fixing conversion tracking: a GTM thank-you page trigger that doesn't fire on a React single page app, so Google Ads shows zero conversions. \"We're a React single page app\" describes how their website is built. It doesn't say what the company sells, who it sells to, or what problem it solves, so there's no product marketing context to pull out.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:33:35.032Z"
+}

@@ -1,0 +1,81 @@
+[
+  {
+    "id": "cmp_unassigned",
+    "orgId": "org_relaywire",
+    "name": "Unassigned",
+    "description": "Default campaign for work not tied to a campaign.",
+    "goal": "Default campaign for work not tied to a campaign.",
+    "status": "active",
+    "priority": "low",
+    "channels": [],
+    "startDate": null,
+    "endDate": null,
+    "ownerId": "user_tessa",
+    "contextVersionId": "ctx_v6",
+    "links": null,
+    "createdAt": "2026-06-02T10:00:00.000Z",
+    "updatedAt": "2026-06-02T10:00:00.000Z"
+  },
+  {
+    "id": "cmp_replay",
+    "orgId": "org_relaywire",
+    "name": "Q4 Replay API launch",
+    "description": "200 sign-ups from the Replay API launch by 31 Dec 2026",
+    "goal": "200 sign-ups from the Replay API launch by 31 Dec 2026",
+    "status": "active",
+    "priority": "high",
+    "channels": [
+      "blog",
+      "newsletter",
+      "linkedin",
+      "x"
+    ],
+    "startDate": "2026-11-03T00:00:00.000Z",
+    "endDate": "2026-12-31T00:00:00.000Z",
+    "ownerId": "user_tessa",
+    "contextVersionId": "ctx_v6",
+    "links": null,
+    "createdAt": "2026-10-20T10:00:00.000Z",
+    "updatedAt": "2026-10-20T10:00:00.000Z"
+  },
+  {
+    "id": "cmp_incident",
+    "orgId": "org_relaywire",
+    "name": "Incident-season content",
+    "description": "Rank for 'webhook retries' and 'lost webhooks' queries",
+    "goal": "Rank for 'webhook retries' and 'lost webhooks' queries",
+    "status": "active",
+    "priority": "medium",
+    "channels": [
+      "blog",
+      "search"
+    ],
+    "startDate": "2026-09-01T00:00:00.000Z",
+    "endDate": "2026-12-15T00:00:00.000Z",
+    "ownerId": "user_tessa",
+    "contextVersionId": "ctx_v6",
+    "links": null,
+    "createdAt": "2026-08-25T10:00:00.000Z",
+    "updatedAt": "2026-08-25T10:00:00.000Z"
+  },
+  {
+    "id": "cmp_hookstack",
+    "orgId": "org_relaywire",
+    "name": "Hookstack switchers",
+    "description": "Ten deals won from Hookstack in Q3",
+    "goal": "Ten deals won from Hookstack in Q3",
+    "status": "complete",
+    "priority": "medium",
+    "channels": [
+      "comparison pages",
+      "sales"
+    ],
+    "startDate": "2026-07-01T00:00:00.000Z",
+    "endDate": "2026-09-30T00:00:00.000Z",
+    "ownerId": "user_tessa",
+    "contextVersionId": "ctx_v6",
+    "links": null,
+    "createdAt": "2026-06-25T10:00:00.000Z",
+    "updatedAt": "2026-06-25T10:00:00.000Z"
+  }
+]

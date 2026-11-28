@@ -1,0 +1,10 @@
+{
+  "skill": "exec-update",
+  "id": 2,
+  "prompt_sha256": "602e326f5ee80b3e59e5ef23ca9d8c9b0d4325242942a1b372d573ee8d863b2c",
+  "describes_company": false,
+  "reason": "The message asks for a task (an October one-pager for the CFO) and mentions that no October report was saved. It doesn't say what the person's company or product is, who it serves or what it does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:35:14.336Z"
+}

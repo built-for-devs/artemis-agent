@@ -1,0 +1,10 @@
+{
+  "skill": "paywalls",
+  "id": 5,
+  "prompt_sha256": "189594937102bef127909bafaa6e394798cd846cff542f273051d2397cf8614f",
+  "describes_company": false,
+  "reason": "The message is a general question about common mistakes with in-app paywalls and how to avoid seeming pushy or tricking users. It never says what the person's company or product is, who it serves or what it does. It only names a task or topic.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:37:32.335Z"
+}

@@ -1,0 +1,75 @@
+{
+  "skill": "copywriting",
+  "id": 8,
+  "prompt_sha256": "e5a82eb81802330f0036a5b07f98d0c3e1de27e16b94d876d0fd060f0ae5c191",
+  "describes_company": true,
+  "reason": "The person describes their own product (\"Our differentiator...\"): a calendar scheduling tool where the recipient can overlay their own calendar on the invite so picking a time feels fair to both sides. It is for indie founders and enterprise ops teams.",
+  "context": {
+    "positioningStatement": "A calendar scheduling tool that lets the recipient overlay their own calendar on the invite, so picking a time feels fair to both people instead of one-sided.",
+    "productCategory": "Calendar scheduling tool",
+    "businessModel": "",
+    "coreProblem": "Scheduling a meeting usually feels one-sided: the recipient has to pick from the sender's availability without seeing their own calendar alongside it.",
+    "icpDefinition": {
+      "definition": "Indie founders and enterprise ops teams who schedule meetings with other people.",
+      "decisionMaker": "",
+      "primaryUseCase": "Scheduling meetings where both sides can see their own availability when choosing a time.",
+      "jobsToBeDone": [
+        "Find a meeting time that works for both people",
+        "Make scheduling feel fair to the recipient instead of one-sided"
+      ]
+    },
+    "messagingPillars": [
+      {
+        "pillar": "Scheduling that's fair to both sides"
+      },
+      {
+        "pillar": "The recipient overlays their own calendar on the invite"
+      },
+      {
+        "pillar": "One product that works for indie founders and enterprise ops teams"
+      }
+    ],
+    "keyDifferentiators": "The recipient can overlay their own calendar on the invite, so picking a time feels fair to both people instead of one-sided.",
+    "competitiveLandscape": [],
+    "whyAlternativesFallShort": "Implied: in typical scheduling, the recipient picks from the sender's availability without seeing their own calendar, which feels one-sided.",
+    "customerLanguage": {
+      "verbatims": []
+    },
+    "proofPoints": [],
+    "activeHypotheses": [],
+    "brandVoice": "",
+    "wordsToUse": [],
+    "wordsToAvoid": [],
+    "audiences": [
+      {
+        "slug": "indie-founders",
+        "name": "Indie founders",
+        "whoTheyAre": "Independent founders who schedule meetings with other people.",
+        "measuredOn": "",
+        "fears": "",
+        "words": ""
+      },
+      {
+        "slug": "enterprise-ops-teams",
+        "name": "Enterprise ops teams",
+        "whoTheyAre": "Operations teams at enterprise companies who schedule meetings.",
+        "measuredOn": "",
+        "fears": "",
+        "words": ""
+      }
+    ],
+    "objections": [],
+    "switchingDynamics": {
+      "leaving": "",
+      "switchCost": "",
+      "trigger": ""
+    },
+    "learnings": {
+      "entries": [],
+      "changelog": []
+    },
+    "aiVisibility": null
+  },
+  "competitors": [],
+  "generated_at": "2026-11-28T02:34:10.162Z"
+}

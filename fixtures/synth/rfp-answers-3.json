@@ -1,0 +1,10 @@
+{
+  "skill": "rfp-answers",
+  "id": 3,
+  "prompt_sha256": "bbe8223d5ef9c423bcc986ceeb144bd3c9a77697c92192a4925c3a1649258c4c",
+  "describes_company": false,
+  "reason": "The message is a task request: answering a SOC 2 security questionnaire from legal. It doesn't say what the person's company or product is, who it's for, or what it does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:39:12.366Z"
+}

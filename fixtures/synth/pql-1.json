@@ -1,0 +1,10 @@
+{
+  "skill": "pql",
+  "id": 1,
+  "prompt_sha256": "31f5fee659cd30020b1700d52793afd2dce00fe442a62f1d43b6727740f32ad1",
+  "describes_company": false,
+  "reason": "The message asks for a task: define product-qualified accounts for an existing audience segment, using a given First Value milestone, sales owner and time window. It points to an audience slug that already exists and an activation event ('first deployed endpoint'). It never says what the company sells, what the product is, or what problem it solves. Those details are settings for the task, not a description of the company, so no product marketing context can be written without guessing.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:37:49.338Z"
+}

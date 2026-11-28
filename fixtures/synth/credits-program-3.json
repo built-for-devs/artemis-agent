@@ -1,0 +1,10 @@
+{
+  "skill": "credits-program",
+  "id": 3,
+  "prompt_sha256": "a232543c70702f2f218535d273bdbb9a855e1d671f1d00cf00653dec8762bdb7",
+  "describes_company": false,
+  "reason": "The message asks for help with a task: setting criteria to stop people abusing free credits. It says the company offers free credits but not what the product is, who it's for or what it does, so there isn't enough to build a product marketing context.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:34:08.072Z"
+}

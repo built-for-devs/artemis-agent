@@ -1,0 +1,10 @@
+{
+  "skill": "marketing-plan",
+  "id": 7,
+  "prompt_sha256": "acaffc76b42d521acf08b93ef94b8a420a0800dcddd5d2a9e766febae3492074",
+  "describes_company": false,
+  "reason": "The message asks for a task: framing the strategic thinking behind a channel and budget plan for a founder. It never says what the company is, what it sells, who it sells to or what problem it solves, so there's nothing to build a product marketing context from.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:36:42.874Z"
+}

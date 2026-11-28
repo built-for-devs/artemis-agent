@@ -1,0 +1,10 @@
+{
+  "skill": "enrich",
+  "id": 3,
+  "prompt_sha256": "1ad01c6be30cd2fa97d22066a24d778fd7099aae55605d516dec9e05e932e8c9",
+  "describes_company": false,
+  "reason": "The message only names a task (enriching 400 contacts with LinkedIn and personal social profiles). It says nothing about what the person's company or product is, who it serves, or what it does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:35:04.404Z"
+}

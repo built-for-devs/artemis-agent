@@ -1,0 +1,10 @@
+{
+  "skill": "ad-creative",
+  "id": 3,
+  "prompt_sha256": "315846b37c1860f95d4674d5cefb5bc0d6fcc873d5c7ad253339c4dba16d43d2",
+  "describes_company": false,
+  "reason": "The message gives ad performance numbers (CTR, CPC, conversion rate) for three ad angles and asks for help iterating on them. It never says what the company is, what it sells, who it sells to or what problem it solves, so there is nothing to build a product marketing context from.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:30:54.297Z"
+}

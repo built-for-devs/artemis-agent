@@ -1,0 +1,10 @@
+{
+  "skill": "referrals",
+  "id": 2,
+  "prompt_sha256": "ca522e4c4509a1ad5b7c2b5137bf70c54da55c06e263d7980d0caa3453d56890",
+  "describes_company": false,
+  "reason": "The message asks how to get more customers to use an existing referral program and gives a 5% participation rate. It never says what the company sells, who its customers are or what the product does, so it describes a task, not the company.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:38:32.434Z"
+}

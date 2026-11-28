@@ -1,0 +1,10 @@
+{
+  "skill": "sales-enablement",
+  "id": 9,
+  "prompt_sha256": "230b59a600c5293d30ea78533e6140e831d95e992361f7190af831260fdc15f0",
+  "describes_company": false,
+  "reason": "The message asks for help answering a pricing objection. It never says what the company sells, what the product does or who it's built for. It mentions one prospect (a VP Finance at a 300-person logistics company) and a competitor, Acme, that the prospect brought up. One deal doesn't define the company's ideal customer, and the product itself isn't described anywhere. So there's no company context to build here.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:39:23.970Z"
+}

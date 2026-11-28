@@ -1,0 +1,10 @@
+{
+  "skill": "dx-notes",
+  "id": 2,
+  "prompt_sha256": "cb48ed008a15590769559c872843f662c7d137e6c400abb21d8ee6b62609dc9e",
+  "describes_company": false,
+  "reason": "The message reports a recurring cache error and says it may already have been filed. It doesn't say what the person's company or product is, who it's for, or what it does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:34:55.306Z"
+}

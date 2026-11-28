@@ -1,0 +1,10 @@
+{
+  "skill": "directory-submissions",
+  "id": 8,
+  "prompt_sha256": "ce239e4b7a45e9ae718154a332a60b755f9188f9e4c15112534d5a96b4918b13",
+  "describes_company": false,
+  "reason": "The message asks about checking backlinks on directory listings (rel attributes, canonical tags, login walls). It doesn't say what the person's company or product is, who it serves or what it does, so it only names a task.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:34:43.928Z"
+}

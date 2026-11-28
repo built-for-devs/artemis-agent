@@ -1,0 +1,45 @@
+{
+  "skill": "integrations-marketing",
+  "id": 4,
+  "prompt_sha256": "ddd555ec0684ca8bb1211874d95dd2a48c3a021ec5acce9e32668b07b0269a44",
+  "describes_company": true,
+  "reason": "The person seems to be writing a page for Pagewire, their own product, and says one thing about what it does: it syncs events. They don't give sync speed, an audience, pricing, competitors or proof points, so those fields are left empty. The docs don't support a 'real time' claim, so it isn't recorded as a feature or proof point.",
+  "context": {
+    "positioningStatement": "",
+    "productCategory": "Event sync tool",
+    "businessModel": "",
+    "coreProblem": "",
+    "icpDefinition": {
+      "definition": "",
+      "decisionMaker": "",
+      "primaryUseCase": "Syncing events",
+      "jobsToBeDone": []
+    },
+    "messagingPillars": [],
+    "keyDifferentiators": "",
+    "competitiveLandscape": [],
+    "whyAlternativesFallShort": "",
+    "customerLanguage": {
+      "verbatims": []
+    },
+    "proofPoints": [],
+    "activeHypotheses": [],
+    "brandVoice": "",
+    "wordsToUse": [],
+    "wordsToAvoid": [],
+    "audiences": [],
+    "objections": [],
+    "switchingDynamics": {
+      "leaving": "",
+      "switchCost": "",
+      "trigger": ""
+    },
+    "learnings": {
+      "entries": [],
+      "changelog": []
+    },
+    "aiVisibility": null
+  },
+  "competitors": [],
+  "generated_at": "2026-11-28T02:35:51.346Z"
+}

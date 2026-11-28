@@ -1,0 +1,10 @@
+{
+  "skill": "team-plan",
+  "id": 3,
+  "prompt_sha256": "b0eefc93339579dbde977b184b5cac37c7e1505d7daecf5b961f990486cfb0d4",
+  "describes_company": false,
+  "reason": "The message asks a hiring question ('what role should we hire first') and does not say what the person's company or product is, who it serves or what it does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:40:27.303Z"
+}

@@ -1,0 +1,10 @@
+{
+  "skill": "competitor-profiling",
+  "id": 7,
+  "prompt_sha256": "b88c8f23d3a1636a36458fca76c4f15479ad5863ae2b677005021d3e4e28ed3f",
+  "describes_company": false,
+  "reason": "The message asks for a profile of a third party (northwind.io) and compares it to \"we\" without saying what the person's own company or product is, who it serves, or what it does. It names a task, competitor research, and doesn't describe their own company.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:33:07.507Z"
+}

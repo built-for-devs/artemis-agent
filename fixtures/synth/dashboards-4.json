@@ -1,0 +1,10 @@
+{
+  "skill": "dashboards",
+  "id": 4,
+  "prompt_sha256": "453c17c2db5ba8c0a2e922abebfc2fb3c3e8c82a6bd3e66b74825e457671e644",
+  "describes_company": false,
+  "reason": "The message 'Yes, build them.' only confirms a task. It doesn't say what the person's company or product is, who it's for, or what it does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:34:29.688Z"
+}

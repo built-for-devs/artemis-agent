@@ -1,0 +1,10 @@
+{
+  "skill": "popups",
+  "id": 6,
+  "prompt_sha256": "acea9a92fe53092f8b26d527541bbb2ca3f16306389a843ca481ba0346ca459b",
+  "describes_company": false,
+  "reason": "The message is only about a task: making a popup lead capture form better. It doesn't say what the company sells, who its customers are or what its product does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:37:44.806Z"
+}

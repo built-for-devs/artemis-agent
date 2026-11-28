@@ -1,0 +1,10 @@
+{
+  "skill": "seo-audit",
+  "id": 9,
+  "prompt_sha256": "c1d4213343676200d937acad27b971dc3ee92bddcdcc06aef4d05c3ecc074d1d",
+  "describes_company": false,
+  "reason": "The message asks for help with an SEO task: pages ranking at positions 9–15 in Search Console and a pricing page at #3 with a low click-through rate. It never says what the company or product is, who it serves or what it does, so there is no product marketing context to write.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:39:42.575Z"
+}

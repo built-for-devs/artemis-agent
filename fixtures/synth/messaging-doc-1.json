@@ -1,0 +1,10 @@
+{
+  "skill": "messaging-doc",
+  "id": 1,
+  "prompt_sha256": "6a26e79660f05456d5ea3dff8e4495aa1ecd5ced861ace7fe480c2179c9ee322",
+  "describes_company": false,
+  "reason": "The message asks for a task: a messaging doc for a staff-engineers audience, built from positioning that already exists. It never says what the company or product is, who it's for, or what it does. Naming a target audience and referring to 'our locked positioning' isn't enough to build a context without making things up.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:36:58.249Z"
+}

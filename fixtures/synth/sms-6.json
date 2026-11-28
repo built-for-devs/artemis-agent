@@ -1,0 +1,10 @@
+{
+  "skill": "sms",
+  "id": 6,
+  "prompt_sha256": "edeb09367852bef08bf7fd129859088cd779d77bba381612699772c95d7a3837",
+  "describes_company": false,
+  "reason": "The message asks a tactical question about using emojis in SMS messages. It does not say what the company is, who it serves, or what it does. The 'other brands' it mentions are not named and are not called competitors.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:40:02.275Z"
+}

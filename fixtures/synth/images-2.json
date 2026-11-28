@@ -1,0 +1,10 @@
+{
+  "skill": "images",
+  "id": 2,
+  "prompt_sha256": "784f777240cf713e1064120ee006a102c2c7460de14d9db15e5503364fd623f3",
+  "describes_company": false,
+  "reason": "The message only asks for an image for a post. It doesn't say what the person's company or product is, who it's for, or what it does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:35:37.367Z"
+}

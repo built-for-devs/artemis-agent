@@ -1,0 +1,10 @@
+{
+  "skill": "ads",
+  "id": 10,
+  "prompt_sha256": "2fb8dcd8ddd132ac334b19ba990103cab6e3eb1011d570a63b37d9ec3282cb74",
+  "describes_company": false,
+  "reason": "The message asks for tasks: a teardown of a competitor's Facebook ads, personas built from about 40,000 Amazon reviews, and a check of whether the people their ads target match the people who actually buy. It shows the person sells a product on Amazon and runs paid ads. It never says what the product is, who it's for or what it does. The competitor is only given as an Ad Library link, not a name, so no competitors are listed.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:31:21.551Z"
+}

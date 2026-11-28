@@ -1,0 +1,57 @@
+{
+  "skill": "prospecting",
+  "id": 12,
+  "prompt_sha256": "6209861e25663fee666b4567799fe103dcaed5262db22668b72254d022ea405c",
+  "describes_company": true,
+  "reason": "The person describes their own business: a landing page and tracking agency. Their target customers are B2B SaaS companies that run Meta ads but have no pixel installed or send ad traffic to their homepage.",
+  "context": {
+    "positioningStatement": "",
+    "productCategory": "Landing page and tracking agency",
+    "businessModel": "Agency services",
+    "coreProblem": "B2B SaaS companies run Meta ads without a pixel installed or send ad traffic to their homepage instead of a dedicated landing page.",
+    "icpDefinition": {
+      "definition": "B2B SaaS companies running Meta ads that have no pixel installed or are sending ad traffic to their homepage",
+      "decisionMaker": "",
+      "primaryUseCase": "Building landing pages and setting up tracking for Meta ad traffic",
+      "jobsToBeDone": [
+        "Install tracking (pixel) for Meta ad campaigns",
+        "Send ad traffic to a dedicated landing page instead of the homepage"
+      ]
+    },
+    "messagingPillars": [],
+    "keyDifferentiators": "",
+    "competitiveLandscape": [],
+    "whyAlternativesFallShort": "",
+    "customerLanguage": {
+      "verbatims": []
+    },
+    "proofPoints": [],
+    "activeHypotheses": [],
+    "brandVoice": "",
+    "wordsToUse": [],
+    "wordsToAvoid": [],
+    "audiences": [
+      {
+        "slug": "b2b-saas-meta-advertisers",
+        "name": "B2B SaaS companies running Meta ads",
+        "whoTheyAre": "B2B SaaS companies running Meta ads with no pixel installed or sending ad traffic to their homepage",
+        "measuredOn": "",
+        "fears": "",
+        "words": ""
+      }
+    ],
+    "objections": [],
+    "switchingDynamics": {
+      "leaving": "",
+      "switchCost": "",
+      "trigger": ""
+    },
+    "learnings": {
+      "entries": [],
+      "changelog": []
+    },
+    "aiVisibility": null
+  },
+  "competitors": [],
+  "generated_at": "2026-11-28T02:38:26.573Z"
+}

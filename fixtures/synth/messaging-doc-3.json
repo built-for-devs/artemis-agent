@@ -1,0 +1,10 @@
+{
+  "skill": "messaging-doc",
+  "id": 3,
+  "prompt_sha256": "1ccbbd7b0815d67482960892efa846620c1c926a53e1e12802bc42a1c7e43944",
+  "describes_company": false,
+  "reason": "The message asks for help turning a chosen position into messaging. It says nothing about what the company or product is, who it serves or what it does, and it doesn't say what the position is.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:36:58.141Z"
+}

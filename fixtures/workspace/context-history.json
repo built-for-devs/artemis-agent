@@ -1,0 +1,50 @@
+[
+  {
+    "id": "ctx_v1",
+    "version": 1,
+    "changeSummary": "Onboarding: positioning 'Relaywire is webhook infrastructure for SaaS teams.'",
+    "updateSource": "onboarding",
+    "updatedBy": "user_tessa",
+    "createdAt": "2026-06-02T10:00:00.000Z"
+  },
+  {
+    "id": "ctx_v2",
+    "version": 2,
+    "changeSummary": "Positioning changed to 'Relaywire is the event delivery API for product teams.'",
+    "updateSource": "manual",
+    "updatedBy": "user_marco",
+    "createdAt": "2026-07-15T10:00:00.000Z"
+  },
+  {
+    "id": "ctx_v3",
+    "version": 3,
+    "changeSummary": "Positioning changed to 'Relaywire is the reliability layer for outbound events.' Added engineering-leaders audience.",
+    "updateSource": "proposal",
+    "updatedBy": "user_tessa",
+    "createdAt": "2026-08-20T10:00:00.000Z"
+  },
+  {
+    "id": "ctx_v4",
+    "version": 4,
+    "changeSummary": "Positioning changed to the current webhook delivery layer statement. Added proof point from r_2.",
+    "updateSource": "proposal",
+    "updatedBy": "user_tessa",
+    "createdAt": "2026-10-03T10:00:00.000Z"
+  },
+  {
+    "id": "ctx_v5",
+    "version": 5,
+    "changeSummary": "Added backend-leads audience and the webhook-delivery AI visibility set.",
+    "updateSource": "proposal",
+    "updatedBy": "user_marco",
+    "createdAt": "2026-10-28T10:00:00.000Z"
+  },
+  {
+    "id": "ctx_v6",
+    "version": 6,
+    "changeSummary": "Added developer-advocates and api-product-teams audiences.",
+    "updateSource": "proposal",
+    "updatedBy": "user_tessa",
+    "createdAt": "2026-11-10T14:20:00.000Z"
+  }
+]

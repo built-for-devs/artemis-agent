@@ -1,0 +1,10 @@
+{
+  "skill": "marketing-council",
+  "id": 4,
+  "prompt_sha256": "cc523f1124936efb9700495f6d2993c1f9287b2f64283b55100ae9a6dfbf7379",
+  "describes_company": false,
+  "reason": "The message asks to add a person (the user's former boss Maria) to an advisory council and describes her opinions. It says nothing about what the user's own company or product is, who it's for, or what it does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:36:24.223Z"
+}

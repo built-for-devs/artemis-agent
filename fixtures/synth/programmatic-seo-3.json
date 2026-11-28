@@ -1,0 +1,61 @@
+{
+  "skill": "programmatic-seo",
+  "id": 3,
+  "prompt_sha256": "c75b0ca9318f60d0e1081934e691d4483ac63368eff0ee46e5e2b720582a4dc3",
+  "describes_company": true,
+  "reason": "The message says one thing about the person's own product: it integrates with more than 50 tools, with Slack and Salesforce given as examples. It doesn't give the company name, category, customers or competitors. So the context sticks to that one fact plus the SEO goal they stated.",
+  "context": {
+    "positioningStatement": "",
+    "productCategory": "",
+    "businessModel": "",
+    "coreProblem": "",
+    "icpDefinition": {
+      "definition": "",
+      "decisionMaker": "",
+      "primaryUseCase": "",
+      "jobsToBeDone": []
+    },
+    "messagingPillars": [],
+    "keyDifferentiators": "The product integrates with 50+ tools (examples named: Slack, Salesforce).",
+    "competitiveLandscape": [],
+    "whyAlternativesFallShort": "",
+    "customerLanguage": {
+      "verbatims": []
+    },
+    "proofPoints": [
+      {
+        "claim": "Integrates with 50+ tools",
+        "evidence": "stated by the person in the request; not yet verified",
+        "whereUsable": [
+          "integration pages",
+          "website"
+        ]
+      }
+    ],
+    "activeHypotheses": [
+      {
+        "hypothesis": "A dedicated page for each integration will rank for '[tool name] integration' keywords (e.g. 'Slack integration', 'Salesforce integration').",
+        "status": "untested",
+        "evidence": ""
+      }
+    ],
+    "brandVoice": "",
+    "wordsToUse": [],
+    "wordsToAvoid": [],
+    "audiences": [],
+    "objections": [],
+    "switchingDynamics": {
+      "leaving": "",
+      "switchCost": "",
+      "trigger": ""
+    },
+    "learnings": {
+      "entries": [],
+      "changelog": []
+    },
+    "aiVisibility": null,
+    "name": "the company"
+  },
+  "competitors": [],
+  "generated_at": "2026-11-28T02:38:09.767Z"
+}

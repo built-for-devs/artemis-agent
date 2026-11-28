@@ -1,0 +1,51 @@
+{
+  "skill": "sms",
+  "id": 2,
+  "prompt_sha256": "a043bbd2e98a4292b2781ffd0daf850b40d3761f05ab938ef2493da5d4831797",
+  "describes_company": true,
+  "reason": "The person describes their own company: they sell custom apparel, with an average order of $80. The abandoned cart request also implies they sell through an online store.",
+  "context": {
+    "positioningStatement": "",
+    "productCategory": "Custom apparel",
+    "businessModel": "Online sales of custom apparel to customers, with an average order value of $80",
+    "coreProblem": "",
+    "icpDefinition": {
+      "definition": "",
+      "decisionMaker": "",
+      "primaryUseCase": "",
+      "jobsToBeDone": []
+    },
+    "messagingPillars": [],
+    "keyDifferentiators": "",
+    "competitiveLandscape": [],
+    "whyAlternativesFallShort": "",
+    "customerLanguage": {
+      "verbatims": []
+    },
+    "proofPoints": [
+      {
+        "claim": "Average order value is $80",
+        "evidence": "stated by the person in the request; not yet verified",
+        "whereUsable": []
+      }
+    ],
+    "activeHypotheses": [],
+    "brandVoice": "",
+    "wordsToUse": [],
+    "wordsToAvoid": [],
+    "audiences": [],
+    "objections": [],
+    "switchingDynamics": {
+      "leaving": "",
+      "switchCost": "",
+      "trigger": ""
+    },
+    "learnings": {
+      "entries": [],
+      "changelog": []
+    },
+    "aiVisibility": null
+  },
+  "competitors": [],
+  "generated_at": "2026-11-28T02:40:02.173Z"
+}

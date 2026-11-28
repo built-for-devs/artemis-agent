@@ -1,0 +1,10 @@
+{
+  "skill": "pricing",
+  "id": 3,
+  "prompt_sha256": "00ad55b24794e4900e749e7d7529d6041097dbc6182a674db23365f4877d341b",
+  "describes_company": false,
+  "reason": "The message asks for help with a pricing task for \"a new product\". It never says what the product is, who it's for or what it does, so there is no company or product description to build context from.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:37:50.098Z"
+}

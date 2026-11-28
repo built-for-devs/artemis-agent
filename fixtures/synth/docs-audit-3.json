@@ -1,0 +1,10 @@
+{
+  "skill": "docs-audit",
+  "id": 3,
+  "prompt_sha256": "f88297c7971ea0d3e966a2fa0ddbcb91a897647c3a4b78e01dd4065f8ffa96fb",
+  "describes_company": false,
+  "reason": "The message only names a task (grade the docs and estimate how long the quickstart takes). It doesn't say what the company or product is, who it's for, or what it does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:34:50.542Z"
+}

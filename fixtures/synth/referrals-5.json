@@ -1,0 +1,10 @@
+{
+  "skill": "referrals",
+  "id": 5,
+  "prompt_sha256": "a0e466b6b752d83545d008243e05fefd7a327a139f3352a3b346066f92084f81",
+  "describes_company": false,
+  "reason": "The message asks how to measure a referral program's success and which metrics to track. That's a task request. It doesn't say what the company or product is, who it's for, or what it does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:38:35.047Z"
+}

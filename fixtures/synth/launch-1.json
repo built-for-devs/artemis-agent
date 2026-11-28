@@ -1,0 +1,69 @@
+{
+  "skill": "launch",
+  "id": 1,
+  "prompt_sha256": "e6cf2b3dcddfa457f9e88fda57df26219121bc1bcdbcb3b0fb9bbeab631dd4bc",
+  "describes_company": true,
+  "reason": "The person describes their own product: a new B2B SaaS design review tool for design teams, launching in 6 weeks.",
+  "context": {
+    "positioningStatement": "",
+    "productCategory": "Design review tool (B2B SaaS)",
+    "businessModel": "B2B SaaS",
+    "coreProblem": "",
+    "icpDefinition": {
+      "definition": "Design teams",
+      "decisionMaker": "",
+      "primaryUseCase": "Design review",
+      "jobsToBeDone": []
+    },
+    "messagingPillars": [],
+    "keyDifferentiators": "",
+    "competitiveLandscape": [],
+    "whyAlternativesFallShort": "",
+    "customerLanguage": {
+      "verbatims": []
+    },
+    "proofPoints": [
+      {
+        "claim": "500 email subscribers",
+        "evidence": "stated by the person in the request; not yet verified",
+        "whereUsable": [
+          "internal launch planning"
+        ]
+      },
+      {
+        "claim": "2k Twitter followers",
+        "evidence": "stated by the person in the request; not yet verified",
+        "whereUsable": [
+          "internal launch planning"
+        ]
+      }
+    ],
+    "activeHypotheses": [],
+    "brandVoice": "",
+    "wordsToUse": [],
+    "wordsToAvoid": [],
+    "audiences": [
+      {
+        "slug": "design-teams",
+        "name": "Design teams",
+        "whoTheyAre": "Design teams at businesses (B2B)",
+        "measuredOn": "",
+        "fears": "",
+        "words": ""
+      }
+    ],
+    "objections": [],
+    "switchingDynamics": {
+      "leaving": "",
+      "switchCost": "",
+      "trigger": ""
+    },
+    "learnings": {
+      "entries": [],
+      "changelog": []
+    },
+    "aiVisibility": null
+  },
+  "competitors": [],
+  "generated_at": "2026-11-28T02:30:40.305Z"
+}

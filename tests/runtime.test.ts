@@ -167,6 +167,9 @@ describe("agent loop and tools", () => {
     expect(pickAudience(map, "c")).toBeNull();
     expect(pickAudience(map, undefined)).toBeNull();
     expect(pickAudience({ audiences: { only: 1 } }, undefined)).toEqual({ slug: "only", entry: 1 });
+    const list = { audiences: [{ slug: "a", name: "A" }, { slug: "b", name: "B" }] };
+    expect(pickAudience(list, "b")).toEqual({ slug: "b", entry: { slug: "b", name: "B" } });
+    expect(pickAudience(list, "c")).toBeNull();
     expect(pickAudience({ icpDefinition: "devs" }, undefined)).toMatchObject({ slug: "icp", entry: "devs" });
     expect(pickAudience({}, undefined)).toBeNull();
   });

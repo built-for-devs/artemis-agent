@@ -1,0 +1,71 @@
+{
+  "skill": "sales-enablement",
+  "id": 2,
+  "prompt_sha256": "e5025a425f06ba0cba5806729be0cd2f24d20b380b1a02f874da1f5047b40627",
+  "describes_company": true,
+  "reason": "The message is mostly a task (write an objection handling doc), but it also tells us some things about the person's own product. Their sales team sells to prospects who say they already use SurveyMonkey, so the product is positioned as an alternative to SurveyMonkey. They also name the three objections they hear most. The message doesn't name the company or say what the product does, who it's for, or how it's priced. Only the competitor and the objections are filled in. Everything else is left empty.",
+  "context": {
+    "positioningStatement": "",
+    "productCategory": "",
+    "businessModel": "",
+    "coreProblem": "",
+    "icpDefinition": {
+      "definition": "",
+      "decisionMaker": "",
+      "primaryUseCase": "",
+      "jobsToBeDone": []
+    },
+    "messagingPillars": [],
+    "keyDifferentiators": "",
+    "competitiveLandscape": [
+      {
+        "name": "SurveyMonkey",
+        "notes": "Prospects name it as the tool they already use. Sales hears 'we already use SurveyMonkey' as one of its top objections."
+      }
+    ],
+    "whyAlternativesFallShort": "",
+    "customerLanguage": {
+      "verbatims": []
+    },
+    "proofPoints": [],
+    "activeHypotheses": [],
+    "brandVoice": "",
+    "wordsToUse": [],
+    "wordsToAvoid": [],
+    "audiences": [],
+    "objections": [
+      {
+        "objection": "We already use SurveyMonkey.",
+        "antiPersona": "",
+        "answer": ""
+      },
+      {
+        "objection": "We don't have budget right now.",
+        "antiPersona": "",
+        "answer": ""
+      },
+      {
+        "objection": "Our team is too small to need this.",
+        "antiPersona": "",
+        "answer": ""
+      }
+    ],
+    "switchingDynamics": {
+      "leaving": "SurveyMonkey",
+      "switchCost": "",
+      "trigger": ""
+    },
+    "learnings": {
+      "entries": [],
+      "changelog": []
+    },
+    "aiVisibility": null
+  },
+  "competitors": [
+    {
+      "name": "SurveyMonkey",
+      "homepageUrl": null
+    }
+  ],
+  "generated_at": "2026-11-28T02:39:24.750Z"
+}

@@ -1,0 +1,55 @@
+{
+  "skill": "community-marketing",
+  "id": 7,
+  "prompt_sha256": "7ab78a302234c85e92cd1ffacef7fd23c93ab64781b3dfbf0b28e90d273417fd",
+  "describes_company": true,
+  "reason": "The message describes the person's own company: a small, technical dev-tool startup whose users are opinionated engineers and whose roadmap is driven mostly by user feedback. It doesn't name the company, the product, its features or any competitors.",
+  "context": {
+    "name": "the company",
+    "positioningStatement": "",
+    "productCategory": "Developer tools",
+    "businessModel": "",
+    "coreProblem": "",
+    "icpDefinition": {
+      "definition": "Opinionated engineers who use a technical developer tool",
+      "decisionMaker": "",
+      "primaryUseCase": "",
+      "jobsToBeDone": []
+    },
+    "messagingPillars": [],
+    "keyDifferentiators": "",
+    "competitiveLandscape": [],
+    "whyAlternativesFallShort": "",
+    "customerLanguage": {
+      "verbatims": []
+    },
+    "proofPoints": [],
+    "activeHypotheses": [],
+    "brandVoice": "",
+    "wordsToUse": [],
+    "wordsToAvoid": [],
+    "audiences": [
+      {
+        "slug": "opinionated-engineers",
+        "name": "Opinionated engineers",
+        "whoTheyAre": "Technical users of the company's dev tool whose feedback largely drives the product roadmap",
+        "measuredOn": "",
+        "fears": "",
+        "words": ""
+      }
+    ],
+    "objections": [],
+    "switchingDynamics": {
+      "leaving": "",
+      "switchCost": "",
+      "trigger": ""
+    },
+    "learnings": {
+      "entries": [],
+      "changelog": []
+    },
+    "aiVisibility": null
+  },
+  "competitors": [],
+  "generated_at": "2026-11-28T02:33:01.491Z"
+}

@@ -1,0 +1,46 @@
+{
+  "skill": "schema",
+  "id": 1,
+  "prompt_sha256": "b75c1b6ac37f84305f16c054813b103dc1de7dd7737ee66d049bb6a81e7c5503",
+  "describes_company": true,
+  "reason": "The person describes their own product: TaskFlow, a SaaS project management tool.",
+  "context": {
+    "positioningStatement": "",
+    "productCategory": "Project management software (SaaS)",
+    "businessModel": "SaaS",
+    "coreProblem": "",
+    "icpDefinition": {
+      "definition": "",
+      "decisionMaker": "",
+      "primaryUseCase": "Project management",
+      "jobsToBeDone": []
+    },
+    "messagingPillars": [],
+    "keyDifferentiators": "",
+    "competitiveLandscape": [],
+    "whyAlternativesFallShort": "",
+    "customerLanguage": {
+      "verbatims": []
+    },
+    "proofPoints": [],
+    "activeHypotheses": [],
+    "brandVoice": "",
+    "wordsToUse": [],
+    "wordsToAvoid": [],
+    "audiences": [],
+    "objections": [],
+    "switchingDynamics": {
+      "leaving": "",
+      "switchCost": "",
+      "trigger": ""
+    },
+    "learnings": {
+      "entries": [],
+      "changelog": []
+    },
+    "aiVisibility": null,
+    "companyName": "TaskFlow"
+  },
+  "competitors": [],
+  "generated_at": "2026-11-28T02:39:32.058Z"
+}

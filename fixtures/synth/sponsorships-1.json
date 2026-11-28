@@ -1,0 +1,10 @@
+{
+  "skill": "sponsorships",
+  "id": 1,
+  "prompt_sha256": "8521c5010f1e8f54216f1b12bc9e37428d10a2a1ba44e16d0feb432d3d20b1ef",
+  "describes_company": false,
+  "reason": "The message asks for a sponsorship task: shortlist newsletters and creators for the fullstack-small-teams audience, with trial starts as the goal and a 6,000 USD budget ceiling. It names an audience segment and two newsletters (The Deploy Log and Staging Notes) that are possible media placements, not competitors. It never says what the company or product is, what it does or who it serves.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:40:19.244Z"
+}

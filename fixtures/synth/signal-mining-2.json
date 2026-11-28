@@ -1,0 +1,10 @@
+{
+  "skill": "signal-mining",
+  "id": 2,
+  "prompt_sha256": "fab6d23e7a2cc5e95174ee8b9bf3f0ca854fa275c33504537a766330e7846094",
+  "describes_company": false,
+  "reason": "The message asks a market-research question about whether people complain about webhook replay. It doesn't say what the person's company or product is, who it's for, or what it does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:39:46.398Z"
+}

@@ -1,0 +1,10 @@
+{
+  "skill": "brand-guidelines",
+  "id": 3,
+  "prompt_sha256": "e4191238cdff5fd9f5771f40845882aa079c1a57c1a85365831344cccc07ff9c",
+  "describes_company": false,
+  "reason": "The message asks for a task, a shared writing or style guide to keep tone consistent across people. It doesn't say what the company or product is, who it is for, or what it does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:32:17.235Z"
+}

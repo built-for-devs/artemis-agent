@@ -1,0 +1,63 @@
+{
+  "skill": "emails",
+  "id": 1,
+  "prompt_sha256": "09f8770fedba21236fd01d20171fe1f473fbf4b128bba8686d877bccee4de839",
+  "describes_company": true,
+  "reason": "The message calls the product 'our project management tool' and describes how it is sold: a 14-day free trial. It also names the activation moment as creating a first project and inviting a team member. That is the person's own product, not just a task request.",
+  "context": {
+    "positioningStatement": "",
+    "productCategory": "Project management tool",
+    "businessModel": "Self-serve sign-up with a 14-day free trial",
+    "coreProblem": "",
+    "icpDefinition": {
+      "definition": "",
+      "decisionMaker": "",
+      "primaryUseCase": "Creating projects and working on them with team members",
+      "jobsToBeDone": [
+        "Create a project",
+        "Invite team members to work on a project"
+      ]
+    },
+    "messagingPillars": [],
+    "keyDifferentiators": "",
+    "competitiveLandscape": [],
+    "whyAlternativesFallShort": "",
+    "customerLanguage": {
+      "verbatims": []
+    },
+    "proofPoints": [],
+    "activeHypotheses": [
+      {
+        "hypothesis": "A trial user reaches the aha moment by creating their first project and inviting a team member, so getting users there during the 14-day trial drives activation.",
+        "status": "untested",
+        "evidence": "stated by the person in the request; not yet verified"
+      }
+    ],
+    "brandVoice": "",
+    "wordsToUse": [],
+    "wordsToAvoid": [],
+    "audiences": [
+      {
+        "slug": "new-trial-users",
+        "name": "New free-trial users",
+        "whoTheyAre": "People who have just signed up for the 14-day free trial of the project management tool",
+        "measuredOn": "",
+        "fears": "",
+        "words": ""
+      }
+    ],
+    "objections": [],
+    "switchingDynamics": {
+      "leaving": "",
+      "switchCost": "",
+      "trigger": ""
+    },
+    "learnings": {
+      "entries": [],
+      "changelog": []
+    },
+    "aiVisibility": null
+  },
+  "competitors": [],
+  "generated_at": "2026-11-28T02:35:06.268Z"
+}

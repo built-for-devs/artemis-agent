@@ -1,0 +1,10 @@
+{
+  "skill": "marketing-loops",
+  "id": 9,
+  "prompt_sha256": "44de49234e3ad1d0275d6a13468c4de6b750d23b88eaddf52eebf2b817b81444",
+  "describes_company": false,
+  "reason": "The message asks how to set up an agent for daily outbound (finding accounts, sending sequences, handling replies). It mentions 'my SaaS' but says nothing about what the product is, who it is for, or what it does, so it names a task rather than describing the company.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:36:38.533Z"
+}

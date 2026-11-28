@@ -1,0 +1,10 @@
+{
+  "skill": "ab-testing",
+  "id": 7,
+  "prompt_sha256": "6d3394e0a269b637437c8063434433033811816deb07c28c197f4ef19769ccfa",
+  "describes_company": false,
+  "reason": "The message asks for an analysis of A/B test results on a pricing page (statistical significance and whether to ship). It does not say what the company or product is, who it is for, or what it does. The test figures describe a task, not the company.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:30:53.565Z"
+}

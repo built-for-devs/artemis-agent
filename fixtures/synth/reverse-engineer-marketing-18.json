@@ -1,0 +1,10 @@
+{
+  "skill": "reverse-engineer-marketing",
+  "id": 18,
+  "prompt_sha256": "b123d151d75da8ea9432742be3f5ff403eb9313912d961fb393de5ea6abd39a5",
+  "describes_company": false,
+  "reason": "The message asks about Supabase's growth, and Supabase is a third party. The person doesn't say they sell it or describe a company or product of their own.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:39:02.048Z"
+}

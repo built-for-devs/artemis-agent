@@ -1,0 +1,10 @@
+{
+  "skill": "feedback-route",
+  "id": 1,
+  "prompt_sha256": "81c99a0ebcb4bc6a137f09cfd64ddc2cde80e24f0d34ecd7cebec1fa9c03bca0",
+  "describes_company": false,
+  "reason": "The message is a task instruction: send feedback record RE-340 to the tracker after decision D7 was approved. It mentions cache misses on lockfile changes, but it never says what the person's company or product is, who it serves, or what it does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:35:23.325Z"
+}

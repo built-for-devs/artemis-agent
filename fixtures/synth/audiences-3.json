@@ -1,0 +1,10 @@
+{
+  "skill": "audiences",
+  "id": 3,
+  "prompt_sha256": "5c6128e23ec95c43cb0eb2ffa2c465f382f76a66c873d07b5e7f54a010326ffb",
+  "describes_company": false,
+  "reason": "The message asks for a task (checking whether their ICP mixes two audiences) and doesn't say what the company is, who it serves or what it does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:32:10.465Z"
+}

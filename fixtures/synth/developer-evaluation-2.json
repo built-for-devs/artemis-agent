@@ -1,0 +1,10 @@
+{
+  "skill": "developer-evaluation",
+  "id": 2,
+  "prompt_sha256": "f10ebd0cf2edc89c16b6bf9e03c74b3653a3d0e77914097247ac5f3f8254a5da",
+  "describes_company": false,
+  "reason": "The message only names a task: getting 6 developers to try a new quickstart. It mentions a quickstart but doesn't say what the company or product is, who it's for, or what it does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:34:35.330Z"
+}

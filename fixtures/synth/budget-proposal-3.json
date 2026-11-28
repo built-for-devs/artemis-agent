@@ -1,0 +1,10 @@
+{
+  "skill": "budget-proposal",
+  "id": 3,
+  "prompt_sha256": "6aab52d447c13eb396fdf446a2890fd11cfe796e43fe015df48f6ef08ea4ff69",
+  "describes_company": false,
+  "reason": "The message only names a task: asking for more money next quarter, such as a budget or raise request. It doesn't say what the person's company or product is, who it serves or what it does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:32:22.696Z"
+}

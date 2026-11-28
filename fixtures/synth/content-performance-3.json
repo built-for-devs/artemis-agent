@@ -1,0 +1,10 @@
+{
+  "skill": "content-performance",
+  "id": 3,
+  "prompt_sha256": "e9a36099a088c7bc6f707a12b2f2eadfd2aad316f5c7fb27c393b9547d132f1e",
+  "describes_company": false,
+  "reason": "The message asks how last month's content performed. It doesn't say what the person's company or product is, who it's for, or what it does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:33:18.778Z"
+}

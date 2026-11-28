@@ -1,0 +1,10 @@
+{
+  "skill": "site-copy",
+  "id": 2,
+  "prompt_sha256": "d7654ed171a1f5223342f16e3f7a19cfbeb89112b0873cdc9fb387cec983255b",
+  "describes_company": false,
+  "reason": "The message asks for a task (pricing page site copy) and says the audience and messaging are already in Quiver. It doesn't say what the company or product is, who it is for, or what it does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:39:57.748Z"
+}

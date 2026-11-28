@@ -1,0 +1,10 @@
+{
+  "skill": "analytics",
+  "id": 3,
+  "prompt_sha256": "9a73f2c0e7ac91418426e62534e2f9b8d20d72a59f6fc7f7c7c2c8453bae7821",
+  "describes_company": false,
+  "reason": "The message asks for help with a task: fixing duplicate events and GA4 conversion numbers that don't match their database. It doesn't say what the company sells, who it serves or what its product does. GA4 is a tool they use, not a competitor or alternative they named.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:31:47.578Z"
+}

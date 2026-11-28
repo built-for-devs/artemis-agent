@@ -1,0 +1,54 @@
+{
+  "skill": "ad-creative",
+  "id": 2,
+  "prompt_sha256": "158e27f1f1f0930d18986dfc0b24163b9abafcf30c5ec85b89e8bab2420de9e2",
+  "describes_company": true,
+  "reason": "The message names the person's own product ('our CRM product'), which gives the product category. Their target keyword, 'best CRM for small business', suggests they sell to small businesses. The message doesn't give a company name, features, competitors, prices or proof points, so those fields are left empty.",
+  "context": {
+    "positioningStatement": "",
+    "productCategory": "CRM software",
+    "businessModel": "",
+    "coreProblem": "",
+    "icpDefinition": {
+      "definition": "Small businesses (implied by the target search keyword 'best CRM for small business')",
+      "decisionMaker": "",
+      "primaryUseCase": "",
+      "jobsToBeDone": []
+    },
+    "messagingPillars": [],
+    "keyDifferentiators": "",
+    "competitiveLandscape": [],
+    "whyAlternativesFallShort": "",
+    "customerLanguage": {
+      "verbatims": []
+    },
+    "proofPoints": [],
+    "activeHypotheses": [],
+    "brandVoice": "",
+    "wordsToUse": [],
+    "wordsToAvoid": [],
+    "audiences": [
+      {
+        "slug": "small-business",
+        "name": "Small businesses",
+        "whoTheyAre": "Small businesses searching for 'best CRM for small business'",
+        "measuredOn": "",
+        "fears": "",
+        "words": "best CRM for small business"
+      }
+    ],
+    "objections": [],
+    "switchingDynamics": {
+      "leaving": "",
+      "switchCost": "",
+      "trigger": ""
+    },
+    "learnings": {
+      "entries": [],
+      "changelog": []
+    },
+    "aiVisibility": null
+  },
+  "competitors": [],
+  "generated_at": "2026-11-28T02:30:58.522Z"
+}

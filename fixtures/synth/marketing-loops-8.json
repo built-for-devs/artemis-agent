@@ -1,0 +1,10 @@
+{
+  "skill": "marketing-loops",
+  "id": 8,
+  "prompt_sha256": "a615d68068abe49bc893759d4a7b11f2ed54a194409208ae43c657b941b17e1f",
+  "describes_company": false,
+  "reason": "The message asks how to set up an SEO agent: what it should do daily, weekly and monthly, and how it keeps track between runs. It mentions a Next.js marketing site repo and Search Console, but those are just tools. It never says what the company sells, who it sells to, or what problem it solves.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:36:37.218Z"
+}

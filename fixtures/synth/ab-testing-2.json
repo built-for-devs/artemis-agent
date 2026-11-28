@@ -1,0 +1,10 @@
+{
+  "skill": "ab-testing",
+  "id": 2,
+  "prompt_sha256": "a90877f591a0543827a93bdbbd72a5a1f6949e9343d41d4aae39a58b512eca19",
+  "describes_company": false,
+  "reason": "The message asks whether to test CTA button colors on a pricing page. It never says what the company sells, who it sells to or what the product does, so no company context can be written.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:30:49.696Z"
+}

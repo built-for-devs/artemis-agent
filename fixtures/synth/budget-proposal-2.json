@@ -1,0 +1,10 @@
+{
+  "skill": "budget-proposal",
+  "id": 2,
+  "prompt_sha256": "85fae38217f35b8b7a5130743baee74e758e55dec091a4884e3d29f128551a17",
+  "describes_company": false,
+  "reason": "The message asks for a task (a budget proposal for next quarter) and cites a published industry benchmark (about $400 CAC for dev tools). It never says what the person's own company or product is, who it's for, or what it does. The benchmark describes the industry, not the company.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:32:23.911Z"
+}

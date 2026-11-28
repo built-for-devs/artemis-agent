@@ -1,0 +1,10 @@
+{
+  "skill": "code-examples",
+  "id": 1,
+  "prompt_sha256": "6d9d5686ff8f5bdd3f8759eea713533c6be3a82ec9ee5693a1791a78ccd9fb77",
+  "describes_company": false,
+  "reason": "The message asks for a task: check the examples in the ostrander repo against Ostrander 2.1.0 and run them with a sandbox API key. It suggests the person works on Ostrander and mentions an \"ml-engineers\" audience. But it never says what Ostrander is, what it does or what problem it solves, so there is nothing to build a product marketing context from.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:32:46.517Z"
+}

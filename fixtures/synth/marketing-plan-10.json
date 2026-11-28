@@ -1,0 +1,10 @@
+{
+  "skill": "marketing-plan",
+  "id": 10,
+  "prompt_sha256": "dc95f2f90160defd71645953f13afd224514b8f7abf2d5ef2d5d6dd2bc661c67",
+  "describes_company": false,
+  "reason": "The message asks what to do next about publishing a compiled marketing plan to a repository. The person is an external fCMO for a client, Acme SaaS. That client is a third party the person doesn't sell, and the message never says what Acme's product is, who it's for, or what it does. It doesn't describe the person's own company or product either. It mentions budgets, funding state and funnel metrics in the plan but gives none of their details.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:36:46.219Z"
+}

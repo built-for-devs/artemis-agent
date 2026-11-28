@@ -1,0 +1,10 @@
+{
+  "skill": "churn-watch",
+  "id": 4,
+  "prompt_sha256": "472aef87134b8ea888e28cd6600785dcd210871bb3537c86a5a6b717ece6c1c1",
+  "describes_company": false,
+  "reason": "The message is a request to write a retention offer (30 percent off) for a customer called Corvid. It also mentions that Corvid stopped using \"replay.\" That hints the product has a replay feature, but the message never says what the company or product is, who it's for, or what problem it solves. Corvid is a customer, not a competitor or alternative, so no competitors are listed.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:32:37.897Z"
+}

@@ -1,0 +1,10 @@
+{
+  "skill": "code-examples",
+  "id": 4,
+  "prompt_sha256": "77aed8642ca8bc40a0118005f328a2c90896d1ee2818f6f58c6d2b5b709a9690",
+  "describes_company": false,
+  "reason": "The message only asks for a task to be done (run the delete example with a production key). It says nothing about what the person's company or product is, who it's for or what it does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:32:46.247Z"
+}

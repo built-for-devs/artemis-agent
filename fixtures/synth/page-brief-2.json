@@ -1,0 +1,10 @@
+{
+  "skill": "page-brief",
+  "id": 2,
+  "prompt_sha256": "ac95a0b0781c45fe2859e5be979c1802f34477d974b2112e20efea0036eac7b1",
+  "describes_company": false,
+  "reason": "The message only asks for a page brief for a pricing page and points to the existing site architecture. It doesn't say what the company is, who it's for or what it does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:37:24.149Z"
+}

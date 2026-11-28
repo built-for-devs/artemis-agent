@@ -1,0 +1,10 @@
+{
+  "skill": "jtbd-workshop",
+  "id": 2,
+  "prompt_sha256": "63870b6db5f956403e01cfd92c333ff493798207cd120c65d09bf27a887a0325",
+  "describes_company": false,
+  "reason": "The message only describes a task: what to do after a sticky note session, with notes in a pasted document. It says nothing about the person's company or product, such as what it is, who it is for or what it does. The pasted notes are not part of the message, so nothing can be taken from them.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:35:58.162Z"
+}

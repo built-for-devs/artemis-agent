@@ -1,0 +1,10 @@
+{
+  "skill": "review-sites",
+  "id": 3,
+  "prompt_sha256": "c056ec4ac08272c16021ceca0e0ba6333da05a4182d0367f6dd3d89ea77196bb",
+  "describes_company": false,
+  "reason": "The message asks whether they should be listed on G2. It doesn't say what their company or product is, who it's for, or what it does. G2 is a review site they're thinking about using, not a competitor or something they sell.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:39:02.719Z"
+}

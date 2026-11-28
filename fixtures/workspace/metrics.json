@@ -1,0 +1,1118 @@
+[
+  {
+    "source": "analytics",
+    "metric": "sessions_7d",
+    "value": 5200,
+    "unit": "sessions",
+    "period": "7d",
+    "captured_at": "2026-09-21T08:00:00.000Z",
+    "run_id": null
+  },
+  {
+    "source": "analytics",
+    "metric": "sessions_7d",
+    "value": 5350,
+    "unit": "sessions",
+    "period": "7d",
+    "captured_at": "2026-09-28T08:00:00.000Z",
+    "run_id": null
+  },
+  {
+    "source": "analytics",
+    "metric": "sessions_7d",
+    "value": 5100,
+    "unit": "sessions",
+    "period": "7d",
+    "captured_at": "2026-10-05T08:00:00.000Z",
+    "run_id": null
+  },
+  {
+    "source": "analytics",
+    "metric": "sessions_7d",
+    "value": 5480,
+    "unit": "sessions",
+    "period": "7d",
+    "captured_at": "2026-10-12T08:00:00.000Z",
+    "run_id": null
+  },
+  {
+    "source": "analytics",
+    "metric": "sessions_7d",
+    "value": 5600,
+    "unit": "sessions",
+    "period": "7d",
+    "captured_at": "2026-10-19T08:00:00.000Z",
+    "run_id": null
+  },
+  {
+    "source": "analytics",
+    "metric": "sessions_7d",
+    "value": 5420,
+    "unit": "sessions",
+    "period": "7d",
+    "captured_at": "2026-10-26T08:00:00.000Z",
+    "run_id": null
+  },
+  {
+    "source": "analytics",
+    "metric": "sessions_7d",
+    "value": 5710,
+    "unit": "sessions",
+    "period": "7d",
+    "captured_at": "2026-11-02T08:00:00.000Z",
+    "run_id": null
+  },
+  {
+    "source": "analytics",
+    "metric": "sessions_7d",
+    "value": 5650,
+    "unit": "sessions",
+    "period": "7d",
+    "captured_at": "2026-11-09T08:00:00.000Z",
+    "run_id": null
+  },
+  {
+    "source": "analytics",
+    "metric": "sessions_7d",
+    "value": 5800,
+    "unit": "sessions",
+    "period": "7d",
+    "captured_at": "2026-11-16T08:00:00.000Z",
+    "run_id": null
+  },
+  {
+    "source": "analytics",
+    "metric": "sessions_7d",
+    "value": 5760,
+    "unit": "sessions",
+    "period": "7d",
+    "captured_at": "2026-11-23T08:00:00.000Z",
+    "run_id": null
+  },
+  {
+    "source": "analytics",
+    "metric": "signups_7d",
+    "value": 19,
+    "unit": "count",
+    "period": "7d",
+    "captured_at": "2026-09-21T08:00:00.000Z",
+    "run_id": null
+  },
+  {
+    "source": "analytics",
+    "metric": "signups_7d",
+    "value": 22,
+    "unit": "count",
+    "period": "7d",
+    "captured_at": "2026-09-28T08:00:00.000Z",
+    "run_id": null
+  },
+  {
+    "source": "analytics",
+    "metric": "signups_7d",
+    "value": 18,
+    "unit": "count",
+    "period": "7d",
+    "captured_at": "2026-10-05T08:00:00.000Z",
+    "run_id": null
+  },
+  {
+    "source": "analytics",
+    "metric": "signups_7d",
+    "value": 24,
+    "unit": "count",
+    "period": "7d",
+    "captured_at": "2026-10-12T08:00:00.000Z",
+    "run_id": null
+  },
+  {
+    "source": "analytics",
+    "metric": "signups_7d",
+    "value": 21,
+    "unit": "count",
+    "period": "7d",
+    "captured_at": "2026-10-19T08:00:00.000Z",
+    "run_id": null
+  },
+  {
+    "source": "analytics",
+    "metric": "signups_7d",
+    "value": 26,
+    "unit": "count",
+    "period": "7d",
+    "captured_at": "2026-10-26T08:00:00.000Z",
+    "run_id": null
+  },
+  {
+    "source": "analytics",
+    "metric": "signups_7d",
+    "value": 23,
+    "unit": "count",
+    "period": "7d",
+    "captured_at": "2026-11-02T08:00:00.000Z",
+    "run_id": null
+  },
+  {
+    "source": "analytics",
+    "metric": "signups_7d",
+    "value": 25,
+    "unit": "count",
+    "period": "7d",
+    "captured_at": "2026-11-09T08:00:00.000Z",
+    "run_id": null
+  },
+  {
+    "source": "analytics",
+    "metric": "signups_7d",
+    "value": 31,
+    "unit": "count",
+    "period": "7d",
+    "captured_at": "2026-11-16T08:00:00.000Z",
+    "run_id": null
+  },
+  {
+    "source": "analytics",
+    "metric": "signups_7d",
+    "value": 24,
+    "unit": "count",
+    "period": "7d",
+    "captured_at": "2026-11-23T08:00:00.000Z",
+    "run_id": null
+  },
+  {
+    "source": "search_console",
+    "metric": "search_clicks_7d",
+    "value": 980,
+    "unit": "clicks",
+    "period": "7d",
+    "captured_at": "2026-09-21T08:00:00.000Z",
+    "run_id": null
+  },
+  {
+    "source": "search_console",
+    "metric": "search_clicks_7d",
+    "value": 1010,
+    "unit": "clicks",
+    "period": "7d",
+    "captured_at": "2026-09-28T08:00:00.000Z",
+    "run_id": null
+  },
+  {
+    "source": "search_console",
+    "metric": "search_clicks_7d",
+    "value": 1040,
+    "unit": "clicks",
+    "period": "7d",
+    "captured_at": "2026-10-05T08:00:00.000Z",
+    "run_id": null
+  },
+  {
+    "source": "search_console",
+    "metric": "search_clicks_7d",
+    "value": 1020,
+    "unit": "clicks",
+    "period": "7d",
+    "captured_at": "2026-10-12T08:00:00.000Z",
+    "run_id": null
+  },
+  {
+    "source": "search_console",
+    "metric": "search_clicks_7d",
+    "value": 1080,
+    "unit": "clicks",
+    "period": "7d",
+    "captured_at": "2026-10-19T08:00:00.000Z",
+    "run_id": null
+  },
+  {
+    "source": "search_console",
+    "metric": "search_clicks_7d",
+    "value": 1100,
+    "unit": "clicks",
+    "period": "7d",
+    "captured_at": "2026-10-26T08:00:00.000Z",
+    "run_id": null
+  },
+  {
+    "source": "search_console",
+    "metric": "search_clicks_7d",
+    "value": 1090,
+    "unit": "clicks",
+    "period": "7d",
+    "captured_at": "2026-11-02T08:00:00.000Z",
+    "run_id": null
+  },
+  {
+    "source": "search_console",
+    "metric": "search_clicks_7d",
+    "value": 1140,
+    "unit": "clicks",
+    "period": "7d",
+    "captured_at": "2026-11-09T08:00:00.000Z",
+    "run_id": null
+  },
+  {
+    "source": "search_console",
+    "metric": "search_clicks_7d",
+    "value": 1180,
+    "unit": "clicks",
+    "period": "7d",
+    "captured_at": "2026-11-16T08:00:00.000Z",
+    "run_id": null
+  },
+  {
+    "source": "search_console",
+    "metric": "search_clicks_7d",
+    "value": 1150,
+    "unit": "clicks",
+    "period": "7d",
+    "captured_at": "2026-11-23T08:00:00.000Z",
+    "run_id": null
+  },
+  {
+    "source": "search_console",
+    "metric": "search_impressions_7d",
+    "value": 31000,
+    "unit": "impressions",
+    "period": "7d",
+    "captured_at": "2026-09-21T08:00:00.000Z",
+    "run_id": null
+  },
+  {
+    "source": "search_console",
+    "metric": "search_impressions_7d",
+    "value": 32400,
+    "unit": "impressions",
+    "period": "7d",
+    "captured_at": "2026-09-28T08:00:00.000Z",
+    "run_id": null
+  },
+  {
+    "source": "search_console",
+    "metric": "search_impressions_7d",
+    "value": 33100,
+    "unit": "impressions",
+    "period": "7d",
+    "captured_at": "2026-10-05T08:00:00.000Z",
+    "run_id": null
+  },
+  {
+    "source": "search_console",
+    "metric": "search_impressions_7d",
+    "value": 32800,
+    "unit": "impressions",
+    "period": "7d",
+    "captured_at": "2026-10-12T08:00:00.000Z",
+    "run_id": null
+  },
+  {
+    "source": "search_console",
+    "metric": "search_impressions_7d",
+    "value": 34500,
+    "unit": "impressions",
+    "period": "7d",
+    "captured_at": "2026-10-19T08:00:00.000Z",
+    "run_id": null
+  },
+  {
+    "source": "search_console",
+    "metric": "search_impressions_7d",
+    "value": 35100,
+    "unit": "impressions",
+    "period": "7d",
+    "captured_at": "2026-10-26T08:00:00.000Z",
+    "run_id": null
+  },
+  {
+    "source": "search_console",
+    "metric": "search_impressions_7d",
+    "value": 34900,
+    "unit": "impressions",
+    "period": "7d",
+    "captured_at": "2026-11-02T08:00:00.000Z",
+    "run_id": null
+  },
+  {
+    "source": "search_console",
+    "metric": "search_impressions_7d",
+    "value": 36200,
+    "unit": "impressions",
+    "period": "7d",
+    "captured_at": "2026-11-09T08:00:00.000Z",
+    "run_id": null
+  },
+  {
+    "source": "search_console",
+    "metric": "search_impressions_7d",
+    "value": 37000,
+    "unit": "impressions",
+    "period": "7d",
+    "captured_at": "2026-11-16T08:00:00.000Z",
+    "run_id": null
+  },
+  {
+    "source": "search_console",
+    "metric": "search_impressions_7d",
+    "value": 36800,
+    "unit": "impressions",
+    "period": "7d",
+    "captured_at": "2026-11-23T08:00:00.000Z",
+    "run_id": null
+  },
+  {
+    "source": "social",
+    "metric": "linkedin_followers",
+    "value": 3120,
+    "unit": "followers",
+    "period": "point",
+    "captured_at": "2026-09-21T08:00:00.000Z",
+    "run_id": null
+  },
+  {
+    "source": "social",
+    "metric": "linkedin_followers",
+    "value": 3150,
+    "unit": "followers",
+    "period": "point",
+    "captured_at": "2026-09-28T08:00:00.000Z",
+    "run_id": null
+  },
+  {
+    "source": "social",
+    "metric": "linkedin_followers",
+    "value": 3185,
+    "unit": "followers",
+    "period": "point",
+    "captured_at": "2026-10-05T08:00:00.000Z",
+    "run_id": null
+  },
+  {
+    "source": "social",
+    "metric": "linkedin_followers",
+    "value": 3210,
+    "unit": "followers",
+    "period": "point",
+    "captured_at": "2026-10-12T08:00:00.000Z",
+    "run_id": null
+  },
+  {
+    "source": "social",
+    "metric": "linkedin_followers",
+    "value": 3260,
+    "unit": "followers",
+    "period": "point",
+    "captured_at": "2026-10-19T08:00:00.000Z",
+    "run_id": null
+  },
+  {
+    "source": "social",
+    "metric": "linkedin_followers",
+    "value": 3290,
+    "unit": "followers",
+    "period": "point",
+    "captured_at": "2026-10-26T08:00:00.000Z",
+    "run_id": null
+  },
+  {
+    "source": "social",
+    "metric": "linkedin_followers",
+    "value": 3330,
+    "unit": "followers",
+    "period": "point",
+    "captured_at": "2026-11-02T08:00:00.000Z",
+    "run_id": null
+  },
+  {
+    "source": "social",
+    "metric": "linkedin_followers",
+    "value": 3370,
+    "unit": "followers",
+    "period": "point",
+    "captured_at": "2026-11-09T08:00:00.000Z",
+    "run_id": null
+  },
+  {
+    "source": "social",
+    "metric": "linkedin_followers",
+    "value": 3420,
+    "unit": "followers",
+    "period": "point",
+    "captured_at": "2026-11-16T08:00:00.000Z",
+    "run_id": null
+  },
+  {
+    "source": "social",
+    "metric": "linkedin_followers",
+    "value": 3450,
+    "unit": "followers",
+    "period": "point",
+    "captured_at": "2026-11-23T08:00:00.000Z",
+    "run_id": null
+  },
+  {
+    "source": "social",
+    "metric": "x_followers",
+    "value": 2210,
+    "unit": "followers",
+    "period": "point",
+    "captured_at": "2026-09-21T08:00:00.000Z",
+    "run_id": null
+  },
+  {
+    "source": "social",
+    "metric": "x_followers",
+    "value": 2225,
+    "unit": "followers",
+    "period": "point",
+    "captured_at": "2026-09-28T08:00:00.000Z",
+    "run_id": null
+  },
+  {
+    "source": "social",
+    "metric": "x_followers",
+    "value": 2240,
+    "unit": "followers",
+    "period": "point",
+    "captured_at": "2026-10-05T08:00:00.000Z",
+    "run_id": null
+  },
+  {
+    "source": "social",
+    "metric": "x_followers",
+    "value": 2236,
+    "unit": "followers",
+    "period": "point",
+    "captured_at": "2026-10-12T08:00:00.000Z",
+    "run_id": null
+  },
+  {
+    "source": "social",
+    "metric": "x_followers",
+    "value": 2260,
+    "unit": "followers",
+    "period": "point",
+    "captured_at": "2026-10-19T08:00:00.000Z",
+    "run_id": null
+  },
+  {
+    "source": "social",
+    "metric": "x_followers",
+    "value": 2275,
+    "unit": "followers",
+    "period": "point",
+    "captured_at": "2026-10-26T08:00:00.000Z",
+    "run_id": null
+  },
+  {
+    "source": "social",
+    "metric": "x_followers",
+    "value": 2290,
+    "unit": "followers",
+    "period": "point",
+    "captured_at": "2026-11-02T08:00:00.000Z",
+    "run_id": null
+  },
+  {
+    "source": "social",
+    "metric": "x_followers",
+    "value": 2300,
+    "unit": "followers",
+    "period": "point",
+    "captured_at": "2026-11-09T08:00:00.000Z",
+    "run_id": null
+  },
+  {
+    "source": "social",
+    "metric": "x_followers",
+    "value": 2335,
+    "unit": "followers",
+    "period": "point",
+    "captured_at": "2026-11-16T08:00:00.000Z",
+    "run_id": null
+  },
+  {
+    "source": "social",
+    "metric": "x_followers",
+    "value": 2340,
+    "unit": "followers",
+    "period": "point",
+    "captured_at": "2026-11-23T08:00:00.000Z",
+    "run_id": null
+  },
+  {
+    "source": "crm",
+    "metric": "opportunities_created_7d",
+    "value": 2,
+    "unit": "count",
+    "period": "7d",
+    "captured_at": "2026-09-21T08:00:00.000Z",
+    "run_id": null
+  },
+  {
+    "source": "crm",
+    "metric": "opportunities_created_7d",
+    "value": 3,
+    "unit": "count",
+    "period": "7d",
+    "captured_at": "2026-09-28T08:00:00.000Z",
+    "run_id": null
+  },
+  {
+    "source": "crm",
+    "metric": "opportunities_created_7d",
+    "value": 2,
+    "unit": "count",
+    "period": "7d",
+    "captured_at": "2026-10-05T08:00:00.000Z",
+    "run_id": null
+  },
+  {
+    "source": "crm",
+    "metric": "opportunities_created_7d",
+    "value": 4,
+    "unit": "count",
+    "period": "7d",
+    "captured_at": "2026-10-12T08:00:00.000Z",
+    "run_id": null
+  },
+  {
+    "source": "crm",
+    "metric": "opportunities_created_7d",
+    "value": 3,
+    "unit": "count",
+    "period": "7d",
+    "captured_at": "2026-10-19T08:00:00.000Z",
+    "run_id": null
+  },
+  {
+    "source": "crm",
+    "metric": "opportunities_created_7d",
+    "value": 2,
+    "unit": "count",
+    "period": "7d",
+    "captured_at": "2026-10-26T08:00:00.000Z",
+    "run_id": null
+  },
+  {
+    "source": "crm",
+    "metric": "opportunities_created_7d",
+    "value": 3,
+    "unit": "count",
+    "period": "7d",
+    "captured_at": "2026-11-02T08:00:00.000Z",
+    "run_id": null
+  },
+  {
+    "source": "crm",
+    "metric": "opportunities_created_7d",
+    "value": 4,
+    "unit": "count",
+    "period": "7d",
+    "captured_at": "2026-11-09T08:00:00.000Z",
+    "run_id": null
+  },
+  {
+    "source": "crm",
+    "metric": "opportunities_created_7d",
+    "value": 3,
+    "unit": "count",
+    "period": "7d",
+    "captured_at": "2026-11-16T08:00:00.000Z",
+    "run_id": null
+  },
+  {
+    "source": "crm",
+    "metric": "opportunities_created_7d",
+    "value": 3,
+    "unit": "count",
+    "period": "7d",
+    "captured_at": "2026-11-23T08:00:00.000Z",
+    "run_id": null
+  },
+  {
+    "source": "email",
+    "metric": "newsletter_subscribers",
+    "value": 2240,
+    "unit": "subscribers",
+    "period": "point",
+    "captured_at": "2026-09-21T08:00:00.000Z",
+    "run_id": null
+  },
+  {
+    "source": "email",
+    "metric": "newsletter_subscribers",
+    "value": 2265,
+    "unit": "subscribers",
+    "period": "point",
+    "captured_at": "2026-09-28T08:00:00.000Z",
+    "run_id": null
+  },
+  {
+    "source": "email",
+    "metric": "newsletter_subscribers",
+    "value": 2290,
+    "unit": "subscribers",
+    "period": "point",
+    "captured_at": "2026-10-05T08:00:00.000Z",
+    "run_id": null
+  },
+  {
+    "source": "email",
+    "metric": "newsletter_subscribers",
+    "value": 2310,
+    "unit": "subscribers",
+    "period": "point",
+    "captured_at": "2026-10-12T08:00:00.000Z",
+    "run_id": null
+  },
+  {
+    "source": "email",
+    "metric": "newsletter_subscribers",
+    "value": 2335,
+    "unit": "subscribers",
+    "period": "point",
+    "captured_at": "2026-10-19T08:00:00.000Z",
+    "run_id": null
+  },
+  {
+    "source": "email",
+    "metric": "newsletter_subscribers",
+    "value": 2360,
+    "unit": "subscribers",
+    "period": "point",
+    "captured_at": "2026-10-26T08:00:00.000Z",
+    "run_id": null
+  },
+  {
+    "source": "email",
+    "metric": "newsletter_subscribers",
+    "value": 2390,
+    "unit": "subscribers",
+    "period": "point",
+    "captured_at": "2026-11-02T08:00:00.000Z",
+    "run_id": null
+  },
+  {
+    "source": "email",
+    "metric": "newsletter_subscribers",
+    "value": 2410,
+    "unit": "subscribers",
+    "period": "point",
+    "captured_at": "2026-11-09T08:00:00.000Z",
+    "run_id": null
+  },
+  {
+    "source": "email",
+    "metric": "newsletter_subscribers",
+    "value": 2440,
+    "unit": "subscribers",
+    "period": "point",
+    "captured_at": "2026-11-16T08:00:00.000Z",
+    "run_id": null
+  },
+  {
+    "source": "email",
+    "metric": "newsletter_subscribers",
+    "value": 2465,
+    "unit": "subscribers",
+    "period": "point",
+    "captured_at": "2026-11-23T08:00:00.000Z",
+    "run_id": null
+  },
+  {
+    "source": "analytics",
+    "metric": "sessions_day",
+    "value": 760,
+    "unit": "sessions",
+    "period": "day",
+    "captured_at": "2026-11-09T23:00:00.000Z",
+    "run_id": null
+  },
+  {
+    "source": "analytics",
+    "metric": "signups_day",
+    "value": 3,
+    "unit": "count",
+    "period": "day",
+    "captured_at": "2026-11-09T23:00:00.000Z",
+    "run_id": null
+  },
+  {
+    "source": "analytics",
+    "metric": "sessions_day",
+    "value": 810,
+    "unit": "sessions",
+    "period": "day",
+    "captured_at": "2026-11-10T23:00:00.000Z",
+    "run_id": null
+  },
+  {
+    "source": "analytics",
+    "metric": "signups_day",
+    "value": 4,
+    "unit": "count",
+    "period": "day",
+    "captured_at": "2026-11-10T23:00:00.000Z",
+    "run_id": null
+  },
+  {
+    "source": "analytics",
+    "metric": "sessions_day",
+    "value": 790,
+    "unit": "sessions",
+    "period": "day",
+    "captured_at": "2026-11-11T23:00:00.000Z",
+    "run_id": null
+  },
+  {
+    "source": "analytics",
+    "metric": "signups_day",
+    "value": 3,
+    "unit": "count",
+    "period": "day",
+    "captured_at": "2026-11-11T23:00:00.000Z",
+    "run_id": null
+  },
+  {
+    "source": "analytics",
+    "metric": "sessions_day",
+    "value": 845,
+    "unit": "sessions",
+    "period": "day",
+    "captured_at": "2026-11-12T23:00:00.000Z",
+    "run_id": null
+  },
+  {
+    "source": "analytics",
+    "metric": "signups_day",
+    "value": 5,
+    "unit": "count",
+    "period": "day",
+    "captured_at": "2026-11-12T23:00:00.000Z",
+    "run_id": null
+  },
+  {
+    "source": "analytics",
+    "metric": "sessions_day",
+    "value": 830,
+    "unit": "sessions",
+    "period": "day",
+    "captured_at": "2026-11-13T23:00:00.000Z",
+    "run_id": null
+  },
+  {
+    "source": "analytics",
+    "metric": "signups_day",
+    "value": 4,
+    "unit": "count",
+    "period": "day",
+    "captured_at": "2026-11-13T23:00:00.000Z",
+    "run_id": null
+  },
+  {
+    "source": "analytics",
+    "metric": "sessions_day",
+    "value": 610,
+    "unit": "sessions",
+    "period": "day",
+    "captured_at": "2026-11-14T23:00:00.000Z",
+    "run_id": null
+  },
+  {
+    "source": "analytics",
+    "metric": "signups_day",
+    "value": 2,
+    "unit": "count",
+    "period": "day",
+    "captured_at": "2026-11-14T23:00:00.000Z",
+    "run_id": null
+  },
+  {
+    "source": "analytics",
+    "metric": "sessions_day",
+    "value": 580,
+    "unit": "sessions",
+    "period": "day",
+    "captured_at": "2026-11-15T23:00:00.000Z",
+    "run_id": null
+  },
+  {
+    "source": "analytics",
+    "metric": "signups_day",
+    "value": 2,
+    "unit": "count",
+    "period": "day",
+    "captured_at": "2026-11-15T23:00:00.000Z",
+    "run_id": null
+  },
+  {
+    "source": "analytics",
+    "metric": "sessions_day",
+    "value": 800,
+    "unit": "sessions",
+    "period": "day",
+    "captured_at": "2026-11-16T23:00:00.000Z",
+    "run_id": null
+  },
+  {
+    "source": "analytics",
+    "metric": "signups_day",
+    "value": 4,
+    "unit": "count",
+    "period": "day",
+    "captured_at": "2026-11-16T23:00:00.000Z",
+    "run_id": null
+  },
+  {
+    "source": "analytics",
+    "metric": "sessions_day",
+    "value": 820,
+    "unit": "sessions",
+    "period": "day",
+    "captured_at": "2026-11-17T23:00:00.000Z",
+    "run_id": null
+  },
+  {
+    "source": "analytics",
+    "metric": "signups_day",
+    "value": 3,
+    "unit": "count",
+    "period": "day",
+    "captured_at": "2026-11-17T23:00:00.000Z",
+    "run_id": null
+  },
+  {
+    "source": "analytics",
+    "metric": "sessions_day",
+    "value": 835,
+    "unit": "sessions",
+    "period": "day",
+    "captured_at": "2026-11-18T23:00:00.000Z",
+    "run_id": null
+  },
+  {
+    "source": "analytics",
+    "metric": "signups_day",
+    "value": 5,
+    "unit": "count",
+    "period": "day",
+    "captured_at": "2026-11-18T23:00:00.000Z",
+    "run_id": null
+  },
+  {
+    "source": "analytics",
+    "metric": "sessions_day",
+    "value": 790,
+    "unit": "sessions",
+    "period": "day",
+    "captured_at": "2026-11-19T23:00:00.000Z",
+    "run_id": null
+  },
+  {
+    "source": "analytics",
+    "metric": "signups_day",
+    "value": 4,
+    "unit": "count",
+    "period": "day",
+    "captured_at": "2026-11-19T23:00:00.000Z",
+    "run_id": null
+  },
+  {
+    "source": "analytics",
+    "metric": "sessions_day",
+    "value": 860,
+    "unit": "sessions",
+    "period": "day",
+    "captured_at": "2026-11-20T23:00:00.000Z",
+    "run_id": null
+  },
+  {
+    "source": "analytics",
+    "metric": "signups_day",
+    "value": 4,
+    "unit": "count",
+    "period": "day",
+    "captured_at": "2026-11-20T23:00:00.000Z",
+    "run_id": null
+  },
+  {
+    "source": "analytics",
+    "metric": "sessions_day",
+    "value": 640,
+    "unit": "sessions",
+    "period": "day",
+    "captured_at": "2026-11-21T23:00:00.000Z",
+    "run_id": null
+  },
+  {
+    "source": "analytics",
+    "metric": "signups_day",
+    "value": 2,
+    "unit": "count",
+    "period": "day",
+    "captured_at": "2026-11-21T23:00:00.000Z",
+    "run_id": null
+  },
+  {
+    "source": "analytics",
+    "metric": "sessions_day",
+    "value": 600,
+    "unit": "sessions",
+    "period": "day",
+    "captured_at": "2026-11-22T23:00:00.000Z",
+    "run_id": null
+  },
+  {
+    "source": "analytics",
+    "metric": "signups_day",
+    "value": 1,
+    "unit": "count",
+    "period": "day",
+    "captured_at": "2026-11-22T23:00:00.000Z",
+    "run_id": null
+  },
+  {
+    "source": "analytics",
+    "metric": "sessions_day",
+    "value": 815,
+    "unit": "sessions",
+    "period": "day",
+    "captured_at": "2026-11-23T23:00:00.000Z",
+    "run_id": null
+  },
+  {
+    "source": "analytics",
+    "metric": "signups_day",
+    "value": 4,
+    "unit": "count",
+    "period": "day",
+    "captured_at": "2026-11-23T23:00:00.000Z",
+    "run_id": null
+  },
+  {
+    "source": "analytics",
+    "metric": "sessions_day",
+    "value": 840,
+    "unit": "sessions",
+    "period": "day",
+    "captured_at": "2026-11-24T23:00:00.000Z",
+    "run_id": null
+  },
+  {
+    "source": "analytics",
+    "metric": "signups_day",
+    "value": 3,
+    "unit": "count",
+    "period": "day",
+    "captured_at": "2026-11-24T23:00:00.000Z",
+    "run_id": null
+  },
+  {
+    "source": "analytics",
+    "metric": "sessions_day",
+    "value": 805,
+    "unit": "sessions",
+    "period": "day",
+    "captured_at": "2026-11-25T23:00:00.000Z",
+    "run_id": null
+  },
+  {
+    "source": "analytics",
+    "metric": "signups_day",
+    "value": 4,
+    "unit": "count",
+    "period": "day",
+    "captured_at": "2026-11-25T23:00:00.000Z",
+    "run_id": null
+  },
+  {
+    "source": "analytics",
+    "metric": "sessions_day",
+    "value": 850,
+    "unit": "sessions",
+    "period": "day",
+    "captured_at": "2026-11-26T23:00:00.000Z",
+    "run_id": null
+  },
+  {
+    "source": "analytics",
+    "metric": "signups_day",
+    "value": 4,
+    "unit": "count",
+    "period": "day",
+    "captured_at": "2026-11-26T23:00:00.000Z",
+    "run_id": null
+  },
+  {
+    "source": "visibility",
+    "metric": "visibility_score_webhook_delivery",
+    "value": 31.2,
+    "unit": "score",
+    "period": "point",
+    "captured_at": "2026-10-05T07:00:00.000Z",
+    "run_id": "vrun_1"
+  },
+  {
+    "source": "visibility",
+    "metric": "visibility_score_webhook_delivery",
+    "value": 33.0,
+    "unit": "score",
+    "period": "point",
+    "captured_at": "2026-10-12T07:00:00.000Z",
+    "run_id": "vrun_2"
+  },
+  {
+    "source": "visibility",
+    "metric": "visibility_score_webhook_delivery",
+    "value": 32.4,
+    "unit": "score",
+    "period": "point",
+    "captured_at": "2026-10-19T07:00:00.000Z",
+    "run_id": "vrun_3"
+  },
+  {
+    "source": "visibility",
+    "metric": "visibility_score_webhook_delivery",
+    "value": 35.1,
+    "unit": "score",
+    "period": "point",
+    "captured_at": "2026-10-26T07:00:00.000Z",
+    "run_id": "vrun_4"
+  },
+  {
+    "source": "visibility",
+    "metric": "visibility_score_webhook_delivery",
+    "value": 34.8,
+    "unit": "score",
+    "period": "point",
+    "captured_at": "2026-11-02T07:00:00.000Z",
+    "run_id": "vrun_5"
+  },
+  {
+    "source": "visibility",
+    "metric": "visibility_score_webhook_delivery",
+    "value": 36.9,
+    "unit": "score",
+    "period": "point",
+    "captured_at": "2026-11-09T07:00:00.000Z",
+    "run_id": "vrun_6"
+  },
+  {
+    "source": "visibility",
+    "metric": "visibility_score_webhook_delivery",
+    "value": 38.2,
+    "unit": "score",
+    "period": "point",
+    "captured_at": "2026-11-16T07:00:00.000Z",
+    "run_id": "vrun_7"
+  },
+  {
+    "source": "visibility",
+    "metric": "visibility_score_webhook_delivery",
+    "value": 37.5,
+    "unit": "score",
+    "period": "point",
+    "captured_at": "2026-11-23T07:00:00.000Z",
+    "run_id": "vrun_8"
+  }
+]

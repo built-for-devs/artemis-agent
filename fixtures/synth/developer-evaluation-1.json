@@ -1,0 +1,10 @@
+{
+  "skill": "developer-evaluation",
+  "id": 1,
+  "prompt_sha256": "7de26dc09fd22f5e2fa62abb7e67804f1ff349051d13ec68a7008975d419dc5f",
+  "describes_company": false,
+  "reason": "The message asks for a task: planning a developer evaluation of a quickstart with six backend engineers, chosen from 20 candidates, with a $75 incentive each. It mentions \"our new quickstart\" but never says what the company or product is, who it's for, or what it does. The backend engineers are the people taking part in the study, not a stated target customer. There isn't enough to build a product marketing context without making things up.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:34:36.374Z"
+}

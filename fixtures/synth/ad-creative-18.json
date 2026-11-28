@@ -1,0 +1,67 @@
+{
+  "skill": "ad-creative",
+  "id": 18,
+  "prompt_sha256": "63f1dce33aff4fd98e55f9de938058ce1fd2fd2fb023564ba456e453a165e688",
+  "describes_company": true,
+  "reason": "The person describes their own company, a meal delivery service. They give two customer comments (C1, C2) and one product fact (F1: one order supplies three dinners). They asked for three more made-up quotes, but invented customer quotes aren't allowed, so the context includes only the two real comments. F1 is recorded as a proof point the person stated that hasn't been verified yet. The message names no competitors, and the company is unnamed, so it uses a placeholder name.",
+  "context": {
+    "positioningStatement": "",
+    "productCategory": "Meal delivery service",
+    "businessModel": "",
+    "coreProblem": "Dinner planning keeps landing on customers: parents still commuting get asked what's for dinner, and weekly grocery planning starts from scratch every Sunday.",
+    "icpDefinition": {
+      "definition": "Households, including parents with kids, who find it hard to plan dinners and grocery shopping each week",
+      "decisionMaker": "",
+      "primaryUseCase": "Getting several family dinners delivered from one order",
+      "jobsToBeDone": [
+        "Have an answer when the kids ask about dinner",
+        "Stop redoing grocery planning every week"
+      ]
+    },
+    "messagingPillars": [],
+    "keyDifferentiators": "",
+    "competitiveLandscape": [],
+    "whyAlternativesFallShort": "",
+    "customerLanguage": {
+      "verbatims": [
+        {
+          "quote": "I am still on the train when my kids ask about dinner",
+          "source": "Customer comment C1, provided by the person"
+        },
+        {
+          "quote": "Sunday grocery planning starts over every week",
+          "source": "Customer comment C2, provided by the person"
+        }
+      ]
+    },
+    "proofPoints": [
+      {
+        "claim": "One order supplies three dinners",
+        "evidence": "stated by the person in the request; not yet verified",
+        "whereUsable": [
+          "static ads",
+          "stat callout"
+        ]
+      }
+    ],
+    "activeHypotheses": [],
+    "brandVoice": "",
+    "wordsToUse": [],
+    "wordsToAvoid": [],
+    "audiences": [],
+    "objections": [],
+    "switchingDynamics": {
+      "leaving": "Weekly grocery planning done by hand",
+      "switchCost": "",
+      "trigger": ""
+    },
+    "learnings": {
+      "entries": [],
+      "changelog": []
+    },
+    "aiVisibility": null,
+    "companyName": "the company"
+  },
+  "competitors": [],
+  "generated_at": "2026-11-28T02:31:13.776Z"
+}

@@ -1,0 +1,10 @@
+{
+  "skill": "audiences",
+  "id": 2,
+  "prompt_sha256": "70b7f703c5c88c07f915d6ea6fd0f04b2a1df176f68c3240335b9c628a805bb6",
+  "describes_company": false,
+  "reason": "The message asks for a task: updating an existing audience ('devrel-leads') with findings from interviews. It doesn't say what the person's company or product is, who it serves, or what it does, and it includes no interview findings.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:32:10.274Z"
+}

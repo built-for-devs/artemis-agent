@@ -1,0 +1,10 @@
+{
+  "skill": "trust-page",
+  "id": 1,
+  "prompt_sha256": "4991a632b0ea778b31e90ef7a2ede9935f7c029f74d242c7f6c748ca61050dd6",
+  "describes_company": false,
+  "reason": "The message asks for a task (writing a trust page) and lists security and compliance facts (a SOC 2 Type II report, hosting on AWS in two regions, a DPA), plus the security and legal owners. It never says what the company sells, who it sells to or what the product does. So there's no product marketing context to build from it.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:40:33.924Z"
+}

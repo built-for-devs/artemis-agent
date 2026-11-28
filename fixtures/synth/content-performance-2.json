@@ -1,0 +1,10 @@
+{
+  "skill": "content-performance",
+  "id": 2,
+  "prompt_sha256": "ed28019aa2494142b6d4f85fe357d95035163c9a6bf6a88e8dccfd36912aaec0",
+  "describes_company": false,
+  "reason": "The message asks for a task (a content performance report for the last month) and lists the person's content channels (blog, newsletter, LinkedIn). It never says what the company or product is, who it serves or what it does, so there is no company context to write.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:33:18.777Z"
+}

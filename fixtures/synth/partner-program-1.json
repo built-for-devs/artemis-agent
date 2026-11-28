@@ -1,0 +1,65 @@
+{
+  "skill": "partner-program",
+  "id": 1,
+  "prompt_sha256": "ac6702e03902e0f1c4a464b9688ef4c3804859000cce7445c16a5dff928477d2",
+  "describes_company": true,
+  "reason": "Mostly a task (design a partner program), but the message names the person's own company (Hollowpine), says who it is for (backend leads), and states facts about the product (four existing integrations, five partnership requests). It does not say what Hollowpine does, so most fields stay empty.",
+  "context": {
+    "positioningStatement": "",
+    "productCategory": "",
+    "businessModel": "",
+    "coreProblem": "",
+    "icpDefinition": {
+      "definition": "Backend leads",
+      "decisionMaker": "",
+      "primaryUseCase": "",
+      "jobsToBeDone": []
+    },
+    "messagingPillars": [],
+    "keyDifferentiators": "",
+    "competitiveLandscape": [],
+    "whyAlternativesFallShort": "",
+    "customerLanguage": {
+      "verbatims": []
+    },
+    "proofPoints": [
+      {
+        "claim": "Hollowpine has four existing integrations",
+        "evidence": "stated by the person in the request; not yet verified",
+        "whereUsable": []
+      },
+      {
+        "claim": "Five partnership requests have come in",
+        "evidence": "stated by the person in the request; not yet verified",
+        "whereUsable": []
+      }
+    ],
+    "activeHypotheses": [],
+    "brandVoice": "",
+    "wordsToUse": [],
+    "wordsToAvoid": [],
+    "audiences": [
+      {
+        "slug": "backend-leads",
+        "name": "Backend leads",
+        "whoTheyAre": "",
+        "measuredOn": "",
+        "fears": "",
+        "words": ""
+      }
+    ],
+    "objections": [],
+    "switchingDynamics": {
+      "leaving": "",
+      "switchCost": "",
+      "trigger": ""
+    },
+    "learnings": {
+      "entries": [],
+      "changelog": []
+    },
+    "aiVisibility": null
+  },
+  "competitors": [],
+  "generated_at": "2026-11-28T02:37:32.143Z"
+}

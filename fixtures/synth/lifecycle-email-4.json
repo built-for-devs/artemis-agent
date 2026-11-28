@@ -1,0 +1,10 @@
+{
+  "skill": "lifecycle-email",
+  "id": 4,
+  "prompt_sha256": "e3095b90205fc8cbf999996d3fc8832620baa8a2e9612cd515ad93bf040e2c1b",
+  "describes_company": false,
+  "reason": "The message only gives a task: draft the quiet-accounts email sequence and push it, and it notes that no email tool is connected. It never says what the person's company or product is, who it serves or what it does, so there's no company context to write.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:36:14.139Z"
+}

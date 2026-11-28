@@ -1,0 +1,10 @@
+{
+  "skill": "messaging-doc",
+  "id": 4,
+  "prompt_sha256": "3bf95b4edff1356aaf4994803c9b0cc5c54f579f04ccb7309c2c4a0f294fbe54",
+  "describes_company": false,
+  "reason": "The message asks for a task (a messaging doc aimed at staff engineers) and says positioning is still undecided because a decision in the positioning memo is open. It never says what the company or product is, what it does or what problem it solves. Naming a target audience and an internal planning status is not enough to build product marketing context.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:36:58.963Z"
+}

@@ -1,0 +1,10 @@
+{
+  "skill": "sales-enablement",
+  "id": 10,
+  "prompt_sha256": "0f4347c683baf4d58cf914bb5aae083778cfc60d2f0347a4153ce6b3d544b085",
+  "describes_company": false,
+  "reason": "The message gives closed-lost deal data (14 price, 6 timing, 4 went with Acme, 3 no decision) and asks for loss analysis and a battle card update. It never says what the company sells, who it sells to or what the product does. It names a task, not the company, so the context is null and no competitors are listed.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:39:24.769Z"
+}

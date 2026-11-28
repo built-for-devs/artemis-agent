@@ -1,0 +1,10 @@
+{
+  "skill": "team-reference",
+  "id": 2,
+  "prompt_sha256": "7e9936e8aaf5800b2a0af39d68b096d05c9acf4dfdf4162051c6de7867f60ead",
+  "describes_company": false,
+  "reason": "The message asks to add a team member (Tomas Eide, developer relations) to a team reference. It doesn't say what the person's company or product is, who it serves or what it does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:40:28.178Z"
+}

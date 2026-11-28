@@ -1,0 +1,10 @@
+{
+  "skill": "content-strategy",
+  "id": 7,
+  "prompt_sha256": "369716ef4c3be1be3a4945b8c82d18a857a82360d9c054099b28595b3bf503ad",
+  "describes_company": false,
+  "reason": "The message is about a content strategy task: choosing which backlink-earning asset to prioritize (a research report, an ultimate guide or a statistics roundup). It mentions 'our category' but never says what the company is, what it sells, who it serves or what it does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:33:28.495Z"
+}

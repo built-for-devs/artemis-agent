@@ -1,0 +1,54 @@
+{
+  "skill": "paywalls",
+  "id": 1,
+  "prompt_sha256": "a23cfce8fdd452aeb06616bee22ae2c3846895a53c75f33f9f6723ca1579a233",
+  "describes_company": true,
+  "reason": "The person calls it \"our project management tool\" and describes how its pricing works: free users get 3 projects and need to upgrade to create a 4th. That describes their own product, not just a task.",
+  "context": {
+    "positioningStatement": "",
+    "productCategory": "Project management tool",
+    "businessModel": "Freemium: free users can have up to 3 projects and must upgrade to a paid plan to create more",
+    "coreProblem": "",
+    "icpDefinition": {
+      "definition": "",
+      "decisionMaker": "",
+      "primaryUseCase": "Managing projects",
+      "jobsToBeDone": []
+    },
+    "messagingPillars": [],
+    "keyDifferentiators": "",
+    "competitiveLandscape": [],
+    "whyAlternativesFallShort": "",
+    "customerLanguage": {
+      "verbatims": []
+    },
+    "proofPoints": [],
+    "activeHypotheses": [],
+    "brandVoice": "",
+    "wordsToUse": [],
+    "wordsToAvoid": [],
+    "audiences": [
+      {
+        "slug": "free-users",
+        "name": "Free users",
+        "whoTheyAre": "Users on the free plan, which allows up to 3 projects; the upgrade screen targets those trying to create a 4th project",
+        "measuredOn": "",
+        "fears": "",
+        "words": ""
+      }
+    ],
+    "objections": [],
+    "switchingDynamics": {
+      "leaving": "",
+      "switchCost": "",
+      "trigger": "A free user tries to create a 4th project, which goes over the free plan's 3-project limit"
+    },
+    "learnings": {
+      "entries": [],
+      "changelog": []
+    },
+    "aiVisibility": null
+  },
+  "competitors": [],
+  "generated_at": "2026-11-28T02:37:31.218Z"
+}

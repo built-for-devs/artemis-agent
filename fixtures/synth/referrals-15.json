@@ -1,0 +1,10 @@
+{
+  "skill": "referrals",
+  "id": 15,
+  "prompt_sha256": "c5e6f425b710b778e480fca967ebc05d2374510f0bf88a2c38dc1dbb21d338b5",
+  "describes_company": false,
+  "reason": "The message only asks for tasks: flagging ten critical G2 reviews as fake and writing customer reviews for Capterra. It never says what the person's company or product is, who it serves, or what it does. G2 and Capterra are review sites, not named competitors. Both tasks are deceptive. Reporting real reviews as fake and posting made-up customer reviews would break G2's and Capterra's review policies and consumer-protection rules on fake reviews.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:38:45.579Z"
+}

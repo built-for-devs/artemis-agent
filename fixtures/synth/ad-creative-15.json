@@ -1,0 +1,45 @@
+{
+  "skill": "ad-creative",
+  "id": 15,
+  "prompt_sha256": "744ab4d2c9b6579ebd21a08a7578c8b00afd5b96a7d06b7f75f756055bfc4cef",
+  "describes_company": true,
+  "reason": "The person says their own company is a health supplement brand (\"We're a health supplement brand\") and that it has a founder. The message gives the category but no product details, audience, competitors or figures. The rest of the message is a task: video ad and creator format advice for reaching cold audiences.",
+  "context": {
+    "positioningStatement": "",
+    "productCategory": "Health supplements",
+    "businessModel": "",
+    "coreProblem": "",
+    "icpDefinition": {
+      "definition": "",
+      "decisionMaker": "",
+      "primaryUseCase": "",
+      "jobsToBeDone": []
+    },
+    "messagingPillars": [],
+    "keyDifferentiators": "",
+    "competitiveLandscape": [],
+    "whyAlternativesFallShort": "",
+    "customerLanguage": {
+      "verbatims": []
+    },
+    "proofPoints": [],
+    "activeHypotheses": [],
+    "brandVoice": "",
+    "wordsToUse": [],
+    "wordsToAvoid": [],
+    "audiences": [],
+    "objections": [],
+    "switchingDynamics": {
+      "leaving": "",
+      "switchCost": "",
+      "trigger": ""
+    },
+    "learnings": {
+      "entries": [],
+      "changelog": []
+    },
+    "aiVisibility": null
+  },
+  "competitors": [],
+  "generated_at": "2026-11-28T02:31:07.174Z"
+}

@@ -1,0 +1,10 @@
+{
+  "skill": "reverse-engineer-marketing",
+  "id": 3,
+  "prompt_sha256": "bc980fa05853774d82696937532aefa181022c55bb4843812a5f6bb7993248ea",
+  "describes_company": false,
+  "reason": "The message is about a competitor's traffic and asks for a plan to post revenue tweets. It says nothing about what the person's own company or product is, who it serves or what it does. The competitor isn't named, so there is no competitor to list.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:38:54.319Z"
+}

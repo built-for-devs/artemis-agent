@@ -1,0 +1,56 @@
+{
+  "skill": "onboarding-cro",
+  "id": 2,
+  "prompt_sha256": "38a52ff5badf7fa9b2cd8b91e7fa1188c135def18b7bd8c764dd2c24d3d58921",
+  "describes_company": true,
+  "reason": "The person describes their own product ('We're a design collaboration tool') and its core activation actions (upload a design, invite a team member, leave a comment).",
+  "context": {
+    "name": "the company",
+    "positioningStatement": "",
+    "productCategory": "Design collaboration tool",
+    "businessModel": "",
+    "coreProblem": "",
+    "icpDefinition": {
+      "definition": "",
+      "decisionMaker": "",
+      "primaryUseCase": "Collaborating with team members on designs: uploading designs, inviting teammates and leaving comments",
+      "jobsToBeDone": [
+        "Upload a design",
+        "Invite a team member",
+        "Leave a comment on a design"
+      ]
+    },
+    "messagingPillars": [],
+    "keyDifferentiators": "",
+    "competitiveLandscape": [],
+    "whyAlternativesFallShort": "",
+    "customerLanguage": {
+      "verbatims": []
+    },
+    "proofPoints": [],
+    "activeHypotheses": [
+      {
+        "hypothesis": "Users get full value once they have uploaded a design, invited a team member and left a comment",
+        "status": "untested",
+        "evidence": "stated by the person in the request; not yet verified"
+      }
+    ],
+    "brandVoice": "",
+    "wordsToUse": [],
+    "wordsToAvoid": [],
+    "audiences": [],
+    "objections": [],
+    "switchingDynamics": {
+      "leaving": "",
+      "switchCost": "",
+      "trigger": ""
+    },
+    "learnings": {
+      "entries": [],
+      "changelog": []
+    },
+    "aiVisibility": null
+  },
+  "competitors": [],
+  "generated_at": "2026-11-28T02:37:14.712Z"
+}

@@ -1,0 +1,61 @@
+{
+  "skill": "beta-program",
+  "id": 1,
+  "prompt_sha256": "31a85b427c29ff628c183ad52492ab9dafeb67e167f6e6280349f304d5b2b920",
+  "describes_company": true,
+  "reason": "The message is mostly a task (set up an early access program), but it also describes the person's own product. It mentions 'our new replay feature', says the audience is backend engineers and gives a waitlist size of 400. The context below uses only those details. Nothing about the product category, problem or competitors is invented.",
+  "context": {
+    "name": "the company",
+    "positioningStatement": "",
+    "productCategory": "",
+    "businessModel": "",
+    "coreProblem": "",
+    "icpDefinition": {
+      "definition": "Backend engineers",
+      "decisionMaker": "",
+      "primaryUseCase": "Using the company's new replay feature",
+      "jobsToBeDone": []
+    },
+    "messagingPillars": [],
+    "keyDifferentiators": "",
+    "competitiveLandscape": [],
+    "whyAlternativesFallShort": "",
+    "customerLanguage": {
+      "verbatims": []
+    },
+    "proofPoints": [
+      {
+        "claim": "400 people are on the waitlist for the new replay feature",
+        "evidence": "stated by the person in the request; not yet verified",
+        "whereUsable": []
+      }
+    ],
+    "activeHypotheses": [],
+    "brandVoice": "",
+    "wordsToUse": [],
+    "wordsToAvoid": [],
+    "audiences": [
+      {
+        "slug": "backend-engineers",
+        "name": "Backend engineers",
+        "whoTheyAre": "Backend engineers; the target audience for the new replay feature's early access program",
+        "measuredOn": "",
+        "fears": "",
+        "words": ""
+      }
+    ],
+    "objections": [],
+    "switchingDynamics": {
+      "leaving": "",
+      "switchCost": "",
+      "trigger": ""
+    },
+    "learnings": {
+      "entries": [],
+      "changelog": []
+    },
+    "aiVisibility": null
+  },
+  "competitors": [],
+  "generated_at": "2026-11-28T02:32:20.050Z"
+}

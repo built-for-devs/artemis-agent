@@ -1,0 +1,10 @@
+{
+  "skill": "programmatic-seo",
+  "id": 7,
+  "prompt_sha256": "271a4bd753eaf97510dcb64eed00b25a77968cc5dcdf3e3e4460554c1a338d5f",
+  "describes_company": false,
+  "reason": "The message asks where to build 5,000 programmatic 'integration + use case' pages and says the site currently runs on Framer. It doesn't say what the company sells, who it sells to or what problem it solves. Framer is the tool their website is built on, not a competitor, so no competitors are listed.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:38:07.913Z"
+}

@@ -1,0 +1,10 @@
+{
+  "skill": "listening",
+  "id": 2,
+  "prompt_sha256": "cb4e77df258da061a863bc807d1f986370eaed45d8900c14e6086e539c7f20c4",
+  "describes_company": false,
+  "reason": "The message ('anything worth replying to') only asks for a task, triaging what needs a reply. It says nothing about the person's own company or product: what it is, who it's for or what it does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:36:19.453Z"
+}

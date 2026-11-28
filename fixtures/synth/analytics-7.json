@@ -1,0 +1,10 @@
+{
+  "skill": "analytics",
+  "id": 7,
+  "prompt_sha256": "9aeb7e71fae2406f8937c6d8eea1c4e6afd709ad09cbe73a49b9e3d7f0c1fe75",
+  "describes_company": false,
+  "reason": "The message is a GA4 analytics troubleshooting question. It asks about filtering enhanced measurement events and which reports to build. It never says what the person's company or product is, who it's for, or what it does, and it names no competitors or alternatives. (On the question itself: GA4 doesn't log events called outbound_click, site_search or video_engagement. Those are the names of the enhanced measurement settings. The events GA4 records are click with outbound=true, view_search_results, video_start, video_progress and video_complete, which match what DebugView shows. So the filters need those event names, not new custom events.)",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:31:50.173Z"
+}

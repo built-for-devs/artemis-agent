@@ -1,0 +1,10 @@
+{
+  "skill": "distribution",
+  "id": 1,
+  "prompt_sha256": "13d7d86dcebdc7eb9776ae62e0a6e457988efc16b349b10ee59672450b93cc71",
+  "describes_company": false,
+  "reason": "The message only asks for a task: distribute a published post to an audience on certain channels. It doesn't say what the person's company or product is, who it serves or what it does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:34:45.792Z"
+}

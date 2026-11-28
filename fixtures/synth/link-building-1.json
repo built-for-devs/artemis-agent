@@ -1,0 +1,54 @@
+{
+  "skill": "link-building",
+  "id": 1,
+  "prompt_sha256": "d38e1bb7b3295ea56ff25066483439cbb80318b12952c03a6f46324835b4ceb5",
+  "describes_company": true,
+  "reason": "The person says their own pricing page ranks for 'invoicing software for freelancers'. That suggests their company sells invoicing software to freelancers. The message gives no company name, features, prices, customers or competitors, so the context includes only that implied category and audience.",
+  "context": {
+    "positioningStatement": "",
+    "productCategory": "Invoicing software",
+    "businessModel": "",
+    "coreProblem": "",
+    "icpDefinition": {
+      "definition": "Freelancers",
+      "decisionMaker": "",
+      "primaryUseCase": "Invoicing",
+      "jobsToBeDone": []
+    },
+    "messagingPillars": [],
+    "keyDifferentiators": "",
+    "competitiveLandscape": [],
+    "whyAlternativesFallShort": "",
+    "customerLanguage": {
+      "verbatims": []
+    },
+    "proofPoints": [],
+    "activeHypotheses": [],
+    "brandVoice": "",
+    "wordsToUse": [],
+    "wordsToAvoid": [],
+    "audiences": [
+      {
+        "slug": "freelancers",
+        "name": "Freelancers",
+        "whoTheyAre": "Freelancers looking for invoicing software",
+        "measuredOn": "",
+        "fears": "",
+        "words": "invoicing software for freelancers"
+      }
+    ],
+    "objections": [],
+    "switchingDynamics": {
+      "leaving": "",
+      "switchCost": "",
+      "trigger": ""
+    },
+    "learnings": {
+      "entries": [],
+      "changelog": []
+    },
+    "aiVisibility": null
+  },
+  "competitors": [],
+  "generated_at": "2026-11-28T02:36:18.447Z"
+}

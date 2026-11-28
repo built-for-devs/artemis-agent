@@ -1,0 +1,45 @@
+{
+  "skill": "copywriting",
+  "id": 5,
+  "prompt_sha256": "e359e812dd96ce6fdabe1ef1a2bece39682910c0096060c8767b355aa1775d12",
+  "describes_company": true,
+  "reason": "The person calls it 'our analytics dashboard product', so they are describing their own product, much like the 'our Shopify inventory app' example. The message only says what kind of product it is. Everything else is left empty because the message says nothing about who it's for, what problem it solves, pricing or competitors.",
+  "context": {
+    "positioningStatement": "",
+    "productCategory": "Analytics dashboard",
+    "businessModel": "",
+    "coreProblem": "",
+    "icpDefinition": {
+      "definition": "",
+      "decisionMaker": "",
+      "primaryUseCase": "",
+      "jobsToBeDone": []
+    },
+    "messagingPillars": [],
+    "keyDifferentiators": "",
+    "competitiveLandscape": [],
+    "whyAlternativesFallShort": "",
+    "customerLanguage": {
+      "verbatims": []
+    },
+    "proofPoints": [],
+    "activeHypotheses": [],
+    "brandVoice": "",
+    "wordsToUse": [],
+    "wordsToAvoid": [],
+    "audiences": [],
+    "objections": [],
+    "switchingDynamics": {
+      "leaving": "",
+      "switchCost": "",
+      "trigger": ""
+    },
+    "learnings": {
+      "entries": [],
+      "changelog": []
+    },
+    "aiVisibility": null
+  },
+  "competitors": [],
+  "generated_at": "2026-11-28T02:34:00.721Z"
+}

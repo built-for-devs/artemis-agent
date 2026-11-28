@@ -1,0 +1,10 @@
+{
+  "skill": "jtbd-workshop",
+  "id": 3,
+  "prompt_sha256": "c4d9136d652bcf3cc8e8a86f69debbb488a5e8ac1a78e456a1897e886c90c7e3",
+  "describes_company": false,
+  "reason": "The message asks for a task: synthesise a workshop's jobs-to-be-done and research support. It doesn't say what the person's company or product is, who it serves or what it does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:35:58.987Z"
+}

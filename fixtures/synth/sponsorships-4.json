@@ -1,0 +1,10 @@
+{
+  "skill": "sponsorships",
+  "id": 4,
+  "prompt_sha256": "0c596e3454a44618a75b754bd56eb458201812d416113896cf6a3c07cb8cfda1",
+  "describes_company": false,
+  "reason": "The message asks for a task: a sponsorship shortlist with Treg connected, for an audience called fullstack-small-teams. It doesn't say what the person's company or product is, who it's for, or what it does. Naming a tool and an audience slug isn't a company description.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:40:20.345Z"
+}

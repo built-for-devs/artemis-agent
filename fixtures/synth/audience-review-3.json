@@ -1,0 +1,10 @@
+{
+  "skill": "audience-review",
+  "id": 3,
+  "prompt_sha256": "1e5ea693413a114386e7dc0617c1fd4c73800129e5cc1fb9537a9fc91d07465d",
+  "describes_company": false,
+  "reason": "The message asks for a task (an audience review) and mentions which tools are connected (analytics yes, CRM no, Treg no). It doesn't say what the person's company or product is, who it serves, or what it does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:32:07.477Z"
+}

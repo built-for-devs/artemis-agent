@@ -1,0 +1,60 @@
+{
+  "skill": "prospecting",
+  "id": 13,
+  "prompt_sha256": "08e7e3d68b5b87c3559934b979d428a84c99fb7f87d7e8783cba7989eab60024",
+  "describes_company": true,
+  "reason": "The person says what their own company sells: \"We sell a customer health scoring tool.\" The rest of the message asks about a sales trigger at a target account. That trigger is recorded as an untested hypothesis and nothing beyond it is added.",
+  "context": {
+    "positioningStatement": "",
+    "productCategory": "Customer health scoring tool",
+    "businessModel": "B2B; sells to target accounts",
+    "coreProblem": "",
+    "icpDefinition": {
+      "definition": "Companies with a Customer Success function (target accounts)",
+      "decisionMaker": "VP of Customer Success",
+      "primaryUseCase": "Customer health scoring",
+      "jobsToBeDone": []
+    },
+    "messagingPillars": [],
+    "keyDifferentiators": "",
+    "competitiveLandscape": [],
+    "whyAlternativesFallShort": "",
+    "customerLanguage": {
+      "verbatims": []
+    },
+    "proofPoints": [],
+    "activeHypotheses": [
+      {
+        "hypothesis": "When a target account's VP of Customer Success leaves and no replacement has been announced, that is a trigger worth acting on for selling a customer health scoring tool.",
+        "status": "untested",
+        "evidence": "Raised as a question by the person in the request; not yet verified."
+      }
+    ],
+    "brandVoice": "",
+    "wordsToUse": [],
+    "wordsToAvoid": [],
+    "audiences": [
+      {
+        "slug": "vp-customer-success",
+        "name": "VP of Customer Success",
+        "whoTheyAre": "Customer Success leader at a target account",
+        "measuredOn": "",
+        "fears": "",
+        "words": ""
+      }
+    ],
+    "objections": [],
+    "switchingDynamics": {
+      "leaving": "",
+      "switchCost": "",
+      "trigger": ""
+    },
+    "learnings": {
+      "entries": [],
+      "changelog": []
+    },
+    "aiVisibility": null
+  },
+  "competitors": [],
+  "generated_at": "2026-11-28T02:38:28.337Z"
+}

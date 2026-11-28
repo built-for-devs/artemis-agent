@@ -1,0 +1,10 @@
+{
+  "skill": "reverse-engineer-marketing",
+  "id": 10,
+  "prompt_sha256": "6897e821cbb4557ac2a9c66e2f348f80fc4ee3478fa1f9241e1222d367ed96c2",
+  "describes_company": false,
+  "reason": "The message asks for research on what a third party (Acme) and its founders have said about how they grew. It doesn't describe the person's own company or product, or say what they sell or who they sell to.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:38:58.330Z"
+}

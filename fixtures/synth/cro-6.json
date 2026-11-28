@@ -1,0 +1,10 @@
+{
+  "skill": "cro",
+  "id": 6,
+  "prompt_sha256": "c46c19d95ebff29371b5bf2f29ab1fb30ee1fa90e44e882ed2a87aeb065e0e21",
+  "describes_company": false,
+  "reason": "The message asks for help with a task: optimizing a signup form that has too many fields and that people abandon partway through. It doesn't say what the company or product is, who it serves or what it does, so there is no basis for a product marketing context.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:34:14.875Z"
+}

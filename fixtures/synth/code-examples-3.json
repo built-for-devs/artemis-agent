@@ -1,0 +1,10 @@
+{
+  "skill": "code-examples",
+  "id": 3,
+  "prompt_sha256": "470602a9d5205f28894b2a94c554247cd5bb152706e3f07114feb4c0daf8e9d6",
+  "describes_company": false,
+  "reason": "The message asks for a review of code samples and a quickstart that is throwing errors. It doesn't say what the company or product is, who it's for, or what it does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:32:45.430Z"
+}

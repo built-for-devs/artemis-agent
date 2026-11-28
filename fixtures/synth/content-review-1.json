@@ -1,0 +1,10 @@
+{
+  "skill": "content-review",
+  "id": 1,
+  "prompt_sha256": "34ed23aa96b26291306e03a9798136564f286d268f8c6051a698b266308f3217",
+  "describes_company": false,
+  "reason": "The message asks for a review of content item grn-0231 for the frontend-leads audience before it goes to the blog. It doesn't say what the person's company or product is, who it's for, or what it does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:33:23.712Z"
+}

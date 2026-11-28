@@ -1,0 +1,10 @@
+{
+  "skill": "signup-cro",
+  "id": 1,
+  "prompt_sha256": "8577e2da38d938ebd0637c17b94c611f31cb55b7ef7528e234ef80b355bb2633",
+  "describes_company": false,
+  "reason": "The message asks for a task (auditing a signup flow) and describes the form fields and a 45% completion rate. It never says what the company or product is, who it is for, or what it does. Fields like company size and role hint that it might sell to businesses, but that is not enough to describe the company.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:39:49.125Z"
+}

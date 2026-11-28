@@ -1,0 +1,10 @@
+{
+  "skill": "launch",
+  "id": 9,
+  "prompt_sha256": "1012d8c8cbeadbe6f0224ed81ba74a5f27f3951f5f7d36ae05892c414ebe3454",
+  "describes_company": false,
+  "reason": "The message only asks for a task: turn this week's merged changes into a changelog entry and announcement drafts. It mentions 'our product repo' but never says what the product is, who it's for, or what it does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:36:05.174Z"
+}

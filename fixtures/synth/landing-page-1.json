@@ -1,0 +1,10 @@
+{
+  "skill": "landing-page",
+  "id": 1,
+  "prompt_sha256": "f377df9a63b43890ef4ecb708c1715a0d351765cce64d2e14c4f53c93f0d18df",
+  "describes_company": false,
+  "reason": "The message asks for a landing page and gives campaign details: the audience (platform engineers), the goal (getting an API key) and the traffic source (a LinkedIn post). It names a \"Schedules API\" campaign but never says what the company or product is, what it does or what problem it solves. These are campaign settings, not a description of the company, so no product marketing context can be written without inventing details.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:36:01.834Z"
+}

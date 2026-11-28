@@ -1,0 +1,58 @@
+{
+  "skill": "onboarding-cro",
+  "id": 1,
+  "prompt_sha256": "2f63a0899dac03dbaf09134d5250a93ad9f9b03a6fa792d2d8e4d768076d638a",
+  "describes_company": true,
+  "reason": "The person describes their own product ('We have a project management tool') that has a free trial, and gives an activation figure for it. They name no company, so a placeholder name is used.",
+  "context": {
+    "name": "the company",
+    "positioningStatement": "",
+    "productCategory": "Project management tool",
+    "businessModel": "Software product offered with a free trial",
+    "coreProblem": "",
+    "icpDefinition": {
+      "definition": "",
+      "decisionMaker": "",
+      "primaryUseCase": "Project management",
+      "jobsToBeDone": []
+    },
+    "messagingPillars": [],
+    "keyDifferentiators": "",
+    "competitiveLandscape": [],
+    "whyAlternativesFallShort": "",
+    "customerLanguage": {
+      "verbatims": []
+    },
+    "proofPoints": [
+      {
+        "claim": "30% of trial users create their first project within the first week",
+        "evidence": "stated by the person in the request; not yet verified",
+        "whereUsable": []
+      }
+    ],
+    "activeHypotheses": [
+      {
+        "hypothesis": "Getting trial users to value faster in onboarding will raise the share who create their first project within the first week",
+        "status": "untested",
+        "evidence": "The person says they need to get trial users to value faster; first-project creation in week one is currently 30%."
+      }
+    ],
+    "brandVoice": "",
+    "wordsToUse": [],
+    "wordsToAvoid": [],
+    "audiences": [],
+    "objections": [],
+    "switchingDynamics": {
+      "leaving": "",
+      "switchCost": "",
+      "trigger": ""
+    },
+    "learnings": {
+      "entries": [],
+      "changelog": []
+    },
+    "aiVisibility": null
+  },
+  "competitors": [],
+  "generated_at": "2026-11-28T02:37:16.288Z"
+}

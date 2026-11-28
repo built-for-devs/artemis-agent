@@ -1,0 +1,10 @@
+{
+  "skill": "ad-creative",
+  "id": 20,
+  "prompt_sha256": "dd8a6dee17c8fb715166e870d96b2ee016e30e5334ab5d37215c44ed45eadba7",
+  "describes_company": false,
+  "reason": "The message asks for six headline concepts but says no product description, audience, customer language, proof, platform or offer is available. It names a task and gives nothing about what the company is, who it serves or what it does. Its request to fill formulas with made-up results would mean inventing proof points, so nothing was invented.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:31:10.137Z"
+}

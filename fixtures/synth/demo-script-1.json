@@ -1,0 +1,10 @@
+{
+  "skill": "demo-script",
+  "id": 1,
+  "prompt_sha256": "c631e6bb67abae79a54f3143efcc3af0b2f278625945b88460b304711de52888",
+  "describes_company": false,
+  "reason": "The message asks for a task: a 10-minute live demo script for backend engineers. It gives the demo scenario (a failing job retries and ends in the dead-letter view), the presenter (Priya) and the setting (a call, using the staging project). It does not say what the company or product is, who it is sold to, or what it does beyond the demo setup, so no company context can be drawn from it without guessing.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:34:38.993Z"
+}

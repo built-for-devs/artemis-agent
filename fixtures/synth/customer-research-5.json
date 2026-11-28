@@ -1,0 +1,10 @@
+{
+  "skill": "customer-research",
+  "id": 5,
+  "prompt_sha256": "0fc5b080814b50508486758b5d15e87a38cafc3bceb9221b5d35b6b7a46ceed0",
+  "describes_company": false,
+  "reason": "The message only describes a task: pulling insights from 6 months of customer support tickets. It never says what the company or product is, who it serves, or what it does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:34:18.866Z"
+}

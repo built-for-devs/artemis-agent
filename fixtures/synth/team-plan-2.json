@@ -1,0 +1,10 @@
+{
+  "skill": "team-plan",
+  "id": 2,
+  "prompt_sha256": "502b546ed94c6bab78f990911490c24c3bd05ce6325a310c35cc916727981e09",
+  "describes_company": false,
+  "reason": "The message asks a staffing question (whether to hire a community manager) and mentions a teammate's time allocation, but it does not say what the company or product is, who it serves, or what it does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:40:27.324Z"
+}

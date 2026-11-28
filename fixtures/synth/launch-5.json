@@ -1,0 +1,10 @@
+{
+  "skill": "launch",
+  "id": 5,
+  "prompt_sha256": "8d7a89b7bb3d74d11da0ca7ee99d3a0f7321294c0391aa6fb12356c45d676b31",
+  "describes_company": false,
+  "reason": "The message asks how to run a launch using partnerships and borrowed audiences, and says they have no large audience of their own. It never says what the company or product is, who it's for, or what it does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:36:01.831Z"
+}

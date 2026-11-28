@@ -1,0 +1,10 @@
+{
+  "skill": "docs-review",
+  "id": 4,
+  "prompt_sha256": "a6bf744ec45e963e57fe361dd1ed153806c0a9075e39d246248e893a18a8ec7c",
+  "describes_company": false,
+  "reason": "The message only names a task: reviewing an API keys documentation page for out-of-date commands. It doesn't say what the person's company or product is, who it's for, or what it does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:34:52.898Z"
+}

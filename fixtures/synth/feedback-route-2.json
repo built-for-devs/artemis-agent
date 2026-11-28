@@ -1,0 +1,10 @@
+{
+  "skill": "feedback-route",
+  "id": 2,
+  "prompt_sha256": "5ebca406d66fe94991fa7bc8c44b261970e2744714adb83b7ea9f89d12365b09",
+  "describes_company": false,
+  "reason": "The message asks for a task to be done (filing record RE-512 as a GitHub Issues ticket in a public repo). It says nothing about the person's own company or product: not what it is, who it's for, or what it does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:35:24.663Z"
+}

@@ -1,0 +1,10 @@
+{
+  "skill": "crm-sync",
+  "id": 1,
+  "prompt_sha256": "7360c7f6bcc9266726441e7e53f9e9aa820f7eff2d1d39cad71e1a7c5ab34089",
+  "describes_company": false,
+  "reason": "The message asks for a task: sync yesterday's signups and usage into the CRM with lifecycle stage and source. It names an audience (platform-engineers), but it never says what the company or product is, who it serves or what it does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:34:08.593Z"
+}

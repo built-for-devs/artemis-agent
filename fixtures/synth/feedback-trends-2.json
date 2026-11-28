@@ -1,0 +1,10 @@
+{
+  "skill": "feedback-trends",
+  "id": 2,
+  "prompt_sha256": "5a149c096a529b8e7c1c03acd0b551c545385a3da908bd082d64f78c7a725484",
+  "describes_company": false,
+  "reason": "The message is a scheduled task about feedback trends for an audience. It doesn't say what the person's company or product is, who it serves or what it does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:35:25.983Z"
+}

@@ -1,0 +1,46 @@
+{
+  "skill": "conversion-tracking",
+  "id": 16,
+  "prompt_sha256": "39c70714be171395bff77ccb7fc1801b81e7f3dd75a2fe06db775e2bdc734a75",
+  "describes_company": true,
+  "reason": "The person says what their own business is: a Shopify store that advertises on Google Ads and Meta. That is a description of their company, even though it is brief. It doesn't say what the store sells, who buys from it, or anything about competitors. Google Ads and Meta are the store's ad channels, not competitors. The server-side tracking tools are something the store would buy, so they aren't competitors either.",
+  "context": {
+    "name": "the company",
+    "positioningStatement": "",
+    "productCategory": "Ecommerce store (Shopify)",
+    "businessModel": "Online store on Shopify that gets customers through paid ads on Google Ads and Meta",
+    "coreProblem": "",
+    "icpDefinition": {
+      "definition": "",
+      "decisionMaker": "",
+      "primaryUseCase": "",
+      "jobsToBeDone": []
+    },
+    "messagingPillars": [],
+    "keyDifferentiators": "",
+    "competitiveLandscape": [],
+    "whyAlternativesFallShort": "",
+    "customerLanguage": {
+      "verbatims": []
+    },
+    "proofPoints": [],
+    "activeHypotheses": [],
+    "brandVoice": "",
+    "wordsToUse": [],
+    "wordsToAvoid": [],
+    "audiences": [],
+    "objections": [],
+    "switchingDynamics": {
+      "leaving": "",
+      "switchCost": "",
+      "trigger": ""
+    },
+    "learnings": {
+      "entries": [],
+      "changelog": []
+    },
+    "aiVisibility": null
+  },
+  "competitors": [],
+  "generated_at": "2026-11-28T02:33:48.501Z"
+}

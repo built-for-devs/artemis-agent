@@ -1,0 +1,10 @@
+{
+  "skill": "case-study",
+  "id": 2,
+  "prompt_sha256": "15c72a2d828babf8b214c2dbe9177ff13ef6f34ddacc088ecd731cf46299b735",
+  "describes_company": false,
+  "reason": "The message asks for a case study about a result for Harbourline, which seems to be a customer, and mentions an 80 percent figure. It never says what the person's company or product is, who it's for, or what it does. It only names a task, so there's no context to write and no competitors to list.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:32:25.518Z"
+}

@@ -1,0 +1,10 @@
+{
+  "skill": "sms",
+  "id": 3,
+  "prompt_sha256": "234a54a277f90fc962b00ab90dd0989fb1239e028d9d60126fb30967815297f1",
+  "describes_company": false,
+  "reason": "The message asks about SMS opt-in compliance for phone numbers collected at checkout. It mentions a checkout and customers but never says what the company is, what it sells, or who it sells to.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:40:00.379Z"
+}

@@ -1,0 +1,60 @@
+{
+  "skill": "pricing",
+  "id": 8,
+  "prompt_sha256": "aa9c771e44a8c75b0dd38d74c7a9b0e8adef11815e76a229e98ab0f1738d96be",
+  "describes_company": true,
+  "reason": "The person describes their own product: an AI writing tool for solo creators that launches next week. They also say they are considering a $9/month price. No company name or competitors are given.",
+  "context": {
+    "positioningStatement": "",
+    "productCategory": "AI writing tool",
+    "businessModel": "Planned monthly subscription; launch pricing not yet decided (considering $9/month)",
+    "coreProblem": "",
+    "icpDefinition": {
+      "definition": "Solo creators",
+      "decisionMaker": "",
+      "primaryUseCase": "Writing with AI assistance",
+      "jobsToBeDone": []
+    },
+    "messagingPillars": [],
+    "keyDifferentiators": "",
+    "competitiveLandscape": [],
+    "whyAlternativesFallShort": "",
+    "customerLanguage": {
+      "verbatims": []
+    },
+    "proofPoints": [],
+    "activeHypotheses": [
+      {
+        "hypothesis": "A low day-one price of $9/month will get solo creators in the door at launch",
+        "status": "untested",
+        "evidence": "stated by the person in the request as a pricing idea; not yet verified"
+      }
+    ],
+    "brandVoice": "",
+    "wordsToUse": [],
+    "wordsToAvoid": [],
+    "audiences": [
+      {
+        "slug": "solo-creators",
+        "name": "Solo creators",
+        "whoTheyAre": "Individual creators working on their own",
+        "measuredOn": "",
+        "fears": "",
+        "words": ""
+      }
+    ],
+    "objections": [],
+    "switchingDynamics": {
+      "leaving": "",
+      "switchCost": "",
+      "trigger": ""
+    },
+    "learnings": {
+      "entries": [],
+      "changelog": []
+    },
+    "aiVisibility": null
+  },
+  "competitors": [],
+  "generated_at": "2026-11-28T02:37:58.858Z"
+}

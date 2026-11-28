@@ -1,0 +1,62 @@
+{
+  "skill": "aso",
+  "id": 2,
+  "prompt_sha256": "9126fd24e60be8ac912bdc04792ad66ef6e6b7956ffffda5a30f172e3739124c",
+  "describes_company": true,
+  "reason": "The person describes their own company: a small fintech startup with a mobile app on the Google Play Store, about 5,000 downloads and a 2.8 rating. The message doesn't name the company, the product's specific function, its audience or any competitors, so those fields stay empty.",
+  "context": {
+    "positioningStatement": "",
+    "productCategory": "Fintech mobile app (Android, Google Play Store)",
+    "businessModel": "",
+    "coreProblem": "",
+    "icpDefinition": {
+      "definition": "",
+      "decisionMaker": "",
+      "primaryUseCase": "",
+      "jobsToBeDone": []
+    },
+    "messagingPillars": [],
+    "keyDifferentiators": "",
+    "competitiveLandscape": [],
+    "whyAlternativesFallShort": "",
+    "customerLanguage": {
+      "verbatims": []
+    },
+    "proofPoints": [
+      {
+        "claim": "About 5,000 downloads of the app",
+        "evidence": "stated by the person in the request; not yet verified",
+        "whereUsable": []
+      },
+      {
+        "claim": "Play Store listing has a 2.8 rating",
+        "evidence": "stated by the person in the request; not yet verified",
+        "whereUsable": []
+      }
+    ],
+    "activeHypotheses": [
+      {
+        "hypothesis": "The Play Store listing (2.8 rating, description not updated in 8 months) needs fixing, and the team needs to decide what to fix first",
+        "status": "untested",
+        "evidence": "The person says the rating is 2.8 and the description hasn't been updated in 8 months, and asks what to fix first"
+      }
+    ],
+    "brandVoice": "",
+    "wordsToUse": [],
+    "wordsToAvoid": [],
+    "audiences": [],
+    "objections": [],
+    "switchingDynamics": {
+      "leaving": "",
+      "switchCost": "",
+      "trigger": ""
+    },
+    "learnings": {
+      "entries": [],
+      "changelog": []
+    },
+    "aiVisibility": null
+  },
+  "competitors": [],
+  "generated_at": "2026-11-28T02:31:59.980Z"
+}

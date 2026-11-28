@@ -1,0 +1,10 @@
+{
+  "skill": "page-brief",
+  "id": 1,
+  "prompt_sha256": "5df3637eefbcf8d47c8436bc0e5ce724ec075c34f011e832bbec9fecd72696d2",
+  "describes_company": false,
+  "reason": "The message asks for a task (a page brief for /get-started aimed at the backend-engineers audience) and gives workflow details (the copy is approved, and Ravi designs in Figma). It never says what the company or product is, who it is for, or what it does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:37:23.825Z"
+}

@@ -1,0 +1,10 @@
+{
+  "skill": "prospecting",
+  "id": 9,
+  "prompt_sha256": "2537affa191d6112b8648f370fd25466d666cc7a7c42fb5d61eeea96bc40a07c",
+  "describes_company": false,
+  "reason": "The message asks how to handle catch-all results from an email verifier. It doesn't say what the person's company or product is, who it serves or what it does, and it names no competitors.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:38:18.507Z"
+}

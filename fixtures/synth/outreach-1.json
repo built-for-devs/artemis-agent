@@ -1,0 +1,10 @@
+{
+  "skill": "outreach",
+  "id": 1,
+  "prompt_sha256": "62d81f279a490a62c33b6a49cd8ade5edb4ff7d9ed32a0c644250c3d05a5c465",
+  "describes_company": false,
+  "reason": "The message asks for a task (an outbound sequence) and names a target audience (engineering managers at companies hiring a build engineer), the sender's role (co-founder) and a contact list of 62. It never says what the company or product is, what it does or who it serves. Targeting companies that are hiring for build engineering hints at a build-tooling product, but the message doesn't say so, and inferring it would be inventing.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:37:24.374Z"
+}

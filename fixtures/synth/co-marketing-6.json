@@ -1,0 +1,10 @@
+{
+  "skill": "co-marketing",
+  "id": 6,
+  "prompt_sha256": "3d575fbf0119091ae135fef3145018ba3002f56c26705baba5b866eebf6fabd6",
+  "describes_company": false,
+  "reason": "The message asks for help with a task (designing a referral program). It mentions a customer success team but says nothing about what the company sells, who its customers are, or what the product does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:32:38.933Z"
+}

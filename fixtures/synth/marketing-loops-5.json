@@ -1,0 +1,10 @@
+{
+  "skill": "marketing-loops",
+  "id": 5,
+  "prompt_sha256": "b3cae661b949189ec9a21faddf28533fbdf0989264e919e38fd033e73cf3e718",
+  "describes_company": false,
+  "reason": "The message only asks for a task: a loop that keeps improving brand positioning and comes up with campaign ideas. It never says what the company or product is, who it serves or what it does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:36:34.587Z"
+}

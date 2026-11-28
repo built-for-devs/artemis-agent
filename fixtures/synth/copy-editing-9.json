@@ -1,0 +1,88 @@
+{
+  "skill": "copy-editing",
+  "id": 9,
+  "prompt_sha256": "92dff7442b2d5536e5fc9274d436231c5dbed5d8e832813a23611ce3fa5d5baa",
+  "describes_company": true,
+  "reason": "The person asks for a headline fix, but the copy they pasted describes their own product. They write \"We built Ledgerly after our own agency waited...\", and the copy covers what Ledgerly does (milestone-triggered invoicing and chasing late payers), who it is for (small agencies), its integrations (Asana, ClickUp) and its offer (14-day trial).",
+  "context": {
+    "positioningStatement": "Ledgerly is invoicing for small agencies. It sends invoices the day a project milestone closes and chases late payers for you.",
+    "productCategory": "Invoicing software for agencies",
+    "businessModel": "Software offered with a 14-day trial; pricing not stated",
+    "coreProblem": "Small agencies wait a long time to get paid. Invoices go out late and late payers have to be chased by hand.",
+    "icpDefinition": {
+      "definition": "Small agencies that run client projects by milestone in Asana or ClickUp",
+      "decisionMaker": "",
+      "primaryUseCase": "Automatically drafting invoices when project milestones close and chasing late payers",
+      "jobsToBeDone": [
+        "Send invoices as soon as a project milestone closes",
+        "Chase late-paying clients without doing it manually",
+        "Get paid by clients faster",
+        "Choose which milestones trigger billing and approve drafted invoices"
+      ]
+    },
+    "messagingPillars": [
+      {
+        "pillar": "Invoices go out the day a milestone closes"
+      },
+      {
+        "pillar": "Ledgerly chases late payers for you"
+      },
+      {
+        "pillar": "Faster payment: most clients pay within 9 days"
+      },
+      {
+        "pillar": "Built by an agency that lived the late-payment problem"
+      }
+    ],
+    "keyDifferentiators": "Connects to Asana or ClickUp so invoices are drafted automatically from the milestones you choose, with you approving each one. Also chases late payers automatically.",
+    "competitiveLandscape": [],
+    "whyAlternativesFallShort": "",
+    "customerLanguage": {
+      "verbatims": []
+    },
+    "proofPoints": [
+      {
+        "claim": "Most clients pay within 9 days",
+        "evidence": "stated by the person in the request; not yet verified",
+        "whereUsable": [
+          "landing page subhead"
+        ]
+      },
+      {
+        "claim": "The founders' own agency waited 61 days on a $40k invoice, which led to building Ledgerly",
+        "evidence": "stated by the person in the request; not yet verified",
+        "whereUsable": [
+          "landing page body",
+          "origin story"
+        ]
+      }
+    ],
+    "activeHypotheses": [],
+    "brandVoice": "",
+    "wordsToUse": [],
+    "wordsToAvoid": [],
+    "audiences": [
+      {
+        "slug": "small-agencies",
+        "name": "Small agencies",
+        "whoTheyAre": "Small agencies that bill clients by project milestone and manage work in Asana or ClickUp",
+        "measuredOn": "",
+        "fears": "Waiting a long time on large unpaid invoices",
+        "words": "invoicing, milestones, late payers, get paid"
+      }
+    ],
+    "objections": [],
+    "switchingDynamics": {
+      "leaving": "",
+      "switchCost": "",
+      "trigger": "A long wait on a large unpaid invoice"
+    },
+    "learnings": {
+      "entries": [],
+      "changelog": []
+    },
+    "aiVisibility": null
+  },
+  "competitors": [],
+  "generated_at": "2026-11-28T02:34:02.825Z"
+}

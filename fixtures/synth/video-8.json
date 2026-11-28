@@ -1,0 +1,10 @@
+{
+  "skill": "video",
+  "id": 8,
+  "prompt_sha256": "61def9c7a4ad721bc51c989fa33374e946f17d7046f5e69a87913b1e8e0f262a",
+  "describes_company": false,
+  "reason": "The message asks for a task: record a demo video with a voiceover. It mentions a 'team-invite flow' in the person's own app, but it never says what the company or product is, who it is for, or what problem it solves. The local URL and the API key are setup details, not company context.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:40:41.820Z"
+}

@@ -1,0 +1,10 @@
+{
+  "skill": "content-draft",
+  "id": 2,
+  "prompt_sha256": "ede65e416458cb741fbd71e0070f473c873741fe0db7cea332963ab8b14d6004",
+  "describes_company": false,
+  "reason": "The message asks for a piece of writing on a topic (retry budgets for webhooks) for an audience (platform engineers). It doesn't say what the person's company or product is, who it serves, or what it does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:33:15.665Z"
+}

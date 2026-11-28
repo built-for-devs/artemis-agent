@@ -1,0 +1,13 @@
+{
+  "person": "user_tessa",
+  "notifications": {
+    "configured": false,
+    "mode": null,
+    "hint": null
+  },
+  "competitiveIntel": {
+    "cadence": "weekly",
+    "optedInAt": "2026-08-04T10:00:00.000Z",
+    "optedInBy": "user_tessa"
+  }
+}

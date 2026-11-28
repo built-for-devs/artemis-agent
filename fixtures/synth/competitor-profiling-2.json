@@ -1,0 +1,10 @@
+{
+  "skill": "competitor-profiling",
+  "id": 2,
+  "prompt_sha256": "76eb0663e2ca7c4273b3f34c376ca6dea9bcf5ed0f47e83edc42158852beedb4",
+  "describes_company": false,
+  "reason": "The message only names a task (profiling competitors). It doesn't say what the company or product is, who it's for, or what it does, and it doesn't name any of the 12 competitors.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:33:03.057Z"
+}

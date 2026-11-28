@@ -1,0 +1,60 @@
+{
+  "skill": "prospecting",
+  "id": 3,
+  "prompt_sha256": "47bea63e3a909495cec8e877c8284ce65e6f3d6e5163d89812fcb3e7a9b49b07",
+  "describes_company": true,
+  "reason": "The person says they run a marketing agency, which tells us what their own company is. The prospecting request also points to their target buyers: mid-market manufacturers in the Midwest US that recently hired a new CMO. The message doesn't state any services, differentiators, proof points or competitors, so those fields are left empty.",
+  "context": {
+    "positioningStatement": "",
+    "productCategory": "Marketing agency",
+    "businessModel": "Agency services",
+    "coreProblem": "",
+    "icpDefinition": {
+      "definition": "Mid-market manufacturers in the Midwest US that recently hired a new CMO",
+      "decisionMaker": "CMO",
+      "primaryUseCase": "",
+      "jobsToBeDone": []
+    },
+    "messagingPillars": [],
+    "keyDifferentiators": "",
+    "competitiveLandscape": [],
+    "whyAlternativesFallShort": "",
+    "customerLanguage": {
+      "verbatims": []
+    },
+    "proofPoints": [],
+    "activeHypotheses": [
+      {
+        "hypothesis": "Mid-market Midwest manufacturers that recently hired a new CMO are good prospects for the agency",
+        "status": "untested",
+        "evidence": "Implied by the person's request to find these companies; not yet verified"
+      }
+    ],
+    "brandVoice": "",
+    "wordsToUse": [],
+    "wordsToAvoid": [],
+    "audiences": [
+      {
+        "slug": "new-cmos-midwest-manufacturers",
+        "name": "New CMOs at mid-market Midwest manufacturers",
+        "whoTheyAre": "Recently hired chief marketing officers at mid-market manufacturing companies in the Midwest US",
+        "measuredOn": "",
+        "fears": "",
+        "words": ""
+      }
+    ],
+    "objections": [],
+    "switchingDynamics": {
+      "leaving": "",
+      "switchCost": "",
+      "trigger": "A newly hired CMO"
+    },
+    "learnings": {
+      "entries": [],
+      "changelog": []
+    },
+    "aiVisibility": null
+  },
+  "competitors": [],
+  "generated_at": "2026-11-28T02:38:20.497Z"
+}

@@ -1,0 +1,46 @@
+{
+  "skill": "analytics",
+  "id": 4,
+  "prompt_sha256": "61773403244ce2a2415afb90b15ee95f3705af25a99c62c7ea6e36535b034d8e",
+  "describes_company": true,
+  "reason": "The person says what their own business is, an e-commerce store they are about to launch. That counts as describing their company, but only barely. They don't say what they sell, who buys it, or who they compete with, so most fields are left empty.",
+  "context": {
+    "name": "the company",
+    "positioningStatement": "",
+    "productCategory": "E-commerce store",
+    "businessModel": "Online retail (e-commerce store), launching soon",
+    "coreProblem": "",
+    "icpDefinition": {
+      "definition": "",
+      "decisionMaker": "",
+      "primaryUseCase": "",
+      "jobsToBeDone": []
+    },
+    "messagingPillars": [],
+    "keyDifferentiators": "",
+    "competitiveLandscape": [],
+    "whyAlternativesFallShort": "",
+    "customerLanguage": {
+      "verbatims": []
+    },
+    "proofPoints": [],
+    "activeHypotheses": [],
+    "brandVoice": "",
+    "wordsToUse": [],
+    "wordsToAvoid": [],
+    "audiences": [],
+    "objections": [],
+    "switchingDynamics": {
+      "leaving": "",
+      "switchCost": "",
+      "trigger": ""
+    },
+    "learnings": {
+      "entries": [],
+      "changelog": []
+    },
+    "aiVisibility": null
+  },
+  "competitors": [],
+  "generated_at": "2026-11-28T02:31:51.544Z"
+}

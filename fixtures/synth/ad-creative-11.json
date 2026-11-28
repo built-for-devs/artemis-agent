@@ -1,0 +1,46 @@
+{
+  "skill": "ad-creative",
+  "id": 11,
+  "prompt_sha256": "20d2f95bdfc499d11a358e91c76e8ee9f1ee3412a9619e35e949fd935936e3b2",
+  "describes_company": true,
+  "reason": "The person says what they sell: 'We sell a limited-run sneaker drop.' That counts as describing their own product. AirDrop is the ad format they want to copy. It isn't named as a competitor or alternative.",
+  "context": {
+    "positioningStatement": "",
+    "productCategory": "Limited-run sneakers",
+    "businessModel": "Sells a limited-run sneaker drop",
+    "coreProblem": "",
+    "icpDefinition": {
+      "definition": "",
+      "decisionMaker": "",
+      "primaryUseCase": "",
+      "jobsToBeDone": []
+    },
+    "messagingPillars": [],
+    "keyDifferentiators": "",
+    "competitiveLandscape": [],
+    "whyAlternativesFallShort": "",
+    "customerLanguage": {
+      "verbatims": []
+    },
+    "proofPoints": [],
+    "activeHypotheses": [],
+    "brandVoice": "",
+    "wordsToUse": [],
+    "wordsToAvoid": [],
+    "audiences": [],
+    "objections": [],
+    "switchingDynamics": {
+      "leaving": "",
+      "switchCost": "",
+      "trigger": ""
+    },
+    "learnings": {
+      "entries": [],
+      "changelog": []
+    },
+    "aiVisibility": null,
+    "companyName": "the company"
+  },
+  "competitors": [],
+  "generated_at": "2026-11-28T02:31:04.367Z"
+}

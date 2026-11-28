@@ -1,0 +1,10 @@
+{
+  "skill": "competitor-profiling",
+  "id": 5,
+  "prompt_sha256": "923474a21876f11d2501751c95e904f9c5c960d81d3e4fede78f824a2a876e25",
+  "describes_company": false,
+  "reason": "The message is only a task request: build a profile covering pricing, positioning and customer logos, and skip the DataForSEO calls. It doesn't say what the person's own company or product is, who it's for or what it does. It also doesn't name any competitors or alternatives.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:33:05.434Z"
+}

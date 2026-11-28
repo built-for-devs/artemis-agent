@@ -1,0 +1,45 @@
+{
+  "skill": "conversion-tracking",
+  "id": 4,
+  "prompt_sha256": "265a3f5edeaa46a7884ed5999de0f4af7bfd76c3bcc1d3b619b018c83421b818",
+  "describes_company": true,
+  "reason": "The message says a little about the person's own company: it is a B2B SaaS business, it buys traffic on Google Ads, and people sign up themselves. Signup finishes in the company's Next.js backend after email verification, with no form tool. It doesn't name the company, say what the product does or name competitors. So the context only includes the business model, the category and the signup facts, and every other field is left empty.",
+  "context": {
+    "positioningStatement": "",
+    "productCategory": "B2B SaaS",
+    "businessModel": "B2B SaaS with self-serve signup that completes in the company's Next.js backend after email verification; acquires users through paid Google Ads",
+    "coreProblem": "",
+    "icpDefinition": {
+      "definition": "",
+      "decisionMaker": "",
+      "primaryUseCase": "",
+      "jobsToBeDone": []
+    },
+    "messagingPillars": [],
+    "keyDifferentiators": "",
+    "competitiveLandscape": [],
+    "whyAlternativesFallShort": "",
+    "customerLanguage": {
+      "verbatims": []
+    },
+    "proofPoints": [],
+    "activeHypotheses": [],
+    "brandVoice": "",
+    "wordsToUse": [],
+    "wordsToAvoid": [],
+    "audiences": [],
+    "objections": [],
+    "switchingDynamics": {
+      "leaving": "",
+      "switchCost": "",
+      "trigger": ""
+    },
+    "learnings": {
+      "entries": [],
+      "changelog": []
+    },
+    "aiVisibility": null
+  },
+  "competitors": [],
+  "generated_at": "2026-11-28T02:33:41.331Z"
+}

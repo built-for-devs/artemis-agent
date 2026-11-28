@@ -1,0 +1,10 @@
+{
+  "skill": "site-architecture",
+  "id": 1,
+  "prompt_sha256": "f0b6228e35c65dff08da6142e956e1922ae33dc5faa86c0c137fadf386bc0da2",
+  "describes_company": false,
+  "reason": "The message is a request for help planning site architecture. It lists the pages they have and the ones they want to add. It says only that the company is SaaS and has integrations. It doesn't say what the product does, who it's for or what problem it solves, and it names no competitors.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:39:53.285Z"
+}

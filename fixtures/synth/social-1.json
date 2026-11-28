@@ -1,0 +1,10 @@
+{
+  "skill": "social",
+  "id": 1,
+  "prompt_sha256": "11408410c15715635cb1719c320a3555645ed0a826213e3683417d0584ff125c",
+  "describes_company": false,
+  "reason": "The message asks for a LinkedIn content strategy for the founder's personal brand. It says they're a SaaS founder with a product, but it doesn't say what the product does, who it's for or what problem it solves. The figures given (500 followers, about one post a week) are about their personal LinkedIn presence, not the company. That isn't enough to build a product marketing context without inventing details.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:40:04.952Z"
+}

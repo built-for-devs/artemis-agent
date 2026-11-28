@@ -1,0 +1,10 @@
+{
+  "skill": "content-draft",
+  "id": 1,
+  "prompt_sha256": "584540b90abaf6851a141e770c4e4af8ede8aca23c9c72c67055a4ddf5e35653",
+  "describes_company": false,
+  "reason": "The message only asks for a task: drafting a blog post for a calendar slot aimed at an audience called backend-leads. It doesn't say what the person's company or product is, who it serves, or what it does, and it names no competitors.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:33:13.877Z"
+}

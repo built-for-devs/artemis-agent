@@ -1,0 +1,10 @@
+{
+  "skill": "experiments",
+  "id": 3,
+  "prompt_sha256": "88fb2ceed01a00931d91bdbd809f1668ad5a9882463a6931734ce7ddb327e300",
+  "describes_company": false,
+  "reason": "The message only names a task (testing a new homepage headline). It doesn't say what the person's company or product is, who it's for, or what it does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:35:19.371Z"
+}

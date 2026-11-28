@@ -1,0 +1,10 @@
+{
+  "skill": "proposal",
+  "id": 1,
+  "prompt_sha256": "0e38c4a5b6bac1d15335fb3f0e9c36df344eb2b3b1855b86f8aa77fd766e4fd7",
+  "describes_company": false,
+  "reason": "The message asks for a task: write a pilot proposal for Orrin Insurance. It gives deal details: a six-week pilot, an 18,000 euro fixed fee, Dolores Achebe as the signer and an 11 January start. Orrin Insurance is the prospect being sold to. The message never says what the person's own company or product is, who it serves or what it does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:38:08.458Z"
+}

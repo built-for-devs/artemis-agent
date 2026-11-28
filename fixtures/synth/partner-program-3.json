@@ -1,0 +1,10 @@
+{
+  "skill": "partner-program",
+  "id": 3,
+  "prompt_sha256": "389aaa35213048cc0e1615e914619ace98862b6e4c71d3b04a10662df1cb4642",
+  "describes_company": false,
+  "reason": "The message asks for help designing a partner program because agencies keep asking about one. It doesn't say what the company is, what it sells, who it's for or what it does. Agencies asking about partnerships isn't enough to define a product or ICP.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:37:28.573Z"
+}

@@ -1,0 +1,10 @@
+{
+  "skill": "agent-readiness",
+  "id": 1,
+  "prompt_sha256": "ac98a277ddadb0716b1ac66878f240efb391a9af0ac52db4344afb334842da1e",
+  "describes_company": false,
+  "reason": "The message asks for a task: run an AEO audit on corbelhook.dev for the platform-builders audience, using the corbelhook/site repo. It gives a domain, a repo and an audience label, but it never says what the product is, what it does or what problem it solves. That isn't enough to write a product marketing context without guessing.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:31:31.299Z"
+}

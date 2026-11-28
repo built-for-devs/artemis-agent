@@ -1,0 +1,10 @@
+{
+  "skill": "launch",
+  "id": 3,
+  "prompt_sha256": "11b8c629b3bf8acf79d21516f36f6d3b72d35331c58d40b55ab90a84957eab47",
+  "describes_company": false,
+  "reason": "The message names a task (announcing a major feature update) but never says what the company or product is, who it's for, or what the feature does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:36:01.345Z"
+}

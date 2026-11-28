@@ -1,0 +1,10 @@
+{
+  "skill": "competitors",
+  "id": 6,
+  "prompt_sha256": "392502a28749cf6bb4055ee8bbfcc5d027eb1b6c26fe899180954c5de9f994a9",
+  "describes_company": false,
+  "reason": "The message asks for a task (a sales battle card against Zendesk) but never says what the person's company or product is, who it's for, or what it does. Zendesk is named only as the comparison target. That hints the company may be in the same space, but the message doesn't describe the company itself, so no context or competitors are returned.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:33:14.580Z"
+}

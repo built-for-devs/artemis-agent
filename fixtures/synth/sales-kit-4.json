@@ -1,0 +1,10 @@
+{
+  "skill": "sales-kit",
+  "id": 4,
+  "prompt_sha256": "7b30431aa5d8037e94b1f64e3a20bcf312ba4f5670b4ac82c6e9ddbbfc965487",
+  "describes_company": false,
+  "reason": "The message only asks for a task: add a line to a deck comparing against competitors on price. It doesn't say what the person's company or product is, who it's for or what it does. It doesn't name any competitor either.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:39:28.098Z"
+}

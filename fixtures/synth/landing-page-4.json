@@ -1,0 +1,10 @@
+{
+  "skill": "landing-page",
+  "id": 4,
+  "prompt_sha256": "af9cf2d47aecc753d75e648c6fe159e0c976c82e10cac0ad8dac043e3b8924bf",
+  "describes_company": false,
+  "reason": "The message asks for a piece of writing (a Schedules API page). It names a product but doesn't say what the product does, who it's for or what problem it solves, so there's nothing to build a company context from. It also asks for a placeholder testimonial from a happy customer, but the person says there are no customer quotes. Any quote would be made up, so customerLanguage and proofPoints can't include one.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:36:01.161Z"
+}

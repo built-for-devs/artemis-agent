@@ -1,0 +1,10 @@
+{
+  "skill": "churn-prevention",
+  "id": 5,
+  "prompt_sha256": "33b76946efe1deea59ae87c945eab7d2f9b4d35eb2730d45fa07e3e69a19ea18",
+  "describes_company": false,
+  "reason": "The message asks for save-offer ideas and shares one exit-survey figure: 40% of cancellations cite 'too expensive'. Cancellations suggest some kind of subscription, but the message never says what the product is, who it's for or what it does. It's a task request, not a description of the company.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:32:34.736Z"
+}

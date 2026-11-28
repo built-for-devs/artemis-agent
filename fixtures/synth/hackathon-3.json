@@ -1,0 +1,10 @@
+{
+  "skill": "hackathon",
+  "id": 3,
+  "prompt_sha256": "23207bbd7b44150e6021a27e8cb41715ae8f4006fc3986f16fef0189f7e6b75b",
+  "describes_company": false,
+  "reason": "The message asks for a task (fixing the plan for the next hackathon) and mentions a past result (400 signups). It never says what the company or product is, who it serves or what it does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:35:33.519Z"
+}

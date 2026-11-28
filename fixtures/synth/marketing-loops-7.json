@@ -1,0 +1,10 @@
+{
+  "skill": "marketing-loops",
+  "id": 7,
+  "prompt_sha256": "d7c721903afbd8278fe700b1e7fbeef4bfc95489b314466f269580eaca1c2c68",
+  "describes_company": false,
+  "reason": "The message asks for a task: a weekly loop that generates A/B test hypotheses, runs the tests and analyzes the results. It doesn't say what the company or product is, who it's for or what it does, and it names no competitors.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:36:35.394Z"
+}

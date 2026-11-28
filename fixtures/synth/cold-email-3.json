@@ -1,0 +1,45 @@
+{
+  "skill": "cold-email",
+  "id": 3,
+  "prompt_sha256": "ef44fa9e8348ad44323376b47f38abd9d3b151ee41233f79b955a779be5b7a13",
+  "describes_company": true,
+  "reason": "The message mostly asks for a follow-up sequence, but it also says 'our HR software', so the person sells an HR software product. That makes it a description of their own product, though a very thin one. The only thing filled in is the product category. The message gives no target customer, features, competitors, figures or tone guidance, so those fields are left empty.",
+  "context": {
+    "positioningStatement": "",
+    "productCategory": "HR software",
+    "businessModel": "",
+    "coreProblem": "",
+    "icpDefinition": {
+      "definition": "",
+      "decisionMaker": "",
+      "primaryUseCase": "",
+      "jobsToBeDone": []
+    },
+    "messagingPillars": [],
+    "keyDifferentiators": "",
+    "competitiveLandscape": [],
+    "whyAlternativesFallShort": "",
+    "customerLanguage": {
+      "verbatims": []
+    },
+    "proofPoints": [],
+    "activeHypotheses": [],
+    "brandVoice": "",
+    "wordsToUse": [],
+    "wordsToAvoid": [],
+    "audiences": [],
+    "objections": [],
+    "switchingDynamics": {
+      "leaving": "",
+      "switchCost": "",
+      "trigger": ""
+    },
+    "learnings": {
+      "entries": [],
+      "changelog": []
+    },
+    "aiVisibility": null
+  },
+  "competitors": [],
+  "generated_at": "2026-11-28T02:32:50.250Z"
+}

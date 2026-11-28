@@ -1,0 +1,10 @@
+{
+  "skill": "image",
+  "id": 6,
+  "prompt_sha256": "d520c17a2190a6b47797cd96a9a4b72ee4b9fd550cd93a326783859d3d898719",
+  "describes_company": false,
+  "reason": "The message says only that the person is 'a SaaS that just launched'. It doesn't say what the product does, who it's for, or what category it's in. The rest is a task: they need OG images for about 2 blog posts a week and making them by hand is too slow. That's not enough to write a product marketing context without making things up, and the message names no competitors.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:35:37.713Z"
+}

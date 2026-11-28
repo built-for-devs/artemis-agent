@@ -1,0 +1,10 @@
+{
+  "skill": "churn-watch",
+  "id": 2,
+  "prompt_sha256": "25c65db03672296b9a0d8b67a209f916a05c538faf5446b3d3784af32c00e03b",
+  "describes_company": false,
+  "reason": "The message only asks for a task to be repeated (\"churn check again, same as last week\"). It says nothing about what the person's company or product is, who it's for, or what it does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:32:34.925Z"
+}

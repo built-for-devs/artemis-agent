@@ -1,0 +1,10 @@
+{
+  "skill": "video",
+  "id": 9,
+  "prompt_sha256": "32be9456bec605c8d3772cbc36f3962a5d2bd7feefd31e731863cf7d2bee0c97",
+  "describes_company": false,
+  "reason": "The message is about a task: making a tailored 60-second demo video for each of 200 target accounts using Claude Code. It mentions 'our product' and 'our sales team' but never says what the product is, who it's for or what it does. Claude Code is a tool the person uses, not something they sell, and no competitors are named.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:40:41.811Z"
+}

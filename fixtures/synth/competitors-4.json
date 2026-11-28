@@ -1,0 +1,10 @@
+{
+  "skill": "competitors",
+  "id": 4,
+  "prompt_sha256": "e113fe9fe7f9e0feffdce3ce74dc24b56afdb7413f79b43b3acbd2a7bc27911b",
+  "describes_company": false,
+  "reason": "The message asks for a task: a 'Notion vs Coda' comparison page. Notion and Coda are third-party products that the person reviews but doesn't sell. 'We're a third-party review site, not affiliated with either product' explains how they relate to those products. It doesn't describe their own offering, audience or business, so there's nothing to build a context from. Notion and Coda aren't their competitors either.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:33:14.760Z"
+}

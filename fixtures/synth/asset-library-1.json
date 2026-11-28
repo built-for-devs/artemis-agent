@@ -1,0 +1,10 @@
+{
+  "skill": "asset-library",
+  "id": 1,
+  "prompt_sha256": "c89a61dd6c66c3a4a0e46c9328daae76c1b6f974a46cd2acc1dfc0b5ee0655bf",
+  "describes_company": false,
+  "reason": "The message asks for an audit of brand assets and lists Figma export files with dates. It doesn't say what the company or product is, who it serves, or what it does. \"logo-northwind\" may be a brand name, but a file name alone doesn't describe the business.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:31:58.060Z"
+}

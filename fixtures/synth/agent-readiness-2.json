@@ -1,0 +1,10 @@
+{
+  "skill": "agent-readiness",
+  "id": 2,
+  "prompt_sha256": "10c260669838e401bc563291560a6c33f873f57dca966289b345c41dceda6873",
+  "describes_company": false,
+  "reason": "The message asks for a task (re-run the agent readiness check) and mentions a crawler-blocking decision. It doesn't say what the company is, who it serves or what it sells.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:31:31.131Z"
+}

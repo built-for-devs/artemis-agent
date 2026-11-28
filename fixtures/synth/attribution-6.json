@@ -1,0 +1,10 @@
+{
+  "skill": "attribution",
+  "id": 6,
+  "prompt_sha256": "1daa958b27faa5c9bef10aecd3fd71177d738d59f4c122183525ccaca74d4aa1",
+  "describes_company": false,
+  "reason": "The message only asks for a task: setting up GA4 and an event tracking plan to measure conversions. It says they have no analytics installed, but it never says what the company or product is, who it serves or what it does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:32:03.804Z"
+}

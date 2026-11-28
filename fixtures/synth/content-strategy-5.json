@@ -1,0 +1,10 @@
+{
+  "skill": "content-strategy",
+  "id": 5,
+  "prompt_sha256": "5afc1bdfc8830c18b99663b9ff5b54bb03a03a4f93eb774a87bc06e2137d9771",
+  "describes_company": false,
+  "reason": "The message asks for a content cluster for the topic 'employee engagement' as a way to build topical authority. It names a content task and a topic. It doesn't say what the company sells, who it serves or what its product does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:33:27.902Z"
+}

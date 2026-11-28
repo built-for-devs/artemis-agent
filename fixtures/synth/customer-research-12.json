@@ -1,0 +1,10 @@
+{
+  "skill": "customer-research",
+  "id": 12,
+  "prompt_sha256": "85e1af671a341460d6147a1d07eb5ac9ff3a43dd534b61392ec17c0ce145f220",
+  "describes_company": false,
+  "reason": "The message says the person has no existing research and doesn't know who their best customers are yet. It never says what their company or product is, who it is for, or what it does, so there is nothing to build a context from.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:34:22.501Z"
+}

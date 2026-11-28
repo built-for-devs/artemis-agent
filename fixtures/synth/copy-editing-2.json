@@ -1,0 +1,10 @@
+{
+  "skill": "copy-editing",
+  "id": 2,
+  "prompt_sha256": "c61faa1d907f00a2dcf6d3dae26b46d691497c40869c93a48254282dcdf06df9",
+  "describes_company": false,
+  "reason": "The message only asks for an edit to generic CTA copy. It doesn't say what the company sells, who it serves or what the product does. The copy itself ('take your business to the next level', 'team of dedicated professionals') is generic and doesn't describe a specific company or product.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:33:47.641Z"
+}

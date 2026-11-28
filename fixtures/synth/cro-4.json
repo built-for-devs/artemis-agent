@@ -1,0 +1,10 @@
+{
+  "skill": "cro",
+  "id": 4,
+  "prompt_sha256": "73bd744fe3dd947de951cdfb74ab662f97c8af04e28494fa32111cd30432f325",
+  "describes_company": false,
+  "reason": "The message asks for help with a task: turning blog traffic into product conversions. It mentions 'our product' and a traffic figure (20k organic visits a month), but it never says what the product is, who it is for, or what it does. That isn't enough to build a product marketing context.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:34:15.108Z"
+}

@@ -1,0 +1,54 @@
+{
+  "skill": "marketplace-listings",
+  "id": 1,
+  "prompt_sha256": "be6fa9a0d41df11d7d42abc830e1269a3955101f4874cfeb6fc0281c7c03dace",
+  "describes_company": true,
+  "reason": "The message names the person's own product, Kestrel CI, and says who it is for: platform engineers. The name points to a CI (continuous integration) tool. The message says nothing about features, pricing, proof points or competitors, so the context is kept to those two facts and every other field is left empty. Runbook Exchange is a marketplace to list in, not a competitor, and Ines handles submission, which isn't positioning information.",
+  "context": {
+    "positioningStatement": "",
+    "productCategory": "Continuous integration (CI)",
+    "businessModel": "",
+    "coreProblem": "",
+    "icpDefinition": {
+      "definition": "Platform engineers",
+      "decisionMaker": "",
+      "primaryUseCase": "",
+      "jobsToBeDone": []
+    },
+    "messagingPillars": [],
+    "keyDifferentiators": "",
+    "competitiveLandscape": [],
+    "whyAlternativesFallShort": "",
+    "customerLanguage": {
+      "verbatims": []
+    },
+    "proofPoints": [],
+    "activeHypotheses": [],
+    "brandVoice": "",
+    "wordsToUse": [],
+    "wordsToAvoid": [],
+    "audiences": [
+      {
+        "slug": "platform-engineers",
+        "name": "Platform engineers",
+        "whoTheyAre": "",
+        "measuredOn": "",
+        "fears": "",
+        "words": ""
+      }
+    ],
+    "objections": [],
+    "switchingDynamics": {
+      "leaving": "",
+      "switchCost": "",
+      "trigger": ""
+    },
+    "learnings": {
+      "entries": [],
+      "changelog": []
+    },
+    "aiVisibility": null
+  },
+  "competitors": [],
+  "generated_at": "2026-11-28T02:36:58.248Z"
+}

@@ -1,0 +1,10 @@
+{
+  "skill": "conversion-tracking",
+  "id": 15,
+  "prompt_sha256": "689ae965411315b99ca9e077a3d896592980a84e998be8ae0b2e2c633f1abf29",
+  "describes_company": false,
+  "reason": "The message asks for a Webflow forms snippet, which is a task request. It doesn't say what the person's company or product is, who it serves or what it does. Webflow is a third-party platform, not something the person sells.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:33:42.368Z"
+}

@@ -1,0 +1,10 @@
+{
+  "skill": "signal-mining",
+  "id": 3,
+  "prompt_sha256": "4dc0cff3ce463227eb93425b0021f1eb217ed42388376f4cd0514146db2183e0",
+  "describes_company": false,
+  "reason": "The message asks for a research task: mining G2 and job posts to see what teams want from a secrets manager. It never says the person sells a secrets manager or describes their own company or product. 'Secrets manager' is only the topic of the research. 'No Treg connected' is about tool setup and says nothing about the business.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:39:47.967Z"
+}

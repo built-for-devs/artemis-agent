@@ -1,0 +1,10 @@
+{
+  "skill": "ai-seo",
+  "id": 14,
+  "prompt_sha256": "c51fde7c1bd170486d4a73b9c3eb64fcf7a5e79b9467757a93f457cd1dcd31a6",
+  "describes_company": false,
+  "reason": "The message asks about AI visibility (why Claude and Copilot don't cite the company) but never says what the company is, who it serves, what it does or what its category is. Claude and Copilot are AI assistants mentioned as places where citations happen. They aren't named as competitors or alternatives.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:31:40.513Z"
+}

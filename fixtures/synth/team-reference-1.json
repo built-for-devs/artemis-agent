@@ -1,0 +1,10 @@
+{
+  "skill": "team-reference",
+  "id": 1,
+  "prompt_sha256": "04c8525b2179169547351e045bcaadc5901d095c84bb1d8f7a2958edb9114eb1",
+  "describes_company": false,
+  "reason": "The message only names a task: refreshing a team reference, working out who reviews what from past decisions, and marking stale entries. It doesn't say what the person's company or product is, who it's for, or what it does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:40:28.514Z"
+}

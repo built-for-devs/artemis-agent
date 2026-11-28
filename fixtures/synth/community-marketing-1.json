@@ -1,0 +1,10 @@
+{
+  "skill": "community-marketing",
+  "id": 1,
+  "prompt_sha256": "cea163e62ae4ac04d044f51943e512e335ad0a1f5e8d9ce7b2f7523c17169c39",
+  "describes_company": false,
+  "reason": "The message is mainly a task question: which platform to use for a new community. Its only self-description is the generic label \"B2B SaaS\". It doesn't say what the product is, who it's for or what problem it solves, so there's nothing to build a product marketing context from. Discord and Slack are platforms they might host the community on, not competitors or alternatives to their product, so they aren't listed as competitors.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:33:00.431Z"
+}

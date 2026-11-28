@@ -1,0 +1,10 @@
+{
+  "skill": "ad-creative",
+  "id": 10,
+  "prompt_sha256": "0e47c410ee3d876ddc8f884d875d988b46230875719886f595d1b1010e7acb73",
+  "describes_company": false,
+  "reason": "The message asks for a task: putting together an approval deck with an Instagram preview, carousel frames and headline options to compare. The organic skincare brand is a client, so it's a third party the person doesn't sell. The message also doesn't describe the person's own company or product beyond saying they make ad concepts for clients.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:31:02.808Z"
+}

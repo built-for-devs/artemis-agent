@@ -1,0 +1,62 @@
+{
+  "skill": "product-marketing",
+  "id": 2,
+  "prompt_sha256": "d79b773913573b80659c259224ed3e323c1f475209ab53be955d61a966f907e5",
+  "describes_company": true,
+  "reason": "The person describes their own product: it now has an enterprise tier, and it is for Product Managers and, now also, VPs of Engineering. The message doesn't say what the product does, what category it's in, or what the company is called, so most fields are left empty.",
+  "context": {
+    "positioningStatement": "",
+    "productCategory": "",
+    "businessModel": "Tiered offering that now includes a new enterprise tier",
+    "coreProblem": "",
+    "icpDefinition": {
+      "definition": "Product Managers and VPs of Engineering",
+      "decisionMaker": "",
+      "primaryUseCase": "",
+      "jobsToBeDone": []
+    },
+    "messagingPillars": [],
+    "keyDifferentiators": "",
+    "competitiveLandscape": [],
+    "whyAlternativesFallShort": "",
+    "customerLanguage": {
+      "verbatims": []
+    },
+    "proofPoints": [],
+    "activeHypotheses": [],
+    "brandVoice": "",
+    "wordsToUse": [],
+    "wordsToAvoid": [],
+    "audiences": [
+      {
+        "slug": "product-managers",
+        "name": "Product Managers",
+        "whoTheyAre": "Product Managers, the original target audience",
+        "measuredOn": "",
+        "fears": "",
+        "words": ""
+      },
+      {
+        "slug": "vp-of-engineering",
+        "name": "VP of Engineering",
+        "whoTheyAre": "VPs of Engineering, newly added to the target audience alongside the new enterprise tier",
+        "measuredOn": "",
+        "fears": "",
+        "words": ""
+      }
+    ],
+    "objections": [],
+    "switchingDynamics": {
+      "leaving": "",
+      "switchCost": "",
+      "trigger": ""
+    },
+    "learnings": {
+      "entries": [],
+      "changelog": []
+    },
+    "aiVisibility": null
+  },
+  "competitors": [],
+  "generated_at": "2026-11-28T02:38:00.342Z"
+}

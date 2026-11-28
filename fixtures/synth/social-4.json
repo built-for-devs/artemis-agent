@@ -1,0 +1,10 @@
+{
+  "skill": "social",
+  "id": 4,
+  "prompt_sha256": "8bc91562a2db0f88f6a5062f72f37c386fea2b03535eb317cb7d88d5faae5002",
+  "describes_company": false,
+  "reason": "The message asks for help with poor LinkedIn post performance (about 200 impressions, little engagement). It never says what the person's company or product is, who it serves or what it does. It only names a task, so there is no product marketing context to write.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:40:05.639Z"
+}

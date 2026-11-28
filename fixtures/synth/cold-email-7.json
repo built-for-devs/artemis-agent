@@ -1,0 +1,54 @@
+{
+  "skill": "cold-email",
+  "id": 7,
+  "prompt_sha256": "d90173e970bd9d89724e67f2034d5c4612f4681aea9e5d62d99afcfb4c86db04",
+  "describes_company": true,
+  "reason": "The message mentions the person's own product ('our expense-report tool') and the buyer they're aiming at (a VP of Finance at a 200-person company). That is a short description of what they sell and who it's for, so it counts. It doesn't give a company name, features, prices, proof points or competitors.",
+  "context": {
+    "positioningStatement": "",
+    "productCategory": "Expense-report tool",
+    "businessModel": "",
+    "coreProblem": "",
+    "icpDefinition": {
+      "definition": "Companies of about 200 employees",
+      "decisionMaker": "VP of Finance",
+      "primaryUseCase": "Expense reporting",
+      "jobsToBeDone": []
+    },
+    "messagingPillars": [],
+    "keyDifferentiators": "",
+    "competitiveLandscape": [],
+    "whyAlternativesFallShort": "",
+    "customerLanguage": {
+      "verbatims": []
+    },
+    "proofPoints": [],
+    "activeHypotheses": [],
+    "brandVoice": "",
+    "wordsToUse": [],
+    "wordsToAvoid": [],
+    "audiences": [
+      {
+        "slug": "vp-of-finance",
+        "name": "VP of Finance",
+        "whoTheyAre": "VP of Finance at a company of about 200 people",
+        "measuredOn": "",
+        "fears": "",
+        "words": ""
+      }
+    ],
+    "objections": [],
+    "switchingDynamics": {
+      "leaving": "",
+      "switchCost": "",
+      "trigger": ""
+    },
+    "learnings": {
+      "entries": [],
+      "changelog": []
+    },
+    "aiVisibility": null
+  },
+  "competitors": [],
+  "generated_at": "2026-11-28T02:32:53.394Z"
+}

@@ -1,0 +1,10 @@
+{
+  "skill": "emails",
+  "id": 5,
+  "prompt_sha256": "24a8092baf110ceb8cd433712fa7ecf38021a3f6f6c49f4f80a758dc5c13fe7e",
+  "describes_company": false,
+  "reason": "The message asks about a task: when to send the emails in an onboarding sequence. It mentions a signup flow, but it never says what the company or product is, who it's for, or what it does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:34:59.454Z"
+}

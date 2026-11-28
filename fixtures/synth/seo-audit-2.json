@@ -1,0 +1,10 @@
+{
+  "skill": "seo-audit",
+  "id": 2,
+  "prompt_sha256": "826c850a19a4f849e4ea28b5f2718a0ac92651ad8fae78d8b2fa72f29ec67584",
+  "describes_company": false,
+  "reason": "The message is an SEO question about why one page is stuck on page 3 for the keyword 'project management software'. Having a page that targets that keyword doesn't clearly mean they sell project management software. It could be a review site, an affiliate site or a content site. The message never says what the company is, who it's for or what it does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:39:39.213Z"
+}

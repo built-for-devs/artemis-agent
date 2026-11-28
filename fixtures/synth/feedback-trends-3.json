@@ -1,0 +1,10 @@
+{
+  "skill": "feedback-trends",
+  "id": 3,
+  "prompt_sha256": "9d9db6363211e6705c2b4d0f5cb4d9fa8ce66949321f9e004ae9c91fcb1228ca",
+  "describes_company": false,
+  "reason": "The message asks what developers have been requesting most lately. It doesn't say what the person's company or product is, who it serves, or what it does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:35:26.179Z"
+}

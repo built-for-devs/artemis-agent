@@ -1,0 +1,73 @@
+{
+  "skill": "reverse-engineer-marketing",
+  "id": 15,
+  "prompt_sha256": "92a383ca569aecc15f255e7bff6d33b04921e702abbdf6dccd4f96f990bf490e",
+  "describes_company": true,
+  "reason": "The person says their company sells project management software at plane.so, which describes their own product. They name ClickUp, Asana and Monday as the competitors they want to compare against.",
+  "context": {
+    "positioningStatement": "",
+    "productCategory": "Project management software",
+    "businessModel": "",
+    "coreProblem": "",
+    "icpDefinition": {
+      "definition": "",
+      "decisionMaker": "",
+      "primaryUseCase": "Project management",
+      "jobsToBeDone": []
+    },
+    "messagingPillars": [],
+    "keyDifferentiators": "",
+    "competitiveLandscape": [
+      {
+        "name": "ClickUp",
+        "notes": "Named by the person as a competitor."
+      },
+      {
+        "name": "Asana",
+        "notes": "Named by the person as a competitor."
+      },
+      {
+        "name": "Monday",
+        "notes": "Named by the person as a competitor."
+      }
+    ],
+    "whyAlternativesFallShort": "",
+    "customerLanguage": {
+      "verbatims": []
+    },
+    "proofPoints": [],
+    "activeHypotheses": [],
+    "brandVoice": "",
+    "wordsToUse": [],
+    "wordsToAvoid": [],
+    "audiences": [],
+    "objections": [],
+    "switchingDynamics": {
+      "leaving": "",
+      "switchCost": "",
+      "trigger": ""
+    },
+    "learnings": {
+      "entries": [],
+      "changelog": []
+    },
+    "aiVisibility": null,
+    "companyName": "Plane",
+    "homepageUrl": "plane.so"
+  },
+  "competitors": [
+    {
+      "name": "ClickUp",
+      "homepageUrl": null
+    },
+    {
+      "name": "Asana",
+      "homepageUrl": null
+    },
+    {
+      "name": "Monday",
+      "homepageUrl": null
+    }
+  ],
+  "generated_at": "2026-11-28T02:39:04.828Z"
+}

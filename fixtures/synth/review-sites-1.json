@@ -1,0 +1,64 @@
+{
+  "skill": "review-sites",
+  "id": 1,
+  "prompt_sha256": "439669cf7604879c408dc3534ec579940edb1340de6f66ea7dafcba24bf19716",
+  "describes_company": true,
+  "reason": "The message names the person's own company (Quillbeam), the audience it serves (data platform engineers), and implies what the product does: customers publish schemas to production with it. It names no competitors or alternatives.",
+  "context": {
+    "positioningStatement": "",
+    "productCategory": "",
+    "businessModel": "",
+    "coreProblem": "",
+    "icpDefinition": {
+      "definition": "Data platform engineers",
+      "decisionMaker": "",
+      "primaryUseCase": "Publishing schemas to production",
+      "jobsToBeDone": [
+        "Publish a schema to production"
+      ]
+    },
+    "messagingPillars": [],
+    "keyDifferentiators": "",
+    "competitiveLandscape": [],
+    "whyAlternativesFallShort": "",
+    "customerLanguage": {
+      "verbatims": []
+    },
+    "proofPoints": [
+      {
+        "claim": "About 10 customers per week who have published a schema to production can be asked for a review",
+        "evidence": "stated by the person in the request; not yet verified",
+        "whereUsable": [
+          "review collection planning"
+        ]
+      }
+    ],
+    "activeHypotheses": [],
+    "brandVoice": "",
+    "wordsToUse": [],
+    "wordsToAvoid": [],
+    "audiences": [
+      {
+        "slug": "data-platform-engineers",
+        "name": "Data platform engineers",
+        "whoTheyAre": "Data platform engineers who use Quillbeam, including customers who have published a schema to production",
+        "measuredOn": "",
+        "fears": "",
+        "words": ""
+      }
+    ],
+    "objections": [],
+    "switchingDynamics": {
+      "leaving": "",
+      "switchCost": "",
+      "trigger": ""
+    },
+    "learnings": {
+      "entries": [],
+      "changelog": []
+    },
+    "aiVisibility": null
+  },
+  "competitors": [],
+  "generated_at": "2026-11-28T02:39:08.488Z"
+}

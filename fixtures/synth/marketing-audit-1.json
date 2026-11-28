@@ -1,0 +1,10 @@
+{
+  "skill": "marketing-audit",
+  "id": 1,
+  "prompt_sha256": "062d2b7225af39ab5f6db1c0cb366f25ef97928f546b7e3d31b67f919e6b190b",
+  "describes_company": false,
+  "reason": "The message asks for an audit task. It names a domain (burrowcache.dev) and an audience label (\"platform-teams\"), but it doesn't say what the product is, what it does or who it's for. It also doesn't say the domain belongs to the person, so there's no company description to build a context from.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:36:21.555Z"
+}

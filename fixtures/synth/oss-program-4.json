@@ -1,0 +1,10 @@
+{
+  "skill": "oss-program",
+  "id": 4,
+  "prompt_sha256": "b95e08bb8bb322313cac04769459eb68a147883db342544a79c41f9ae0cc1fa4",
+  "describes_company": false,
+  "reason": "The message asks for a task (planning an open source strategy) and says no repo is connected. It doesn't say what the company or product is, who it serves, or what it does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:37:20.287Z"
+}

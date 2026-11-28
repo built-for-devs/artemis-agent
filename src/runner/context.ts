@@ -28,8 +28,17 @@ export interface RunContext {
   rubric: Rubric | null;
 }
 
+/** Quiver Hosted stores audiences as a list of { slug, name, ... }; older contexts use a map keyed by slug. */
+function audienceMap(raw: unknown): unknown {
+  if (!Array.isArray(raw)) return raw;
+  const entries = raw
+    .filter((a): a is Record<string, unknown> => typeof a === "object" && a !== null && typeof (a as Record<string, unknown>)["slug"] === "string")
+    .map((a) => [String(a["slug"]), a] as const);
+  return entries.length > 0 ? Object.fromEntries(entries) : undefined;
+}
+
 export function pickAudience(context: Record<string, unknown>, requested: string | undefined): RunContext["audience"] {
-  const map = context["audiences"];
+  const map = audienceMap(context["audiences"]);
   if (map && typeof map === "object" && !Array.isArray(map)) {
     const entries = Object.entries(map as Record<string, unknown>);
     if (requested) {

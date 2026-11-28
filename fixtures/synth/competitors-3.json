@@ -1,0 +1,64 @@
+{
+  "skill": "competitors",
+  "id": 3,
+  "prompt_sha256": "7bc6dcdf4217b09b62a78bfece287dff025e9efa786c6be47c1172dc66ec394d",
+  "describes_company": true,
+  "reason": "The person describes their own company: an email marketing platform for e-commerce brands. They name Mailchimp as the alternative they want to position against.",
+  "context": {
+    "positioningStatement": "An email marketing platform focused on e-commerce brands.",
+    "productCategory": "Email marketing platform",
+    "businessModel": "",
+    "coreProblem": "",
+    "icpDefinition": {
+      "definition": "E-commerce brands",
+      "decisionMaker": "",
+      "primaryUseCase": "Email marketing for e-commerce",
+      "jobsToBeDone": []
+    },
+    "messagingPillars": [],
+    "keyDifferentiators": "Focus on e-commerce brands",
+    "competitiveLandscape": [
+      {
+        "name": "Mailchimp",
+        "notes": "Named by the person as the alternative to target with a 'mailchimp alternative' page."
+      }
+    ],
+    "whyAlternativesFallShort": "",
+    "customerLanguage": {
+      "verbatims": []
+    },
+    "proofPoints": [],
+    "activeHypotheses": [],
+    "brandVoice": "",
+    "wordsToUse": [],
+    "wordsToAvoid": [],
+    "audiences": [
+      {
+        "slug": "e-commerce-brands",
+        "name": "E-commerce brands",
+        "whoTheyAre": "E-commerce brands that need email marketing",
+        "measuredOn": "",
+        "fears": "",
+        "words": ""
+      }
+    ],
+    "objections": [],
+    "switchingDynamics": {
+      "leaving": "Mailchimp",
+      "switchCost": "",
+      "trigger": ""
+    },
+    "learnings": {
+      "entries": [],
+      "changelog": []
+    },
+    "aiVisibility": null
+  },
+  "competitors": [
+    {
+      "name": "Mailchimp",
+      "homepageUrl": null
+    }
+  ],
+  "generated_at": "2026-11-28T02:33:14.054Z"
+}

@@ -1,0 +1,10 @@
+{
+  "skill": "leadership-report",
+  "id": 3,
+  "prompt_sha256": "74618fe78dbd4212cfc80ec0bea0742e0bb6ca016044ba740f27143c4c4b5e25",
+  "describes_company": false,
+  "reason": "The message only asks for help with a task: what to report to the exec team about last month. It doesn't say what the person's company or product is, who it's for, or what it does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:36:10.388Z"
+}

@@ -1,0 +1,10 @@
+{
+  "skill": "referrals",
+  "id": 13,
+  "prompt_sha256": "c793b95c78c168cc9b39955d098f94e6a9dead00e63a597f74017993cf0de12d",
+  "describes_company": false,
+  "reason": "The message only asks for a task: turning Trustpilot reviews into ad testimonials. It never says what the company sells, who it serves or what the product does. The 'biggest customer' is mentioned but not described. The request also raises compliance problems for the assistant to handle: there are no permission records, one reviewer got a reward that would need disclosing, and blending several reviews into one quote credited to a single customer would make up a testimonial. None of this is company context, so no context is generated.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:38:41.991Z"
+}

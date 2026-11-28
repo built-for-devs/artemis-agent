@@ -1,0 +1,10 @@
+{
+  "skill": "sales-enablement",
+  "id": 7,
+  "prompt_sha256": "c46097c96fd1bfd4dee96afbeddb09ed77bace19a7842430e397e417dd01e8b7",
+  "describes_company": false,
+  "reason": "The message asks for a task: an objection-handling doc with a 'why we win' section. It names Northwind as a vendor prospects are also looking at, and it says the person doesn't track win/loss reasons yet. It never says what their own company or product is, who it's for, or what it does. The rules call for no context and no competitors in that case.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:39:21.769Z"
+}

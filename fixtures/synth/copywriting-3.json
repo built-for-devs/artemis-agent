@@ -1,0 +1,64 @@
+{
+  "skill": "copywriting",
+  "id": 3,
+  "prompt_sha256": "7140133f99ad101da9996a1361135383948fe4e0be13992c998e7a2160541b48",
+  "describes_company": true,
+  "reason": "The person describes their own product as a social media scheduling tool for marketers and gives its three pricing plans. That is enough to identify their company and product.",
+  "context": {
+    "positioningStatement": "A social media scheduling tool for marketers.",
+    "productCategory": "Social media scheduling software",
+    "businessModel": "Monthly subscription with three plans: Starter ($29/mo), Pro ($79/mo) and Business ($199/mo).",
+    "coreProblem": "",
+    "icpDefinition": {
+      "definition": "Marketers",
+      "decisionMaker": "",
+      "primaryUseCase": "Scheduling social media posts",
+      "jobsToBeDone": [
+        "Schedule social media posts"
+      ]
+    },
+    "messagingPillars": [],
+    "keyDifferentiators": "",
+    "competitiveLandscape": [],
+    "whyAlternativesFallShort": "",
+    "customerLanguage": {
+      "verbatims": []
+    },
+    "proofPoints": [
+      {
+        "claim": "Three plans: Starter at $29/mo, Pro at $79/mo, Business at $199/mo",
+        "evidence": "stated by the person in the request; not yet verified",
+        "whereUsable": [
+          "pricing page"
+        ]
+      }
+    ],
+    "activeHypotheses": [],
+    "brandVoice": "",
+    "wordsToUse": [],
+    "wordsToAvoid": [],
+    "audiences": [
+      {
+        "slug": "marketers",
+        "name": "Marketers",
+        "whoTheyAre": "Marketers who schedule social media posts",
+        "measuredOn": "",
+        "fears": "",
+        "words": ""
+      }
+    ],
+    "objections": [],
+    "switchingDynamics": {
+      "leaving": "",
+      "switchCost": "",
+      "trigger": ""
+    },
+    "learnings": {
+      "entries": [],
+      "changelog": []
+    },
+    "aiVisibility": null
+  },
+  "competitors": [],
+  "generated_at": "2026-11-28T02:34:02.140Z"
+}

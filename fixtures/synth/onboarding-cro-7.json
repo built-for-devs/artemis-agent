@@ -1,0 +1,45 @@
+{
+  "skill": "onboarding-cro",
+  "id": 7,
+  "prompt_sha256": "7cbbaf9019ccbd66705612891288e7633b43a3c580c64c9e09879cb7ce03871e",
+  "describes_company": true,
+  "reason": "The person says they are launching their own new B2B analytics product, so the message describes their own product, though only briefly. It doesn't give a company name, an ICP, competitors or numbers. The pricing and trial model is still undecided.",
+  "context": {
+    "positioningStatement": "",
+    "productCategory": "B2B analytics product",
+    "businessModel": "B2B; a new product about to launch. The way people try it is still undecided: the options being weighed are a free tier, a free trial, requiring a credit card, or something else.",
+    "coreProblem": "",
+    "icpDefinition": {
+      "definition": "B2B buyers (not further specified)",
+      "decisionMaker": "",
+      "primaryUseCase": "",
+      "jobsToBeDone": []
+    },
+    "messagingPillars": [],
+    "keyDifferentiators": "",
+    "competitiveLandscape": [],
+    "whyAlternativesFallShort": "",
+    "customerLanguage": {
+      "verbatims": []
+    },
+    "proofPoints": [],
+    "activeHypotheses": [],
+    "brandVoice": "",
+    "wordsToUse": [],
+    "wordsToAvoid": [],
+    "audiences": [],
+    "objections": [],
+    "switchingDynamics": {
+      "leaving": "",
+      "switchCost": "",
+      "trigger": ""
+    },
+    "learnings": {
+      "entries": [],
+      "changelog": []
+    },
+    "aiVisibility": null
+  },
+  "competitors": [],
+  "generated_at": "2026-11-28T02:37:21.554Z"
+}

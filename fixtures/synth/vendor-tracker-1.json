@@ -1,0 +1,10 @@
+{
+  "skill": "vendor-tracker",
+  "id": 1,
+  "prompt_sha256": "011b8e43dcef5398cbbc9109495f1dd3185faa04277afac79dbf96f11b325d93",
+  "describes_company": false,
+  "reason": "The message asks to add a third-party vendor, Loomis Research, an agency that runs a developer survey, to a vendor register and then review the register. It describes a vendor the person buys from, not a company or product they sell, so it does not describe the person's own company.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:40:35.823Z"
+}

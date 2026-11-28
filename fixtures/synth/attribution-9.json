@@ -1,0 +1,10 @@
+{
+  "skill": "attribution",
+  "id": 9,
+  "prompt_sha256": "28c3d99e5115767a4aef26a277e459478c50eb318f6ec8911137b3bcf4c3b2bb",
+  "describes_company": false,
+  "reason": "The message asks a technical question about how their booking webhook handles PostHog analytics timeouts and failures. It mentions a booking flow, but it never says what the company sells, who it serves or what the product does. There is not enough here to build a marketing context.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:32:07.113Z"
+}

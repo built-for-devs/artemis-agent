@@ -1,0 +1,10 @@
+{
+  "skill": "ai-seo",
+  "id": 6,
+  "prompt_sha256": "8f65146ed362d6878968266056e25517268576337c3158e351edb9706326129e",
+  "describes_company": false,
+  "reason": "The message asks for a task (an SEO audit) and mentions a drop in traffic. It never says what the company or product is, who it serves, or what it does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:31:35.666Z"
+}

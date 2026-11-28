@@ -1,0 +1,10 @@
+{
+  "skill": "dogfooding",
+  "id": 3,
+  "prompt_sha256": "7df17a1ce67190b8aa877fcab32bafe2b63c124c86f1c953f5d66d36930c6046",
+  "describes_company": false,
+  "reason": "The message only asks for a task: write a dogfooding report from a friction log, with Linear connected. It doesn't describe the person's own company, product, customers or what they do. Linear is a connected tool, not a competitor.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:34:55.774Z"
+}

@@ -1,0 +1,10 @@
+{
+  "skill": "popups",
+  "id": 4,
+  "prompt_sha256": "5a7a0ff34017b1a08e550c692f12b89546c9715832afa7c1d37c1ed182522abf",
+  "describes_company": false,
+  "reason": "The message asks for a task: which blog popups will grow an email list. It says the blog covers email marketing, but it never says what the company sells, who its customers are, or what its product does. That's not enough to build a product marketing context without making things up.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:37:47.230Z"
+}

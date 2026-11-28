@@ -1,0 +1,61 @@
+{
+  "skill": "sales-enablement",
+  "id": 1,
+  "prompt_sha256": "a25f2ac276c20da572fc181fc8a29f9146bcd2b757557af18d582c4b4bc8aa92",
+  "describes_company": true,
+  "reason": "The message describes the person's own product: a B2B SaaS employee engagement platform sold to HR directors at companies with 500-5000 employees, differentiated by real-time pulse surveys with AI-powered insights.",
+  "context": {
+    "positioningStatement": "An employee engagement platform for HR directors at companies with 500-5000 employees, offering real-time pulse surveys with AI-powered insights.",
+    "productCategory": "Employee engagement platform (B2B SaaS)",
+    "businessModel": "B2B SaaS",
+    "coreProblem": "",
+    "icpDefinition": {
+      "definition": "Companies with 500-5000 employees",
+      "decisionMaker": "HR director",
+      "primaryUseCase": "Measuring employee engagement through real-time pulse surveys with AI-powered insights",
+      "jobsToBeDone": []
+    },
+    "messagingPillars": [
+      {
+        "pillar": "Real-time pulse surveys"
+      },
+      {
+        "pillar": "AI-powered insights"
+      }
+    ],
+    "keyDifferentiators": "Real-time pulse surveys with AI-powered insights",
+    "competitiveLandscape": [],
+    "whyAlternativesFallShort": "",
+    "customerLanguage": {
+      "verbatims": []
+    },
+    "proofPoints": [],
+    "activeHypotheses": [],
+    "brandVoice": "",
+    "wordsToUse": [],
+    "wordsToAvoid": [],
+    "audiences": [
+      {
+        "slug": "hr-directors",
+        "name": "HR directors",
+        "whoTheyAre": "HR directors at companies with 500-5000 employees",
+        "measuredOn": "",
+        "fears": "",
+        "words": ""
+      }
+    ],
+    "objections": [],
+    "switchingDynamics": {
+      "leaving": "",
+      "switchCost": "",
+      "trigger": ""
+    },
+    "learnings": {
+      "entries": [],
+      "changelog": []
+    },
+    "aiVisibility": null
+  },
+  "competitors": [],
+  "generated_at": "2026-11-28T02:39:19.799Z"
+}

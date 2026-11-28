@@ -1,0 +1,10 @@
+{
+  "skill": "community-marketing",
+  "id": 5,
+  "prompt_sha256": "851d816d422fb4b34898592cb2dc2f983597464f6c2ba1f9240b80398fb2ce3f",
+  "describes_company": false,
+  "reason": "The message asks how to judge whether a stalled community can be saved. It never says what the person's company or product is, who it serves or what it does. The community is the subject of the task, not a product they sell.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:32:57.617Z"
+}

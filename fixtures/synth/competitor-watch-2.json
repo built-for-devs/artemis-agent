@@ -1,0 +1,10 @@
+{
+  "skill": "competitor-watch",
+  "id": 2,
+  "prompt_sha256": "f90a422b538b5e39183a2fdf6a8520a9b617868661db941555af06aa362d1471",
+  "describes_company": false,
+  "reason": "The message asks for a task: check what Hookmill changed this week, since the intel on it is nine days old. Hookmill is a third party being tracked. The message doesn't say what the person's own company or product is, who it serves or what it does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:33:09.336Z"
+}

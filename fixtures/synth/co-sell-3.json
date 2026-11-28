@@ -1,0 +1,10 @@
+{
+  "skill": "co-sell",
+  "id": 3,
+  "prompt_sha256": "bc49e49d33c14e7d995ce83bec7eb1421b305be5fb81292166527e7115d0bd4b",
+  "describes_company": false,
+  "reason": "The message asks how to set up a partnership between sales teams. It names Marrow, a third party, but says nothing about what the person's own company sells, who it is for or what it does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:32:42.132Z"
+}

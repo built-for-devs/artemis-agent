@@ -1,0 +1,52 @@
+{
+  "skill": "seo-audit",
+  "id": 4,
+  "prompt_sha256": "0cd03a1ac8c0429fb16b104fe21c292a6af3deff11ed00f4423e205a727cfc05",
+  "describes_company": true,
+  "reason": "Most of the message is a task (a technical SEO review), but it also describes the person's own business: an e-commerce site with about 50,000 products and faceted navigation. It doesn't say what they sell, who buys it, or the company name, so the context stays minimal.",
+  "context": {
+    "positioningStatement": "",
+    "productCategory": "E-commerce store",
+    "businessModel": "Online retail (e-commerce site selling a large product catalog)",
+    "coreProblem": "",
+    "icpDefinition": {
+      "definition": "",
+      "decisionMaker": "",
+      "primaryUseCase": "",
+      "jobsToBeDone": []
+    },
+    "messagingPillars": [],
+    "keyDifferentiators": "",
+    "competitiveLandscape": [],
+    "whyAlternativesFallShort": "",
+    "customerLanguage": {
+      "verbatims": []
+    },
+    "proofPoints": [
+      {
+        "claim": "The company's e-commerce site carries about 50,000 products",
+        "evidence": "stated by the person in the request; not yet verified",
+        "whereUsable": []
+      }
+    ],
+    "activeHypotheses": [],
+    "brandVoice": "",
+    "wordsToUse": [],
+    "wordsToAvoid": [],
+    "audiences": [],
+    "objections": [],
+    "switchingDynamics": {
+      "leaving": "",
+      "switchCost": "",
+      "trigger": ""
+    },
+    "learnings": {
+      "entries": [],
+      "changelog": []
+    },
+    "aiVisibility": null,
+    "name": "the company"
+  },
+  "competitors": [],
+  "generated_at": "2026-11-28T02:39:44.134Z"
+}

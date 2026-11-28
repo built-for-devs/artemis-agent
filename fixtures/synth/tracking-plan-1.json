@@ -1,0 +1,55 @@
+{
+  "skill": "tracking-plan",
+  "id": 1,
+  "prompt_sha256": "58716b763494a8882c2a0f04ba3532325893f573d3cdb7535494a26ed86b2156",
+  "describes_company": true,
+  "reason": "The person says \"our CI product\", which makes it their own continuous integration product. They also say it is for DevOps engineers, list its surfaces (web app, CLI, API, docs) and define activation as the first green pipeline run. The message gives no company name, competitors, figures or brand voice.",
+  "context": {
+    "name": "the company",
+    "positioningStatement": "",
+    "productCategory": "Continuous integration (CI) product",
+    "businessModel": "",
+    "coreProblem": "",
+    "icpDefinition": {
+      "definition": "DevOps engineers",
+      "decisionMaker": "",
+      "primaryUseCase": "Running CI pipelines; activation is the first green pipeline run",
+      "jobsToBeDone": []
+    },
+    "messagingPillars": [],
+    "keyDifferentiators": "",
+    "competitiveLandscape": [],
+    "whyAlternativesFallShort": "",
+    "customerLanguage": {
+      "verbatims": []
+    },
+    "proofPoints": [],
+    "activeHypotheses": [],
+    "brandVoice": "",
+    "wordsToUse": [],
+    "wordsToAvoid": [],
+    "audiences": [
+      {
+        "slug": "devops-engineers",
+        "name": "DevOps engineers",
+        "whoTheyAre": "Engineers who use the CI product through its web app, CLI, API and docs",
+        "measuredOn": "",
+        "fears": "",
+        "words": ""
+      }
+    ],
+    "objections": [],
+    "switchingDynamics": {
+      "leaving": "",
+      "switchCost": "",
+      "trigger": ""
+    },
+    "learnings": {
+      "entries": [],
+      "changelog": []
+    },
+    "aiVisibility": null
+  },
+  "competitors": [],
+  "generated_at": "2026-11-28T02:40:36.381Z"
+}

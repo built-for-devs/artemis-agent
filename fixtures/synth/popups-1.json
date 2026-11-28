@@ -1,0 +1,45 @@
+{
+  "skill": "popups",
+  "id": 1,
+  "prompt_sha256": "673eff507a51c3df807a0ae5cfdb9906f916ef8655676128a80dd818d1e08409",
+  "describes_company": true,
+  "reason": "The person describes their own product: a SaaS social media scheduling tool with a landing page where visitors sign up.",
+  "context": {
+    "positioningStatement": "",
+    "productCategory": "Social media scheduling tool (SaaS)",
+    "businessModel": "SaaS with self-serve sign-up from a landing page",
+    "coreProblem": "",
+    "icpDefinition": {
+      "definition": "",
+      "decisionMaker": "",
+      "primaryUseCase": "Scheduling social media posts",
+      "jobsToBeDone": []
+    },
+    "messagingPillars": [],
+    "keyDifferentiators": "",
+    "competitiveLandscape": [],
+    "whyAlternativesFallShort": "",
+    "customerLanguage": {
+      "verbatims": []
+    },
+    "proofPoints": [],
+    "activeHypotheses": [],
+    "brandVoice": "",
+    "wordsToUse": [],
+    "wordsToAvoid": [],
+    "audiences": [],
+    "objections": [],
+    "switchingDynamics": {
+      "leaving": "",
+      "switchCost": "",
+      "trigger": ""
+    },
+    "learnings": {
+      "entries": [],
+      "changelog": []
+    },
+    "aiVisibility": null
+  },
+  "competitors": [],
+  "generated_at": "2026-11-28T02:37:42.299Z"
+}

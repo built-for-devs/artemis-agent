@@ -1,0 +1,10 @@
+{
+  "skill": "churn-watch",
+  "id": 3,
+  "prompt_sha256": "6d0ddda66596f89d9a170e83ff5f981e44383cb69b71519ad7600747d568fa7d",
+  "describes_company": false,
+  "reason": "The message 'anyone slipping away' is a short request, most likely asking which customers are at risk of churning. It doesn't say what the person's company or product is, who it's for, or what it does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:32:35.258Z"
+}

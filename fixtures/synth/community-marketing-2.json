@@ -1,0 +1,10 @@
+{
+  "skill": "community-marketing",
+  "id": 2,
+  "prompt_sha256": "4a2f0dc5e880e537685dbb4c65b2513351fd8009c5f24dbba4fdd8cecb96d946",
+  "describes_company": false,
+  "reason": "The message asks for help with a community engagement problem: 40 members three weeks after launch, with only 2-3 posting regularly. It doesn't say what the company or product is, who it's for, or what it does. The community is the subject of the question, not a description of what the person sells. There's no basis for a product marketing context.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:32:58.328Z"
+}

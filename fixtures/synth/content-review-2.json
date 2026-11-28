@@ -1,0 +1,10 @@
+{
+  "skill": "content-review",
+  "id": 2,
+  "prompt_sha256": "d3bae7d00c182f8bdbce51342ff7800bfd9247a8f2308853be3d48eb08f2d358",
+  "describes_company": false,
+  "reason": "The message only asks for a task: a brand-consistency review of some pasted text. The text itself is a placeholder, and the message says nothing about the person's company, product, customers or market.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:33:25.762Z"
+}

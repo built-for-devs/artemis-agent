@@ -1,0 +1,10 @@
+{
+  "skill": "image",
+  "id": 1,
+  "prompt_sha256": "a24ec6d064e94659572f65e3e36ed13a0edcc20245e55e8ac2a69a5d5a6bd464",
+  "describes_company": false,
+  "reason": "The message only asks for a task (a hero image for a blog post about email deliverability). It does not say what the person's company or product is, who it serves, or what it does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:35:33.321Z"
+}

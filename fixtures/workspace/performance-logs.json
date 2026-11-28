@@ -1,0 +1,101 @@
+[
+  {
+    "id": "plog_1",
+    "orgId": "org_relaywire",
+    "artifactId": "art_206",
+    "campaignId": "cmp_replay",
+    "logType": "artifact",
+    "metrics": {
+      "sent": 2380,
+      "opens": 1012,
+      "clicks": 143,
+      "signups": 17
+    },
+    "qualitativeNotes": "Replay early-access link drove most clicks.",
+    "whatWorked": "Launch-led subject line",
+    "whatDidnt": "Second CTA ignored",
+    "proposedContextUpdates": null,
+    "contextUpdateStatus": "none",
+    "recordedBy": "user_tessa",
+    "recordedAt": "2026-11-12T10:00:00.000Z",
+    "periodStart": "2026-11-05T00:00:00.000Z",
+    "periodEnd": "2026-11-11T00:00:00.000Z"
+  },
+  {
+    "id": "plog_2",
+    "orgId": "org_relaywire",
+    "artifactId": null,
+    "campaignId": "cmp_hookstack",
+    "logType": "campaign",
+    "metrics": {
+      "deals_won": 7,
+      "target": 10,
+      "pipeline_usd": 184000
+    },
+    "qualitativeNotes": "Ordering won most deals; SSO claim was challenged once.",
+    "whatWorked": "Ordering story",
+    "whatDidnt": "Unverified ✗ marks",
+    "proposedContextUpdates": null,
+    "contextUpdateStatus": "none",
+    "recordedBy": "user_tessa",
+    "recordedAt": "2026-10-02T10:00:00.000Z",
+    "periodStart": "2026-07-01T00:00:00.000Z",
+    "periodEnd": "2026-09-30T00:00:00.000Z"
+  },
+  {
+    "id": "plog_3",
+    "orgId": "org_relaywire",
+    "artifactId": null,
+    "campaignId": "cmp_unassigned",
+    "logType": "context_proposal",
+    "metrics": null,
+    "qualitativeNotes": "artemis:context-proposal, research entry r_6",
+    "whatWorked": null,
+    "whatDidnt": null,
+    "proposedContextUpdates": [
+      {
+        "field": "customerLanguage",
+        "op": "add",
+        "items": [
+          {
+            "quote": "Out-of-order events broke our customers' ledgers twice in a month.",
+            "source": "Win-loss interview, Northbeam, 2026-10-30 (r_6)"
+          }
+        ],
+        "rationale": "Verbatim from r_6; the ordering pillar has no customer quote yet.",
+        "status": "pending"
+      }
+    ],
+    "contextUpdateStatus": "pending",
+    "recordedBy": "user_tessa",
+    "recordedAt": "2026-11-19T10:00:00.000Z",
+    "periodStart": null,
+    "periodEnd": null
+  },
+  {
+    "id": "plog_4",
+    "orgId": "org_relaywire",
+    "artifactId": null,
+    "campaignId": "cmp_unassigned",
+    "logType": "context_proposal",
+    "metrics": null,
+    "qualitativeNotes": "artemis:context-proposal",
+    "whatWorked": null,
+    "whatDidnt": null,
+    "proposedContextUpdates": [
+      {
+        "field": "productCategory",
+        "op": "correct",
+        "value": "Event streaming platform",
+        "what_is_wrong": "Too narrow",
+        "rationale": "One analyst call.",
+        "status": "rejected"
+      }
+    ],
+    "contextUpdateStatus": "rejected",
+    "recordedBy": "user_marco",
+    "recordedAt": "2026-09-08T10:00:00.000Z",
+    "periodStart": null,
+    "periodEnd": null
+  }
+]

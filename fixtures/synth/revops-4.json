@@ -1,0 +1,10 @@
+{
+  "skill": "revops",
+  "id": 4,
+  "prompt_sha256": "a2285dbae1a2de2e10348b0ac5422769ffe693cb4b262c48df4ad5def9de25b2",
+  "describes_company": false,
+  "reason": "The message only asks which RevOps metrics to track for a leadership dashboard. It doesn't say what the person's company sells, who it sells to or what its product does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:39:08.485Z"
+}

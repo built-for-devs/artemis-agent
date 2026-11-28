@@ -1,0 +1,54 @@
+{
+  "skill": "strategy",
+  "id": 1,
+  "prompt_sha256": "250be0715fa2817dd2a18a52c9a15d51b3d7c810cb37a41e04ddc38c88b9f850",
+  "describes_company": true,
+  "reason": "The message mostly asks for a marketing strategy, but it also says who the company is for: the audience is backend leads, and the company is at Series A. It doesn't say what the product is or does, so the context only covers the audience. Funding stage and Aiko's time (owner, about 6 hours a week) are about resourcing, not product marketing, so I left them out. No competitors are named.",
+  "context": {
+    "positioningStatement": "",
+    "productCategory": "",
+    "businessModel": "",
+    "coreProblem": "",
+    "icpDefinition": {
+      "definition": "Backend leads",
+      "decisionMaker": "",
+      "primaryUseCase": "",
+      "jobsToBeDone": []
+    },
+    "messagingPillars": [],
+    "keyDifferentiators": "",
+    "competitiveLandscape": [],
+    "whyAlternativesFallShort": "",
+    "customerLanguage": {
+      "verbatims": []
+    },
+    "proofPoints": [],
+    "activeHypotheses": [],
+    "brandVoice": "",
+    "wordsToUse": [],
+    "wordsToAvoid": [],
+    "audiences": [
+      {
+        "slug": "backend-leads",
+        "name": "Backend leads",
+        "whoTheyAre": "Backend leads, the audience the person named",
+        "measuredOn": "",
+        "fears": "",
+        "words": ""
+      }
+    ],
+    "objections": [],
+    "switchingDynamics": {
+      "leaving": "",
+      "switchCost": "",
+      "trigger": ""
+    },
+    "learnings": {
+      "entries": [],
+      "changelog": []
+    },
+    "aiVisibility": null
+  },
+  "competitors": [],
+  "generated_at": "2026-11-28T02:40:26.668Z"
+}

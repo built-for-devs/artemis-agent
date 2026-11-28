@@ -1,0 +1,10 @@
+{
+  "skill": "prospect-scan",
+  "id": 1,
+  "prompt_sha256": "ad030f9422bbbc674a28d6f10086efc4f9dc9fd216081effacce1333f08936ca",
+  "describes_company": false,
+  "reason": "The message asks for a prospecting task: find 10 teams in the ml-platform-engineers audience, leaving out customers and competitors, within a 120-day window. It doesn't say what the person's company or product is, who it's for, or what it does, and it names no competitors.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:38:11.894Z"
+}

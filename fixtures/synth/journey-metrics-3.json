@@ -1,0 +1,10 @@
+{
+  "skill": "journey-metrics",
+  "id": 3,
+  "prompt_sha256": "671e6829cc04c881ba8ad004129eea2d6860008a59f829e26d34d6793dcc99ff",
+  "describes_company": false,
+  "reason": "The message asks how long it takes people to get value from 'plumbline', but it never says what Plumbline is, who it's for, or what it does. It also doesn't say Plumbline is the person's own product. It names a product and asks a question without describing a company, so there is no company context to extract.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:35:55.235Z"
+}

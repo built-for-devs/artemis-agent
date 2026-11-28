@@ -1,0 +1,72 @@
+{
+  "skill": "copywriting",
+  "id": 10,
+  "prompt_sha256": "33f6a6f572bd7bd35b6ffec9c785132130c61112d59389123f3a6e590cf8b9aa",
+  "describes_company": true,
+  "reason": "The person shared hero copy they wrote for their own product's homepage. It describes the product (sends invoices when work ships and follows up with late payers), the audience (agencies), the problem (chasing clients for money) and the offer (free trial). They don't give a company name and don't name any competitors.",
+  "context": {
+    "positioningStatement": "For agencies tired of chasing clients for money, the company sends invoices automatically when the work ships and follows up with late payers, so agencies get paid without spending their evenings on it.",
+    "productCategory": "Invoicing and payment collection software for agencies",
+    "businessModel": "Free trial offered ('Try it free'); pricing not stated",
+    "coreProblem": "Agencies spend time and evenings chasing clients for payment.",
+    "icpDefinition": {
+      "definition": "Agencies that bill clients for delivered work and struggle to get paid on time",
+      "decisionMaker": "",
+      "primaryUseCase": "Automatically sending invoices when work ships and following up with late-paying clients",
+      "jobsToBeDone": [
+        "Get paid for delivered work without chasing clients",
+        "Send invoices as soon as work ships",
+        "Follow up with late payers automatically",
+        "Get evenings back from payment admin"
+      ]
+    },
+    "messagingPillars": [
+      {
+        "pillar": "Get paid, not another dashboard"
+      },
+      {
+        "pillar": "Invoices go out when the work ships"
+      },
+      {
+        "pillar": "Late payers get followed up automatically"
+      },
+      {
+        "pillar": "Get your evenings back"
+      }
+    ],
+    "keyDifferentiators": "Built by people who were tired of chasing clients for money themselves. It focuses on getting paid rather than adding another dashboard.",
+    "competitiveLandscape": [],
+    "whyAlternativesFallShort": "Agencies don't need another dashboard. Other tools add something else to look at without actually getting the agency paid.",
+    "customerLanguage": {
+      "verbatims": []
+    },
+    "proofPoints": [],
+    "activeHypotheses": [],
+    "brandVoice": "",
+    "wordsToUse": [],
+    "wordsToAvoid": [],
+    "audiences": [
+      {
+        "slug": "agencies",
+        "name": "Agencies",
+        "whoTheyAre": "Agencies that deliver client work and have to chase clients for payment",
+        "measuredOn": "",
+        "fears": "Not getting paid on time; losing evenings to chasing clients",
+        "words": "get paid, chasing clients, late payers, invoices, evenings back"
+      }
+    ],
+    "objections": [],
+    "switchingDynamics": {
+      "leaving": "Chasing client payments by hand",
+      "switchCost": "",
+      "trigger": "Being fed up with chasing clients for money"
+    },
+    "learnings": {
+      "entries": [],
+      "changelog": []
+    },
+    "aiVisibility": null
+  },
+  "competitors": [],
+  "generated_at": "2026-11-28T02:34:13.644Z"
+}

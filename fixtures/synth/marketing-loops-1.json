@@ -1,0 +1,46 @@
+{
+  "skill": "marketing-loops",
+  "id": 1,
+  "prompt_sha256": "e8657176e49735f5b17606870d8db4651e4cfa7f9e0462d943e2b8596e56d8e4",
+  "describes_company": true,
+  "reason": "The person describes their own company as 'a B2B SaaS with a content-heavy site.' That counts as a short description of what the company is, though it says very little. It doesn't name the company, the product, the customers, any competitors or any figures, so most fields are left empty.",
+  "context": {
+    "positioningStatement": "",
+    "productCategory": "B2B SaaS",
+    "businessModel": "B2B software-as-a-service",
+    "coreProblem": "",
+    "icpDefinition": {
+      "definition": "Businesses (B2B)",
+      "decisionMaker": "",
+      "primaryUseCase": "",
+      "jobsToBeDone": []
+    },
+    "messagingPillars": [],
+    "keyDifferentiators": "",
+    "competitiveLandscape": [],
+    "whyAlternativesFallShort": "",
+    "customerLanguage": {
+      "verbatims": []
+    },
+    "proofPoints": [],
+    "activeHypotheses": [],
+    "brandVoice": "",
+    "wordsToUse": [],
+    "wordsToAvoid": [],
+    "audiences": [],
+    "objections": [],
+    "switchingDynamics": {
+      "leaving": "",
+      "switchCost": "",
+      "trigger": ""
+    },
+    "learnings": {
+      "entries": [],
+      "changelog": []
+    },
+    "aiVisibility": null,
+    "name": "the company"
+  },
+  "competitors": [],
+  "generated_at": "2026-11-28T02:36:36.441Z"
+}

@@ -1,0 +1,46 @@
+{
+  "skill": "marketing-plan",
+  "id": 2,
+  "prompt_sha256": "cec00c0bb29e9b7b6f43d6399a24e2d3fa9d49c29a4da76180b97f691354fd6c",
+  "describes_company": true,
+  "reason": "The message describes the person's own company: a 4-person, pre-seed, bootstrapped team building a direct-to-consumer app that is in beta. It gives no company name, target customer, problem, features or competitors, so most fields are left empty. The stated figures ($0 paid marketing budget, 4-person team) describe the company's resources, not marketing claims, so they go in businessModel and proofPoints stays empty.",
+  "context": {
+    "name": "the company",
+    "positioningStatement": "",
+    "productCategory": "Direct-to-consumer (D2C) consumer app (in beta)",
+    "businessModel": "D2C consumer app; pre-seed and bootstrapped, preparing for an upcoming raise; 4-person team; $0 paid marketing budget",
+    "coreProblem": "",
+    "icpDefinition": {
+      "definition": "Consumers (direct-to-consumer)",
+      "decisionMaker": "",
+      "primaryUseCase": "",
+      "jobsToBeDone": []
+    },
+    "messagingPillars": [],
+    "keyDifferentiators": "",
+    "competitiveLandscape": [],
+    "whyAlternativesFallShort": "",
+    "customerLanguage": {
+      "verbatims": []
+    },
+    "proofPoints": [],
+    "activeHypotheses": [],
+    "brandVoice": "",
+    "wordsToUse": [],
+    "wordsToAvoid": [],
+    "audiences": [],
+    "objections": [],
+    "switchingDynamics": {
+      "leaving": "",
+      "switchCost": "",
+      "trigger": ""
+    },
+    "learnings": {
+      "entries": [],
+      "changelog": []
+    },
+    "aiVisibility": null
+  },
+  "competitors": [],
+  "generated_at": "2026-11-28T02:36:45.171Z"
+}

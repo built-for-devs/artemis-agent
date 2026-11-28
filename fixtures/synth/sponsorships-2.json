@@ -1,0 +1,10 @@
+{
+  "skill": "sponsorships",
+  "id": 2,
+  "prompt_sha256": "d37db9e328199da52726095cb60374a26cd82fa90738a829ec8c1a9e7e73ad28",
+  "describes_company": false,
+  "reason": "The message only asks about a task (which sponsorships to pursue). It says nothing about what the person's company or product is, who it serves, or what it does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:40:17.515Z"
+}

@@ -1,0 +1,10 @@
+{
+  "skill": "feedback-close",
+  "id": 1,
+  "prompt_sha256": "c85f7def5297372fa2706749c6d10cc24705d2868e4be5ec5626e55d0663172a",
+  "describes_company": false,
+  "reason": "The message asks for a task: check which routed feedback has shipped, update the records and draft replies to developers. It doesn't say what the company or product is, who it's for, or what it does. Mentioning developers giving feedback hints at a developer-facing product, but that isn't a description of the company.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:35:21.703Z"
+}

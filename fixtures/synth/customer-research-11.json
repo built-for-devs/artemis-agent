@@ -1,0 +1,46 @@
+{
+  "skill": "customer-research",
+  "id": 11,
+  "prompt_sha256": "3eabd8e38133d526b7977c62e1c819e8a1303dacb56e4bbccfc9eab0cd506070",
+  "describes_company": true,
+  "reason": "The person says they run a mobile fitness app, so the message is about their own product. It gives only the product type and a retention problem: users drop off after week 2. It doesn't name the company, the audience, the pricing, any features or any competitors. So the context sticks to the product category, and the week-2 drop-off appears only as their business concern, not as a customer problem or a proof point.",
+  "context": {
+    "name": "the company",
+    "positioningStatement": "",
+    "productCategory": "Mobile fitness app",
+    "businessModel": "",
+    "coreProblem": "",
+    "icpDefinition": {
+      "definition": "",
+      "decisionMaker": "",
+      "primaryUseCase": "",
+      "jobsToBeDone": []
+    },
+    "messagingPillars": [],
+    "keyDifferentiators": "",
+    "competitiveLandscape": [],
+    "whyAlternativesFallShort": "",
+    "customerLanguage": {
+      "verbatims": []
+    },
+    "proofPoints": [],
+    "activeHypotheses": [],
+    "brandVoice": "",
+    "wordsToUse": [],
+    "wordsToAvoid": [],
+    "audiences": [],
+    "objections": [],
+    "switchingDynamics": {
+      "leaving": "",
+      "switchCost": "",
+      "trigger": ""
+    },
+    "learnings": {
+      "entries": [],
+      "changelog": []
+    },
+    "aiVisibility": null
+  },
+  "competitors": [],
+  "generated_at": "2026-11-28T02:34:26.245Z"
+}

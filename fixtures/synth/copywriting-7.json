@@ -1,0 +1,10 @@
+{
+  "skill": "copywriting",
+  "id": 7,
+  "prompt_sha256": "42a120aafafa1063cde6a4f201b0ed4f7181397b360dada87114753e9ac5ae40",
+  "describes_company": false,
+  "reason": "The message is a request to review a piece of copy. The copy is a generic announcement for a 'platform' that helps businesses 'optimize their workflows', but the person never says it is their own company or product. It also gives no real detail about what the product does, who it is for, or what problem it solves. Writing a product marketing context from it would mean inventing details, so no context or competitors are returned.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:34:05.717Z"
+}

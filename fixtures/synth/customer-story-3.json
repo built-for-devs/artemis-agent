@@ -1,0 +1,10 @@
+{
+  "skill": "customer-story",
+  "id": 3,
+  "prompt_sha256": "310d57bd06b1568b376158e8361649696e4a3198cf9d1d9cad2983ad914c4ad6",
+  "describes_company": false,
+  "reason": "The message asks what to do with customer quotes. It doesn't say what the company or product is, who it's for, or what it does, and it doesn't include any quotes.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:34:25.683Z"
+}

@@ -1,0 +1,10 @@
+{
+  "skill": "lead-magnets",
+  "id": 3,
+  "prompt_sha256": "4f8333e30f1ae3b2754e4a999888d0d9806a10839fd14d9d94c5addf9b38cbf4",
+  "describes_company": false,
+  "reason": "The message is about a task: figuring out why the lead form isn't converting. It lists the form fields but never says what the company sells, who it sells to, or what the product does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:36:05.601Z"
+}

@@ -1,0 +1,10 @@
+{
+  "skill": "competitor-profiling",
+  "id": 1,
+  "prompt_sha256": "4512cc4ee91aa9aa6dcff3dc6d9e67a258ea608049d660e2e39f031a3d4709e8",
+  "describes_company": false,
+  "reason": "The message asks for profiles of three competitor URLs for sales enablement and positioning gaps. It never says what the person's own company or product is, who it serves or what it does, so it only names a task. The fixture rules say a task-only message gets no context and no competitors.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:33:02.860Z"
+}

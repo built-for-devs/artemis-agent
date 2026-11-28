@@ -1,0 +1,10 @@
+{
+  "skill": "change-pipeline",
+  "id": 1,
+  "prompt_sha256": "152f2addc74ce61fda3282adc9ac84888d09b075c08824237a18ebb707b0c2a1",
+  "describes_company": false,
+  "reason": "The message only names a task: run the change pipeline on a merge range in the shalebranch/shale repository. It doesn't say what the company or product is, who it is for, or what it does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:32:25.659Z"
+}

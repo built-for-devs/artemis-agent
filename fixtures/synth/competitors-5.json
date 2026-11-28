@@ -1,0 +1,10 @@
+{
+  "skill": "competitors",
+  "id": 5,
+  "prompt_sha256": "a7202c65fc109f7b8440cd471a0fb8c580bf37018407a8de15a990f2f4a662b6",
+  "describes_company": false,
+  "reason": "The message asks how to structure a competitor comparison hub, which is a task. It says the person has 5 main competitors but doesn't say what the company or product is, who it serves or what it does. It also names no competitors.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:33:11.978Z"
+}

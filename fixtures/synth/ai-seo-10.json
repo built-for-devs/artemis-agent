@@ -1,0 +1,10 @@
+{
+  "skill": "ai-seo",
+  "id": 10,
+  "prompt_sha256": "af0c618924eb36662b126d7db15717c2998a9b43b9cfbe8fe6efef364a337a56",
+  "describes_company": false,
+  "reason": "The message asks for help with a task: planning a content roadmap (comparison pages and 'best tools' listicles) to win ChatGPT citations, and working out how to tell if it's working. The only thing it says about the company is 'B2B SaaS', which is a business model label. It doesn't say what the product is, what it does, who it's for, or which competitors it would be compared with, so there isn't enough to build a product marketing context. No competitors are named.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:31:43.547Z"
+}

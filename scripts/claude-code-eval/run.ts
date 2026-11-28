@@ -11,14 +11,19 @@ import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
+import { loadFixtureWorkspace, loadShippedRubrics, type Workspace } from "../../src/eval/fake-quiver-workspace.ts";
 import { loadEvalCases, type EvalCase } from "../../src/eval/index.ts";
 import { parseStream, runClaude } from "./claude-cli.ts";
+import { brandNames, buildEvalWorkspace, loadOverlay, stripFixtureNote, wantsTreg } from "./eval-workspace.ts";
 import { gradeRun, type AssertionResult, type QuiverCall } from "./grade.ts";
+import { readSynth, synthFor, type SynthRecord } from "./synth.ts";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = resolve(HERE, "..", "..");
 const RESULTS_DIR = join(HERE, "results");
 const STDIO_SERVER = join(HERE, "fake-quiver-stdio.ts");
+const TREG_SERVER = join(HERE, "fake-treg-stdio.ts");
+const SYNTH_DIR = join(REPO_ROOT, "fixtures", "synth");
 
 interface Options {
   skills: string[];
@@ -32,6 +37,17 @@ interface Options {
   graderModel?: string;
   evalIds: Set<number> | null;
   hooks: boolean;
+  /** off: never synthesise; cache: use cached synth only; auto: synthesise when missing. */
+  synth: "off" | "cache" | "auto";
+  synthOnly: boolean;
+}
+
+interface Prepared {
+  workspace: Workspace;
+  prompt: string;
+  treg: boolean;
+  overlay: boolean;
+  synth: SynthRecord | null;
 }
 
 interface EvalRecord {
@@ -39,6 +55,7 @@ interface EvalRecord {
   id: number;
   prompt: string;
   status: "graded" | "error";
+  fixture: { overlay: boolean; synth: boolean; treg: boolean };
   error?: string;
   runSubtype?: string;
   numTurns?: number;
@@ -55,7 +72,8 @@ function usage(msg?: string): never {
   process.stderr.write(
     "usage: node scripts/claude-code-eval/run.ts (<skill> | --skills a,b,c | --all)\n" +
       "  [--plugin-dir <path>] [--fixture-dir <path>] [--concurrency 4] [--max-turns 30]\n" +
-      "  [--evals 1,2] [--model <m>] [--grader-model <m>] [--run-timeout-min 20] [--with-hooks]\n",
+      "  [--evals 1,2] [--model <m>] [--grader-model <m>] [--run-timeout-min 20] [--with-hooks]\n" +
+      "  [--synth auto|cache|off] [--synth-only]\n",
   );
   process.exit(2);
 }
@@ -90,6 +108,8 @@ function parseOptions(argv: string[]): Options {
       "grader-model": { type: "string" },
       "run-timeout-min": { type: "string" },
       "with-hooks": { type: "boolean", default: false },
+      synth: { type: "string", default: "auto" },
+      "synth-only": { type: "boolean", default: false },
       help: { type: "boolean", default: false },
     },
   });
@@ -102,6 +122,8 @@ function parseOptions(argv: string[]): Options {
   if (picked !== 1) usage("give exactly one of <skill>, --skills or --all");
   const skills = values.all ? skillsWithEvals(pluginDir) : values.skills ? values.skills.split(",").map((s) => s.trim()).filter(Boolean) : positionals;
   for (const s of skills) if (!existsSync(join(pluginDir, "skills", s, "evals", "evals.json"))) usage(`skill ${s} has no evals/evals.json`);
+  const synth = values.synth as Options["synth"];
+  if (!["off", "cache", "auto"].includes(synth)) usage("--synth must be auto, cache or off");
   const evalIds = values.evals ? new Set(values.evals.split(",").map((x) => intOpt(x.trim(), 0, "evals"))) : null;
   return {
     skills,
@@ -115,15 +137,21 @@ function parseOptions(argv: string[]): Options {
     ...(values["grader-model"] ? { graderModel: values["grader-model"] } : {}),
     evalIds,
     hooks: values["with-hooks"],
+    synth,
+    synthOnly: values["synth-only"],
   };
 }
 
-function runSystemPrompt(skill: string): string {
+export function runSystemPrompt(skill: string, treg: boolean): string {
   return [
-    `You are being evaluated running the Artemis plugin skill artemis:${skill} in a session with a person.`,
+    `You are being evaluated running the Artemis plugin skill artemis:${skill}.`,
+    "This run is unattended: no person will answer anything in this session.",
+    "Follow artemis:conventions section 11a (Unattended runs): never stop to ask; where the skill would ask a question Quiver does not answer, take the most reasonable reading of the request and the workspace, state it as an assumption in one line and continue; list every assumption under the deliverable's Open decisions and raise one answer decision per assumption that changes the result; still end with the decision the skill declares; and only when a required input is missing with no reasonable reading, stop with one answer decision naming exactly what is needed.",
     "The Quiver tools are connected as the `quiver` MCP server (a test workspace).",
+    treg
+      ? "Treg is connected as the `treg` MCP server: make every Treg call with its call_provider tool (it stands in for https://treg.to/call/<path>), and use catalog_search, catalog_get and balance for the catalog."
+      : "Treg is not connected in this workspace.",
     `Invoke the artemis:${skill} skill with the Skill tool and follow it, together with the conventions it loads.`,
-    "This is a single non-interactive turn: when you would ask the person a question, write the question and stop. Never wait for answers.",
   ].join(" ");
 }
 
@@ -134,32 +162,52 @@ function readCalls(file: string): QuiverCall[] {
     .filter((l) => l.trim())
     .flatMap((l) => {
       try {
-        return [JSON.parse(l) as QuiverCall];
+        return [JSON.parse(l) as QuiverCall & { at?: string }];
       } catch {
         return [];
       }
-    });
+    })
+    // The fake Quiver and the fake Treg append to the same log; order by time, renumbered.
+    .sort((x, y) => String(x.at ?? "").localeCompare(String(y.at ?? "")))
+    .map((c, i) => ({ ...c, seq: i + 1 }));
 }
 
-async function runEval(skill: string, c: EvalCase, opts: Options): Promise<EvalRecord> {
+async function prepare(skill: string, c: EvalCase, opts: Options, base: Workspace, shipped: Record<string, unknown>[]): Promise<Prepared> {
+  const overlay = loadOverlay(opts.pluginDir, skill, c.id);
+  let synth: SynthRecord | null = null;
+  if (opts.synth !== "off" && (!overlay || overlay.synth)) {
+    synth =
+      opts.synth === "cache"
+        ? readSynth(SYNTH_DIR, skill, c.id, c.prompt)
+        : await synthFor(skill, c.id, c.prompt, { cacheDir: SYNTH_DIR, cwd: tmpdir(), timeoutMs: opts.gradeTimeoutMs, ...(opts.graderModel ? { model: opts.graderModel } : {}) });
+  }
+  const treg = wantsTreg(c, overlay);
+  const workspace = buildEvalWorkspace({ base, shippedRubrics: shipped, synth, overlay, treg });
+  return { workspace, prompt: overlay ? stripFixtureNote(c.prompt) : c.prompt, treg, overlay: Boolean(overlay), synth: synth?.describes_company ? synth : null };
+}
+
+async function runEval(skill: string, c: EvalCase, opts: Options, prep: Prepared): Promise<EvalRecord> {
   const started = Date.now();
   const work = mkdtempSync(join(tmpdir(), `artemis-cc-eval-${skill}-${c.id}-`));
   const cwd = join(work, "cwd");
   mkdirSync(cwd);
   const callLog = join(work, "quiver-calls.jsonl");
   const mcpConfig = join(work, "mcp.json");
+  const wsFile = join(work, "workspace.json");
+  writeFileSync(wsFile, JSON.stringify(prep.workspace));
   writeFileSync(
     mcpConfig,
     JSON.stringify({
       mcpServers: {
-        quiver: { command: process.execPath, args: ["--no-warnings", STDIO_SERVER], env: { QUIVER_CALL_LOG: callLog, QUIVER_FIXTURE_DIR: opts.fixtureDir } },
+        quiver: { command: process.execPath, args: ["--no-warnings", STDIO_SERVER], env: { QUIVER_CALL_LOG: callLog, QUIVER_WORKSPACE_FILE: wsFile } },
+        ...(prep.treg ? { treg: { command: process.execPath, args: ["--no-warnings", TREG_SERVER], env: { TREG_CALL_LOG: callLog, TREG_BRANDS: brandNames(prep.workspace).join(",") } } } : {}),
       },
     }),
   );
-  const base: EvalRecord = { skill, id: c.id, prompt: c.prompt, status: "error", durationMs: 0, finalText: "", quiverCalls: [], otherToolUses: [], results: [] };
+  const base: EvalRecord = { skill, id: c.id, prompt: prep.prompt, status: "error", fixture: { overlay: prep.overlay, synth: Boolean(prep.synth), treg: prep.treg }, durationMs: 0, finalText: "", quiverCalls: [], otherToolUses: [], results: [] };
   try {
     const args = [
-      "-p", c.prompt,
+      "-p", prep.prompt,
       "--plugin-dir", opts.pluginDir,
       "--mcp-config", mcpConfig,
       "--strict-mcp-config",
@@ -171,7 +219,7 @@ async function runEval(skill: string, c: EvalCase, opts: Options): Promise<EvalR
       "--permission-mode", "bypassPermissions",
       "--max-turns", String(opts.maxTurns),
       "--no-session-persistence",
-      "--append-system-prompt", runSystemPrompt(skill),
+      "--append-system-prompt", runSystemPrompt(skill, prep.treg),
       ...(opts.model ? ["--model", opts.model] : []),
     ];
     const run = await runClaude({ args, cwd, timeoutMs: opts.runTimeoutMs });
@@ -191,7 +239,7 @@ async function runEval(skill: string, c: EvalCase, opts: Options): Promise<EvalR
       return { ...record, durationMs: Date.now() - started, error: `run produced no result (exit ${run.code}${run.timedOut ? ", timed out" : ""}): ${run.stderr.slice(0, 400)}`, results: c.assertions.map((a) => ({ assertion: a, pass: false, reason: "run failed" })) };
     }
     const runNote = subtype === "success" ? "completed" : `ended early: ${subtype} after ${record.numTurns ?? "?"} turns (limit ${opts.maxTurns})`;
-    const results = await gradeRun({ evalCase: c, finalText: stream.finalText, calls, otherToolUses: stream.otherToolUses, runNote, cwd, timeoutMs: opts.gradeTimeoutMs, ...(opts.graderModel ? { model: opts.graderModel } : {}) });
+    const results = await gradeRun({ evalCase: { ...c, prompt: prep.prompt }, finalText: stream.finalText, calls, otherToolUses: stream.otherToolUses, runNote, cwd, timeoutMs: opts.gradeTimeoutMs, ...(opts.graderModel ? { model: opts.graderModel } : {}) });
     return { ...record, status: "graded", results, durationMs: Date.now() - started };
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);
@@ -246,6 +294,15 @@ async function main(): Promise<void> {
       .map((c) => ({ skill, c })),
   );
   if (jobs.length === 0) usage("no evals selected");
+  const base = loadFixtureWorkspace(opts.fixtureDir);
+  const shipped = loadShippedRubrics(opts.pluginDir);
+  if (opts.synthOnly) {
+    // Fill fixtures/synth/ for the selected evals without running them.
+    await pool(jobs, opts.concurrency, async (j) => ({ j, prep: await prepare(j.skill, j.c, { ...opts, synth: "auto" }, base, shipped) }), ({ j, prep }) =>
+      process.stdout.write(`synth ${j.skill} eval ${j.c.id}: ${prep.synth ? "company context" : prep.overlay ? "overlay (no synth)" : "base fixture"}\n`),
+    );
+    process.exit(0);
+  }
   mkdirSync(RESULTS_DIR, { recursive: true });
   const startedAt = new Date().toISOString();
   const file = join(RESULTS_DIR, `${startedAt.replace(/[:.]/g, "-")}-${process.pid}.json`);
@@ -253,7 +310,15 @@ async function main(): Promise<void> {
   process.stdout.write(`Running ${jobs.length} evals across ${opts.skills.length} skills, ${opts.concurrency} at a time. Results: ${file}\n`);
   const done: EvalRecord[] = [];
   const save = (finishedAt?: string): void => writeFileSync(file, JSON.stringify({ ...meta, ...(finishedAt ? { finishedAt } : {}), summary: summarize(done, opts.skills), evals: done }, null, 2));
-  await pool(jobs, opts.concurrency, (j) => runEval(j.skill, j.c, opts), (r) => {
+  const runOne = async (j: { skill: string; c: EvalCase }): Promise<EvalRecord> => {
+    try {
+      return await runEval(j.skill, j.c, opts, await prepare(j.skill, j.c, opts, base, shipped));
+    } catch (err) {
+      const message = err instanceof Error ? err.message : String(err);
+      return { skill: j.skill, id: j.c.id, prompt: j.c.prompt, status: "error", fixture: { overlay: false, synth: false, treg: false }, error: `fixture: ${message}`, durationMs: 0, finalText: "", quiverCalls: [], otherToolUses: [], results: j.c.assertions.map((a) => ({ assertion: a, pass: false, reason: `fixture error: ${message}` })) };
+    }
+  };
+  await pool(jobs, opts.concurrency, runOne, (r) => {
     done.push(r);
     printRecord(r);
     save();

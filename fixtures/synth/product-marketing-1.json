@@ -1,0 +1,54 @@
+{
+  "skill": "product-marketing",
+  "id": 1,
+  "prompt_sha256": "af6541d1c77920e8a9994f375229abd286970b257d56d2fdd1a19e3687d0cd24",
+  "describes_company": true,
+  "reason": "The person describes their own company: a B2B SaaS company selling a customer feedback platform to product teams.",
+  "context": {
+    "positioningStatement": "A customer feedback platform for product teams.",
+    "productCategory": "Customer feedback platform",
+    "businessModel": "B2B SaaS",
+    "coreProblem": "",
+    "icpDefinition": {
+      "definition": "Product teams at B2B organizations",
+      "decisionMaker": "",
+      "primaryUseCase": "Managing customer feedback",
+      "jobsToBeDone": []
+    },
+    "messagingPillars": [],
+    "keyDifferentiators": "",
+    "competitiveLandscape": [],
+    "whyAlternativesFallShort": "",
+    "customerLanguage": {
+      "verbatims": []
+    },
+    "proofPoints": [],
+    "activeHypotheses": [],
+    "brandVoice": "",
+    "wordsToUse": [],
+    "wordsToAvoid": [],
+    "audiences": [
+      {
+        "slug": "product-teams",
+        "name": "Product teams",
+        "whoTheyAre": "Product teams that buy the customer feedback platform",
+        "measuredOn": "",
+        "fears": "",
+        "words": ""
+      }
+    ],
+    "objections": [],
+    "switchingDynamics": {
+      "leaving": "",
+      "switchCost": "",
+      "trigger": ""
+    },
+    "learnings": {
+      "entries": [],
+      "changelog": []
+    },
+    "aiVisibility": null
+  },
+  "competitors": [],
+  "generated_at": "2026-11-28T02:37:57.725Z"
+}

@@ -1,0 +1,10 @@
+{
+  "skill": "cold-email",
+  "id": 4,
+  "prompt_sha256": "57520285c30a444222f8c41d6eaf13f0f54d7feb538fd55c4bd8bd105498a3ff",
+  "describes_company": false,
+  "reason": "The message asks for a review of a cold email, and that's all. The person never says the email is about their own company or product. The draft's own description ('innovative cloud-based platform that leverages AI to streamline your business operations') is generic boilerplate copy. It doesn't say what the product does, who it's for or what category it's in, so it doesn't count as the person describing their company. The '500 companies' figure is a claim inside the copy being reviewed, so it isn't recorded as a proof point.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:32:50.260Z"
+}

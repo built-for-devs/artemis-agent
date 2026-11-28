@@ -1,0 +1,10 @@
+{
+  "skill": "site-architecture",
+  "id": 8,
+  "prompt_sha256": "3e8b6958e5ecec2178a2ef4c82a4ed4aabff74959a617f57b3db8b704b54e5c5",
+  "describes_company": false,
+  "reason": "The message asks how to keep SEO traffic during a website platform migration. It never says what the company sells, who its customers are, or what its product does. WordPress is the platform they're leaving, not a competitor.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:39:56.200Z"
+}

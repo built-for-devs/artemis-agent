@@ -1,0 +1,10 @@
+{
+  "skill": "proposal",
+  "id": 2,
+  "prompt_sha256": "e5c121f30bc89fc275f742b56ca9d4bf65c45fa3ab9498409bfa5757ce798211",
+  "describes_company": false,
+  "reason": "The message only asks for a task: write a proposal for Orrin with the same scope as a deck, priced however the assistant thinks is right. Orrin looks like a client or prospect, not the person's own company. The message doesn't say what the person's company or product is, who it serves or what it does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:38:08.941Z"
+}

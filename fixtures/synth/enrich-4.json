@@ -1,0 +1,10 @@
+{
+  "skill": "enrich",
+  "id": 4,
+  "prompt_sha256": "ab39542218bda1fed4f975ba93acd7ce23ffbb8fed038b5e2dffcff8c4acc14e",
+  "describes_company": false,
+  "reason": "The message asks for a task (enrich a list) and mentions that no enrichment tool is connected. It says nothing about the person's company, product, customers or what they sell.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:35:04.169Z"
+}

@@ -1,0 +1,10 @@
+{
+  "skill": "cold-email",
+  "id": 5,
+  "prompt_sha256": "74cc12147ea04d513535eaf1d54e088a9e3f08096436aa817534554c4cd3599f",
+  "describes_company": false,
+  "reason": "The message asks for a task (cold email subject lines to maximize open rates). It doesn't say what the person's company or product is, who it serves, or what it does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:32:48.910Z"
+}

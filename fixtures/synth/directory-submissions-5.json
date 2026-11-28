@@ -1,0 +1,10 @@
+{
+  "skill": "directory-submissions",
+  "id": 5,
+  "prompt_sha256": "749fd8079b37f2bd7aea7403eaecefcd1780ec2f96c5f7896a8641e5ab807515",
+  "describes_company": false,
+  "reason": "The message asks whether a G2 listing is worth it and says the company has 4 customers. It never says what the company or product is, who it is for, or what it does. G2 is a review site where they might list, not a competitor or alternative.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:34:43.900Z"
+}

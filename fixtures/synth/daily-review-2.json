@@ -1,0 +1,10 @@
+{
+  "skill": "daily-review",
+  "id": 2,
+  "prompt_sha256": "28f737dedd091c5d593bf2b2020d22f53bc9ba41a4b7e98647bea2b3e5fbc20e",
+  "describes_company": false,
+  "reason": "The message asks for a daily review and says nothing changed this week. It doesn't say what the person's company or product is, who it's for, or what it does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:34:26.932Z"
+}

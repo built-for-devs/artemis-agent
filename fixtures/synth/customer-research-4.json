@@ -1,0 +1,10 @@
+{
+  "skill": "customer-research",
+  "id": 4,
+  "prompt_sha256": "9f3411f93fdf058f6aa9722c4410a8e1bb482148bfb250e93ec9bc31cbbb146e",
+  "describes_company": false,
+  "reason": "The message asks for a task, building a customer persona. It names a target audience (a marketing manager at a B2B SaaS company) but never says what the person's own company or product is, who it serves or what it does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:34:18.566Z"
+}

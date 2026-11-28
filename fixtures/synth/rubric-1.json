@@ -1,0 +1,10 @@
+{
+  "skill": "rubric",
+  "id": 1,
+  "prompt_sha256": "8ede3a9ce374040a419d67c0a20b246aa0b1e6895504398f9528dd355537ebe7",
+  "describes_company": false,
+  "reason": "The message asks for a task: write a rubric for 'launch-kit' aimed at an existing 'api-product-teams' audience. It doesn't say what the person's company or product is, who it serves or what it does. Naming an audience segment doesn't describe the product.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:39:16.079Z"
+}

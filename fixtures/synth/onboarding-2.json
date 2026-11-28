@@ -1,0 +1,10 @@
+{
+  "skill": "onboarding",
+  "id": 2,
+  "prompt_sha256": "b4c44d536fa892c27f02c57e159aac497efd8c2399ff968d3a455f7b0cf8a589",
+  "describes_company": false,
+  "reason": "The message asks for help connecting Quiver tools in Claude Code and names a workspace, \"ferrowire\". It doesn't say what the company or product is, who it's for, or what it does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:37:10.671Z"
+}

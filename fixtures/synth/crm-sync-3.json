@@ -1,0 +1,10 @@
+{
+  "skill": "crm-sync",
+  "id": 3,
+  "prompt_sha256": "675fabce8715136a75810570332145381ab7f92cb2f226393e5bb8dbc818929e",
+  "describes_company": false,
+  "reason": "The message asks about a data problem (blank source field on contacts). It says nothing about the person's company or product: not what it is, who it is for, or what it does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:34:10.159Z"
+}

@@ -1,0 +1,10 @@
+{
+  "skill": "audience-review",
+  "id": 1,
+  "prompt_sha256": "a06674f91a6df3d71a6792a118b3d843b27518fd22d47cbd82df3b9889146c70",
+  "describes_company": false,
+  "reason": "The message asks for a task (a quarterly audience review for the 'platform-engineer' audience) and mentions connected tools. It doesn't say what the person's company or product is, who it serves or what it does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:32:06.424Z"
+}

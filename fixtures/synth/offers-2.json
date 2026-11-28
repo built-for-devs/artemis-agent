@@ -1,0 +1,10 @@
+{
+  "skill": "offers",
+  "id": 2,
+  "prompt_sha256": "e586e2b3af91cc644b88db6c8ecb6e8ccc80e3c6454a814ee86c38c99fa05afa",
+  "describes_company": false,
+  "reason": "The message asks a conversion-forecasting question: a 2% baseline with an assumed 20% lift and then a 30% lift. It doesn't say what the company or product is, who it's for, or what it does. It also names no competitors.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:37:07.460Z"
+}

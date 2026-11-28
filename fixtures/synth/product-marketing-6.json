@@ -1,0 +1,10 @@
+{
+  "skill": "product-marketing",
+  "id": 6,
+  "prompt_sha256": "2589517d754579a42a94c6f3385a97f2301498c09f2274a99797d4a5dd2da457",
+  "describes_company": false,
+  "reason": "The message asks for a task (homepage copy). Calling it \"our SaaS product\" only names the delivery model. It doesn't say what the product does, who it's for or what problem it solves, so there is no company context to record.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:38:03.118Z"
+}

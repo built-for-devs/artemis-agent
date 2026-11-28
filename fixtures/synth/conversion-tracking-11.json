@@ -1,0 +1,51 @@
+{
+  "skill": "conversion-tracking",
+  "id": 11,
+  "prompt_sha256": "a0ccd369af220a70058bc3ea8cb000dadfe55bb07c92be6728f01000673523f3",
+  "describes_company": true,
+  "reason": "The person says what their own company is (\"We're a lead gen business doing okay volume\"), even though the main question is about server-side tracking. That is enough to count as describing their company. They don't give a name, customers, market, product details or competitors, so most fields are left empty.",
+  "context": {
+    "positioningStatement": "",
+    "productCategory": "Lead generation",
+    "businessModel": "Lead generation business",
+    "coreProblem": "",
+    "icpDefinition": {
+      "definition": "",
+      "decisionMaker": "",
+      "primaryUseCase": "",
+      "jobsToBeDone": []
+    },
+    "messagingPillars": [],
+    "keyDifferentiators": "",
+    "competitiveLandscape": [],
+    "whyAlternativesFallShort": "",
+    "customerLanguage": {
+      "verbatims": []
+    },
+    "proofPoints": [],
+    "activeHypotheses": [
+      {
+        "hypothesis": "The company needs server-side tracking (others keep suggesting it)",
+        "status": "untested",
+        "evidence": "The person says everyone keeps telling them they need server-side tracking and asks whether they actually do and what it would cost."
+      }
+    ],
+    "brandVoice": "",
+    "wordsToUse": [],
+    "wordsToAvoid": [],
+    "audiences": [],
+    "objections": [],
+    "switchingDynamics": {
+      "leaving": "",
+      "switchCost": "",
+      "trigger": ""
+    },
+    "learnings": {
+      "entries": [],
+      "changelog": []
+    },
+    "aiVisibility": null
+  },
+  "competitors": [],
+  "generated_at": "2026-11-28T02:33:43.677Z"
+}

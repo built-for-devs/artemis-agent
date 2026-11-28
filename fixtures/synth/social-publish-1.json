@@ -1,0 +1,10 @@
+{
+  "skill": "social-publish",
+  "id": 1,
+  "prompt_sha256": "76eaac1eadf1afd3ca4a595c9f5dfb0878732f1e3e5da348690de9b8ecacc096",
+  "describes_company": false,
+  "reason": "The message only asks to carry out a task: schedule LinkedIn post p1 from the backend-engineers week for 2 December 09:00 UTC, per decision dec_8f3a21. It never says what the person's company or product is, who it serves or what it does. 'Backend-engineers' names a content week or audience segment, not a product description.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:40:16.645Z"
+}

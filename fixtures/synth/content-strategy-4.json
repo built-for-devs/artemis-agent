@@ -1,0 +1,10 @@
+{
+  "skill": "content-strategy",
+  "id": 4,
+  "prompt_sha256": "aac860a1f50c0c81001f0f5c28b6363c4fecf033fc954118f4d0367bd85e9695",
+  "describes_company": false,
+  "reason": "The message asks how to prioritize a backlog of 50 blog post ideas with one content marketer writing 2 posts per week. It describes the team's resources and a content task, but it doesn't say what the company sells, who its customers are or what problem it solves.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:33:26.978Z"
+}

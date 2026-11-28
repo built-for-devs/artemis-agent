@@ -1,0 +1,74 @@
+{
+  "skill": "competitors",
+  "id": 2,
+  "prompt_sha256": "e8e86477cd193b78c59911b8d9ddcc9e945797eef7458575501eeaf0300bcb5e",
+  "describes_company": true,
+  "reason": "The person names their own company ('We're HubSpot') and says who it's for (SMBs). They also name Salesforce as the competitor they want to be compared against.",
+  "context": {
+    "positioningStatement": "HubSpot is the better choice than Salesforce for SMBs.",
+    "productCategory": "CRM platform (implied by the head-to-head comparison with Salesforce)",
+    "businessModel": "",
+    "coreProblem": "",
+    "icpDefinition": {
+      "definition": "Small and medium-sized businesses (SMBs)",
+      "decisionMaker": "",
+      "primaryUseCase": "",
+      "jobsToBeDone": []
+    },
+    "messagingPillars": [
+      {
+        "pillar": "Better choice than Salesforce for SMBs"
+      }
+    ],
+    "keyDifferentiators": "",
+    "competitiveLandscape": [
+      {
+        "name": "Salesforce",
+        "notes": "Named by the person as the competitor for a comparison page. The person says HubSpot is the better choice for SMBs."
+      }
+    ],
+    "whyAlternativesFallShort": "",
+    "customerLanguage": {
+      "verbatims": []
+    },
+    "proofPoints": [],
+    "activeHypotheses": [
+      {
+        "hypothesis": "HubSpot is a better choice than Salesforce for SMBs.",
+        "status": "untested",
+        "evidence": "Stated by the person in the request. No supporting reasons or data given."
+      }
+    ],
+    "brandVoice": "",
+    "wordsToUse": [],
+    "wordsToAvoid": [],
+    "audiences": [
+      {
+        "slug": "smbs",
+        "name": "SMBs",
+        "whoTheyAre": "Small and medium-sized businesses weighing HubSpot against Salesforce",
+        "measuredOn": "",
+        "fears": "",
+        "words": ""
+      }
+    ],
+    "objections": [],
+    "switchingDynamics": {
+      "leaving": "",
+      "switchCost": "",
+      "trigger": ""
+    },
+    "learnings": {
+      "entries": [],
+      "changelog": []
+    },
+    "aiVisibility": null
+  },
+  "competitors": [
+    {
+      "name": "Salesforce",
+      "homepageUrl": null
+    }
+  ],
+  "generated_at": "2026-11-28T02:33:17.509Z"
+}

@@ -1,0 +1,10 @@
+{
+  "skill": "cro",
+  "id": 2,
+  "prompt_sha256": "3f79a55b119a53247d9645ae2f45d09bd946da12d75f92f2e6cb3d98ef3413fb",
+  "describes_company": false,
+  "reason": "The message asks for help with a pricing-page conversion problem. It shares tier-selection and bounce figures, but it never says what the company or product is, who it serves, or what it does. It names a task, not the company.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:34:12.783Z"
+}

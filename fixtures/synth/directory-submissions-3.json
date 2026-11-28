@@ -1,0 +1,10 @@
+{
+  "skill": "directory-submissions",
+  "id": 3,
+  "prompt_sha256": "780e0a874e1fa717147de5631b7c40d4ea2552ec3cd50b68d5d7262e76326a0c",
+  "describes_company": false,
+  "reason": "The message asks whether to buy a directory submission service. It names a marketing task or purchase decision but says nothing about what the person's company or product is, who it serves or what it does. The directory service is a third party the person doesn't sell.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:34:41.600Z"
+}

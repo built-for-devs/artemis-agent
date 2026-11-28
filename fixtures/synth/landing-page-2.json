@@ -1,0 +1,10 @@
+{
+  "skill": "landing-page",
+  "id": 2,
+  "prompt_sha256": "e00ad3d45acd8786bc20b3209392ec526a9f4efc0f53f2324c7e6ed3becd9fca",
+  "describes_company": false,
+  "reason": "The message asks for a landing page for a 'new overrides feature' with sign-up and demo-booking goals. It names a feature but doesn't say what the company or product is, who it's for, or what overrides does, so there's nothing to build a product marketing context from without inventing details.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:35:59.747Z"
+}

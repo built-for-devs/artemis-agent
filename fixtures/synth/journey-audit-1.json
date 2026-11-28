@@ -1,0 +1,57 @@
+{
+  "skill": "journey-audit",
+  "id": 1,
+  "prompt_sha256": "78d8110d73c0a6a141deace52e65ff5fe78621d45185be3783fed4bf8bf47927",
+  "describes_company": true,
+  "reason": "The message is mostly a task (a journey audit), but it also says what the person's own product is for. It names the audience (backend engineers), the search the journey starts from ('retry failed background jobs node') and the first job (getting a job to run with retries). That points to a tool for running background jobs with retries in Node. The context below only includes these points. The message gives no company name, competitors, numbers or voice guidance.",
+  "context": {
+    "positioningStatement": "",
+    "productCategory": "Background job processing with retries for Node",
+    "businessModel": "",
+    "coreProblem": "Background jobs that fail need to be retried reliably",
+    "icpDefinition": {
+      "definition": "Backend engineers who run background jobs in Node",
+      "decisionMaker": "",
+      "primaryUseCase": "Getting a background job to run with retries",
+      "jobsToBeDone": [
+        "Get a job to run with retries",
+        "Retry failed background jobs in Node"
+      ]
+    },
+    "messagingPillars": [],
+    "keyDifferentiators": "",
+    "competitiveLandscape": [],
+    "whyAlternativesFallShort": "",
+    "customerLanguage": {
+      "verbatims": []
+    },
+    "proofPoints": [],
+    "activeHypotheses": [],
+    "brandVoice": "",
+    "wordsToUse": [],
+    "wordsToAvoid": [],
+    "audiences": [
+      {
+        "slug": "backend-engineers",
+        "name": "Backend engineers",
+        "whoTheyAre": "Backend engineers looking for how to retry failed background jobs in Node",
+        "measuredOn": "",
+        "fears": "",
+        "words": "retry, failed, background jobs, node"
+      }
+    ],
+    "objections": [],
+    "switchingDynamics": {
+      "leaving": "",
+      "switchCost": "",
+      "trigger": "Searching for how to retry failed background jobs in Node"
+    },
+    "learnings": {
+      "entries": [],
+      "changelog": []
+    },
+    "aiVisibility": null
+  },
+  "competitors": [],
+  "generated_at": "2026-11-28T02:35:57.895Z"
+}

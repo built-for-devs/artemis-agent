@@ -1,0 +1,60 @@
+{
+  "skill": "pricing",
+  "id": 1,
+  "prompt_sha256": "5b42ca4b123723797561a3bf548e4e331469158e849f34b974112885abd3c1ae",
+  "describes_company": true,
+  "reason": "The person describes their own new SaaS product: a customer support platform for e-commerce stores. They also share that pricing is still undecided (per agent, per ticket or flat rate, in a $49-199/month range).",
+  "context": {
+    "positioningStatement": "",
+    "productCategory": "Customer support platform (SaaS) for e-commerce",
+    "businessModel": "SaaS subscription. The pricing model is undecided: per agent, per ticket or flat rate, with $49-199/month under consideration.",
+    "coreProblem": "",
+    "icpDefinition": {
+      "definition": "E-commerce stores",
+      "decisionMaker": "",
+      "primaryUseCase": "Customer support for e-commerce stores",
+      "jobsToBeDone": []
+    },
+    "messagingPillars": [],
+    "keyDifferentiators": "",
+    "competitiveLandscape": [],
+    "whyAlternativesFallShort": "",
+    "customerLanguage": {
+      "verbatims": []
+    },
+    "proofPoints": [],
+    "activeHypotheses": [
+      {
+        "hypothesis": "Pricing should fall in a $49-199/month range. Still open: whether to charge per agent, per ticket or a flat rate.",
+        "status": "untested",
+        "evidence": "stated by the person in the request; not yet verified"
+      }
+    ],
+    "brandVoice": "",
+    "wordsToUse": [],
+    "wordsToAvoid": [],
+    "audiences": [
+      {
+        "slug": "e-commerce-stores",
+        "name": "E-commerce stores",
+        "whoTheyAre": "Online stores that need a customer support platform",
+        "measuredOn": "",
+        "fears": "",
+        "words": ""
+      }
+    ],
+    "objections": [],
+    "switchingDynamics": {
+      "leaving": "",
+      "switchCost": "",
+      "trigger": ""
+    },
+    "learnings": {
+      "entries": [],
+      "changelog": []
+    },
+    "aiVisibility": null
+  },
+  "competitors": [],
+  "generated_at": "2026-11-28T02:37:52.990Z"
+}

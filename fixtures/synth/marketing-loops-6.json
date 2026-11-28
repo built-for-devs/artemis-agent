@@ -1,0 +1,10 @@
+{
+  "skill": "marketing-loops",
+  "id": 6,
+  "prompt_sha256": "4949369174ff85d1230d5fbbd69135b2c1c8ddbfc683f37adb9277e28d0eae45",
+  "describes_company": false,
+  "reason": "The message asks for a task: set up automatic recovery of revenue lost to failed payments and expired cards. It implies the person bills customers on a recurring basis, but it never says what the company sells, who it sells to or what the product does. That isn't enough to build a product marketing context, and the message names no competitors or alternatives.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:36:36.662Z"
+}

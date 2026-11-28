@@ -1,0 +1,10 @@
+{
+  "skill": "advisory-board",
+  "id": 3,
+  "prompt_sha256": "ab46b58a6b9fc402c32d7015518dc6cddc004d3819ca034ee5a2030d464aaf74",
+  "describes_company": false,
+  "reason": "The message asks what to do with notes from an advisory meeting about an SDK default. It mentions an SDK, but it never says what the company or product is, who it's for, or what it does. It only names a task.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:31:28.435Z"
+}

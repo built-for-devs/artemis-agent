@@ -1,0 +1,56 @@
+{
+  "skill": "prospecting",
+  "id": 15,
+  "prompt_sha256": "35483f52296912ba24ed84fb692fccbce32faba88987f2879c6bdf8a4eed9740",
+  "describes_company": true,
+  "reason": "The person says what their own company does (\"We sell support automation\") and points to its buyers: VPs of Support at target accounts whose teams can't keep up with ticket volume.",
+  "context": {
+    "positioningStatement": "",
+    "productCategory": "Support automation",
+    "businessModel": "",
+    "coreProblem": "Support teams can't keep up with ticket volume.",
+    "icpDefinition": {
+      "definition": "Support organizations at target accounts whose teams are struggling to keep up with ticket volume.",
+      "decisionMaker": "VP of Support",
+      "primaryUseCase": "Automating support work to handle ticket volume",
+      "jobsToBeDone": [
+        "Keep up with ticket volume"
+      ]
+    },
+    "messagingPillars": [],
+    "keyDifferentiators": "",
+    "competitiveLandscape": [],
+    "whyAlternativesFallShort": "",
+    "customerLanguage": {
+      "verbatims": []
+    },
+    "proofPoints": [],
+    "activeHypotheses": [],
+    "brandVoice": "",
+    "wordsToUse": [],
+    "wordsToAvoid": [],
+    "audiences": [
+      {
+        "slug": "vp-of-support",
+        "name": "VP of Support",
+        "whoTheyAre": "Support leaders at target accounts who run teams that handle incoming tickets.",
+        "measuredOn": "",
+        "fears": "Their team can't keep up with ticket volume.",
+        "words": "ticket volume, keep up"
+      }
+    ],
+    "objections": [],
+    "switchingDynamics": {
+      "leaving": "",
+      "switchCost": "",
+      "trigger": ""
+    },
+    "learnings": {
+      "entries": [],
+      "changelog": []
+    },
+    "aiVisibility": null
+  },
+  "competitors": [],
+  "generated_at": "2026-11-28T02:38:28.198Z"
+}

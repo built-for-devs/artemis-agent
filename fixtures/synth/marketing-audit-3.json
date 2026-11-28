@@ -1,0 +1,10 @@
+{
+  "skill": "marketing-audit",
+  "id": 3,
+  "prompt_sha256": "16d44409e5e102cf855171cae65668b81b860184ea6cfb1157388a9ffee3b671",
+  "describes_company": false,
+  "reason": "The message asks for an assessment of the person's marketing, but it never says what the company is, who it serves or what it does. Since it only names a task, there is no company context to record.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:36:22.280Z"
+}

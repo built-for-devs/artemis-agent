@@ -1,0 +1,10 @@
+{
+  "skill": "signup-cro",
+  "id": 5,
+  "prompt_sha256": "96d9c96cc6dba3121f1376b605d92ab48cc286a7b187957ebc7ca6ed68f085d5",
+  "describes_company": false,
+  "reason": "The message asks for a task (signup page experiments to lift the trial signup rate). It mentions a signup page and a trial but doesn't say what the company or product is, who it serves or what it does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:39:51.539Z"
+}

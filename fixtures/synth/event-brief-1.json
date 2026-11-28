@@ -1,0 +1,10 @@
+{
+  "skill": "event-brief",
+  "id": 1,
+  "prompt_sha256": "5e6fbb1f45693abe595828ff7a4d863535835c6a2cba694178026a1f0a70634c",
+  "describes_company": false,
+  "reason": "The message asks for a comparison of three events (Dispatch Mobile 2027, the Berlin Android Tooling Meetup and Bridgeport DevDay). It gives a budget, who owns speaking and who can travel, and names a target audience slug (mobile-platform-leads). It never says what the person's company or product is, who it serves, or what it does. It doesn't name any competitors either, so there's no product marketing context to build.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:35:05.762Z"
+}

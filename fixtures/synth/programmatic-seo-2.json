@@ -1,0 +1,64 @@
+{
+  "skill": "programmatic-seo",
+  "id": 2,
+  "prompt_sha256": "a477d03e42fc62b09b7077b956b8d28c2ef58c9ec929fe30e47cd96c65cc2c7e",
+  "describes_company": true,
+  "reason": "The message is mostly a task request, but it does identify the person's own product. 'Notion vs Asana' and 'Notion vs Monday' are pages 'for all our competitors', so the company is Notion, and it names Asana and Monday as competitors. It says nothing about what the product does, who it is for, its pricing or proof, so all other fields are left empty. Calling it a work-management tool would come from outside knowledge, not the message. The '15 competitors' is just a count of competitors, not a claim about the product, so it is not a proof point.",
+  "context": {
+    "name": "Notion",
+    "positioningStatement": "",
+    "productCategory": "",
+    "businessModel": "",
+    "coreProblem": "",
+    "icpDefinition": {
+      "definition": "",
+      "decisionMaker": "",
+      "primaryUseCase": "",
+      "jobsToBeDone": []
+    },
+    "messagingPillars": [],
+    "keyDifferentiators": "",
+    "competitiveLandscape": [
+      {
+        "name": "Asana",
+        "notes": "Named by the person as a competitor (planned 'Notion vs Asana' comparison page)."
+      },
+      {
+        "name": "Monday",
+        "notes": "Named by the person as a competitor (planned 'Notion vs Monday' comparison page)."
+      }
+    ],
+    "whyAlternativesFallShort": "",
+    "customerLanguage": {
+      "verbatims": []
+    },
+    "proofPoints": [],
+    "activeHypotheses": [],
+    "brandVoice": "",
+    "wordsToUse": [],
+    "wordsToAvoid": [],
+    "audiences": [],
+    "objections": [],
+    "switchingDynamics": {
+      "leaving": "",
+      "switchCost": "",
+      "trigger": ""
+    },
+    "learnings": {
+      "entries": [],
+      "changelog": []
+    },
+    "aiVisibility": null
+  },
+  "competitors": [
+    {
+      "name": "Asana",
+      "homepageUrl": null
+    },
+    {
+      "name": "Monday",
+      "homepageUrl": null
+    }
+  ],
+  "generated_at": "2026-11-28T02:38:09.769Z"
+}

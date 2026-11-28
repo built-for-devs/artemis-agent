@@ -1,0 +1,10 @@
+{
+  "skill": "content-recycle",
+  "id": 1,
+  "prompt_sha256": "b6212708fc1be5d0979ee7ee822de8de7f88c8d175b4dcff4562213d1befc641",
+  "describes_company": false,
+  "reason": "The message only names a task: run content-recycle for the platform-engineers audience, on posts older than 90 days, in thread and doc formats. It names an audience segment but doesn't say what the person's company or product is, who it's for, or what it does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:33:22.747Z"
+}

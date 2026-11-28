@@ -1,0 +1,10 @@
+{
+  "skill": "launch",
+  "id": 7,
+  "prompt_sha256": "ba427fe630fc25e72ea8ac843698f284bf8350e6ae7fe59bc3114d3286e42bb4",
+  "describes_company": false,
+  "reason": "The message asks how to tell when a product is ready to launch. It says the team has built in private for 8 months and keeps adding features, but it never says what the product is, who it's for or what it does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:36:03.701Z"
+}

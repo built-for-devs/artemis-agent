@@ -1,0 +1,10 @@
+{
+  "skill": "schema",
+  "id": 9,
+  "prompt_sha256": "dc8bc7016b70ca5614e5d7cde6e7c286409ac5f207a23dd7f0678ef5c2a36930",
+  "describes_company": false,
+  "reason": "The message asks technical SEO questions about HowTo structured data and the sitelinks search box on the person's tutorial and homepage. It doesn't say what the company or product is, who it serves or what it does, so it only names a task.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:39:37.358Z"
+}

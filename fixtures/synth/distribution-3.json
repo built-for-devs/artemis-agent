@@ -1,0 +1,10 @@
+{
+  "skill": "distribution",
+  "id": 3,
+  "prompt_sha256": "c11e74a6fb70c4ce673841ff7c6c0fc9e982d1d31bed45325e663ef66c67906e",
+  "describes_company": false,
+  "reason": "The message only asks for a task: distribution drafts for the post content/lmf-0120 aimed at an on-call-engineers audience. It doesn't say what the person's company or product is, who it's for, or what it does. It also names no competitors.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:34:46.843Z"
+}

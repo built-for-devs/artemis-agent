@@ -1,0 +1,10 @@
+{
+  "skill": "marketing-council",
+  "id": 2,
+  "prompt_sha256": "1b17daaf3ed26d236f72be1ff58506d6bb654b257878275bac171c8e015a047a",
+  "describes_company": false,
+  "reason": "The message asks for a critique of a headline in David Ogilvy's style. That is a task only. It doesn't say what the person's company or product is, who it's for, or what it does. The headline is generic and doesn't count as a description of a company.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:36:24.160Z"
+}

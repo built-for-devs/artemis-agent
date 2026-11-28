@@ -1,0 +1,10 @@
+{
+  "skill": "customer-research",
+  "id": 13,
+  "prompt_sha256": "2ec81ce2210614dc732f7d942b41bf668c88ebbcc7312bf929869a5054396ba0",
+  "describes_company": false,
+  "reason": "The message only names a task: running customer interviews and surveys to gauge product/market fit. It doesn't say what the person's company or product is, who it's for, or what it does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:34:22.972Z"
+}

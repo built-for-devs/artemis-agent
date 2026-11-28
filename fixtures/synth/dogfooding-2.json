@@ -1,0 +1,10 @@
+{
+  "skill": "dogfooding",
+  "id": 2,
+  "prompt_sha256": "97958d1fb663fb6f7a1de73ee4788a2424561463eb01e1e90d11b843479a1347",
+  "describes_company": false,
+  "reason": "The message asks for a task: during launch week, record what breaks while the team uses the CLI. It calls the CLI 'our cli' but doesn't say what it does, who it's for or what problem it solves. That isn't enough to write a product marketing context without making things up.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:34:56.466Z"
+}

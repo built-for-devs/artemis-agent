@@ -1,0 +1,10 @@
+{
+  "skill": "marketing-psychology",
+  "id": 3,
+  "prompt_sha256": "8b6d9036cbb7e79f239e08c92705197f457b4c692c7a1b5adb16f23664d1751c",
+  "describes_company": false,
+  "reason": "The message asks a general question about which psychological principles to use in marketing copy. It names a task and says nothing about the person's own company, product, audience or what they sell.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:36:50.067Z"
+}

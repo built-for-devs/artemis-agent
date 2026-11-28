@@ -1,0 +1,54 @@
+{
+  "skill": "integrations-marketing",
+  "id": 1,
+  "prompt_sha256": "6fcc8ed2ad3e150a3314f41bce2fb83de88838b5a962724098cfdfec7b28932f",
+  "describes_company": true,
+  "reason": "The person describes something their own company built: a beta integration with Pagewire aimed at a backend-leads audience. The docs URL suggests the product is called Tallyhook. That's enough for a minimal context. Pagewire is an integration partner, not a competitor, so it isn't listed as a competitor. The message doesn't support positioning, pricing, proof points or other details, so those fields are left empty.",
+  "context": {
+    "positioningStatement": "",
+    "productCategory": "",
+    "businessModel": "",
+    "coreProblem": "",
+    "icpDefinition": {
+      "definition": "Backend leads",
+      "decisionMaker": "",
+      "primaryUseCase": "Using the product through its beta integration with Pagewire",
+      "jobsToBeDone": []
+    },
+    "messagingPillars": [],
+    "keyDifferentiators": "",
+    "competitiveLandscape": [],
+    "whyAlternativesFallShort": "",
+    "customerLanguage": {
+      "verbatims": []
+    },
+    "proofPoints": [],
+    "activeHypotheses": [],
+    "brandVoice": "",
+    "wordsToUse": [],
+    "wordsToAvoid": [],
+    "audiences": [
+      {
+        "slug": "backend-leads",
+        "name": "Backend leads",
+        "whoTheyAre": "Backend leads, the audience the beta Pagewire integration is aimed at",
+        "measuredOn": "",
+        "fears": "",
+        "words": ""
+      }
+    ],
+    "objections": [],
+    "switchingDynamics": {
+      "leaving": "",
+      "switchCost": "",
+      "trigger": ""
+    },
+    "learnings": {
+      "entries": [],
+      "changelog": []
+    },
+    "aiVisibility": null
+  },
+  "competitors": [],
+  "generated_at": "2026-11-28T02:35:49.528Z"
+}

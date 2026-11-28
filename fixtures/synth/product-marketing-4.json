@@ -1,0 +1,10 @@
+{
+  "skill": "product-marketing",
+  "id": 4,
+  "prompt_sha256": "46582dad7f50423d203eb1259ca908732303c55ee1bc2ae45472fe9ef1d6c8aa",
+  "describes_company": false,
+  "reason": "The message only asks for a task: auto-drafting product marketing context from a codebase and marketing materials. It doesn't say what the company or product is, who it's for, or what it does, and it names no competitors.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:37:57.780Z"
+}

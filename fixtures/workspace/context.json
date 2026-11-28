@@ -1,35 +1,188 @@
 {
+  "id": "ctx_v6",
+  "orgId": "org_relaywire",
+  "version": 6,
+  "isActive": true,
   "positioningStatement": "Relaywire is the webhook delivery layer for platform teams who need every event to arrive, in order, with a replay button.",
   "productCategory": "Webhook infrastructure",
-  "coreProblem": "Teams hand-roll webhook retries and lose events silently when a consumer is down.",
   "businessModel": "Usage-based SaaS with a free tier of 100,000 events a month.",
-  "icpDefinition": "Platform engineers at Series A to C SaaS companies who own outbound webhooks.",
-  "messagingPillars": ["Every event arrives", "Replay anything", "Ten-minute setup"],
-  "keyDifferentiators": ["Ordered delivery per endpoint", "Replay from the dashboard or API", "Signed payloads by default"],
-  "competitiveLandscape": "Hookstack and in-house queues built on SQS.",
-  "whyAlternativesFallShort": "Hookstack retries without ordering; in-house queues need an on-call owner.",
-  "customerLanguage": ["we lost events again", "the consumer was down for an hour", "who owns the retry queue"],
-  "proofPoints": [
-    { "claim": "99.99% delivery over the last 90 days", "evidence": "status page export, research entry r_2", "usable": ["site", "sales"] }
+  "icpDefinition": {
+    "definition": "Platform engineers at Series A to C SaaS companies who own outbound webhooks.",
+    "decisionMaker": "VP or director of engineering",
+    "primaryUseCase": "Outbound webhooks to customer endpoints with retries, ordering and replay",
+    "jobsToBeDone": [
+      "Stop losing events when a consumer is down",
+      "Answer 'did you send it?' from a delivery log",
+      "Retire the in-house retry queue"
+    ]
+  },
+  "coreProblem": "Teams hand-roll webhook retries and lose events silently when a consumer is down.",
+  "messagingPillars": [
+    {
+      "pillar": "Every event arrives"
+    },
+    {
+      "pillar": "Replay anything"
+    },
+    {
+      "pillar": "Ten-minute setup"
+    }
   ],
-  "activeHypotheses": ["Platform engineers find us after an incident, not before."],
+  "keyDifferentiators": "Ordered delivery per endpoint. Replay from the dashboard or API. Signed payloads by default.",
+  "competitiveLandscape": [
+    {
+      "name": "Hookstack",
+      "notes": "Webhook retries as a service, priced per endpoint; no per-endpoint ordering."
+    },
+    {
+      "name": "Pipewell",
+      "notes": "Event pipeline product that added outbound webhooks in 2026; strong on fan-out, weak on replay."
+    },
+    {
+      "name": "Eventgate",
+      "notes": "Open-source gateway with a hosted tier; teams run it themselves."
+    },
+    {
+      "name": "In-house queues on SQS",
+      "notes": "The most common alternative; needs an on-call owner."
+    }
+  ],
+  "whyAlternativesFallShort": "Hookstack retries without ordering; in-house queues need an on-call owner.",
+  "customerLanguage": {
+    "verbatims": [
+      {
+        "quote": "we lost events again",
+        "source": "Interview, platform lead at a payments startup, 2026-10-14 (r_1)"
+      },
+      {
+        "quote": "the consumer was down for an hour",
+        "source": "Support ticket, 2026-09-30"
+      },
+      {
+        "quote": "who owns the retry queue",
+        "source": "Sales call, VP Engineering, 2026-11-12 (r_3)"
+      }
+    ]
+  },
+  "proofPoints": [
+    {
+      "claim": "99.99% delivery over the last 90 days",
+      "evidence": "status page export, research entry r_2",
+      "whereUsable": [
+        "site",
+        "sales"
+      ]
+    }
+  ],
+  "activeHypotheses": [
+    {
+      "hypothesis": "Platform engineers find us after an incident, not before.",
+      "status": "testing",
+      "evidence": "4 of 6 interviews started after an outage (r_1, r_4)"
+    }
+  ],
   "brandVoice": "Plain, specific, calm. Short sentences. Numbers over adjectives.",
-  "wordsToUse": ["deliver", "replay", "endpoint", "ordered"],
-  "wordsToAvoid": ["seamless", "revolutionary", "best-in-class", "leverage"],
-  "audiences": {
-    "platform-engineers": {
+  "wordsToUse": [
+    "deliver",
+    "replay",
+    "endpoint",
+    "ordered"
+  ],
+  "wordsToAvoid": [
+    "seamless",
+    "revolutionary",
+    "best-in-class",
+    "leverage"
+  ],
+  "audiences": [
+    {
+      "slug": "platform-engineers",
       "name": "Platform engineers",
-      "who": "Engineers who own the outbound webhook system at a Series A to C SaaS company.",
+      "whoTheyAre": "Engineers who own the outbound webhook system at a Series A to C SaaS company.",
       "measuredOn": "Incident count, on-call load, delivery success rate.",
       "fears": "A customer finding a lost event before they do.",
-      "words": ["retry storm", "dead letter queue", "idempotency key"]
+      "words": "retry storm, dead letter queue, idempotency key"
     },
-    "engineering-leaders": {
+    {
+      "slug": "engineering-leaders",
       "name": "Engineering leaders",
-      "who": "VPs and directors of engineering deciding build versus buy for integrations.",
+      "whoTheyAre": "VPs and directors of engineering deciding build versus buy for integrations.",
       "measuredOn": "Delivery dates, headcount spent on infrastructure, customer escalations.",
       "fears": "A platform team stuck maintaining plumbing instead of shipping.",
-      "words": ["build versus buy", "undifferentiated work", "escalation"]
+      "words": "build versus buy, undifferentiated work, escalation"
+    },
+    {
+      "slug": "backend-leads",
+      "name": "Backend leads",
+      "whoTheyAre": "Tech leads of backend teams at 50 to 500 person SaaS companies who add webhooks to their own API.",
+      "measuredOn": "Latency and error budgets, sprint throughput, pages per week.",
+      "fears": "Shipping a webhook feature that becomes the team's on-call burden.",
+      "words": "p99, error budget, at-least-once, fan-out"
+    },
+    {
+      "slug": "developer-advocates",
+      "name": "Developer advocates",
+      "whoTheyAre": "DevRel people at API companies who own the integration docs and sample apps that use webhooks.",
+      "measuredOn": "Time to first successful webhook, docs satisfaction, integrations built by partners.",
+      "fears": "A sample app that breaks in front of a partner because events arrive out of order.",
+      "words": "time to first event, sample app, local tunnel, signature verification"
+    },
+    {
+      "slug": "api-product-teams",
+      "name": "API product teams",
+      "whoTheyAre": "Product managers and engineers who run a public API and want to add event subscriptions for customers.",
+      "measuredOn": "API adoption, support tickets per integration, enterprise deals that ask for webhooks.",
+      "fears": "Enterprise customers asking for delivery logs the team cannot produce.",
+      "words": "event subscriptions, delivery logs, customer-facing retries, portal"
     }
-  }
+  ],
+  "objections": [
+    {
+      "objection": "We can build retries on SQS in a sprint.",
+      "antiPersona": "Teams sending under 10,000 events a day to two internal consumers",
+      "answer": "The sprint is the easy part; ordering, replay and the delivery log are the quarter that follows."
+    },
+    {
+      "objection": "Another vendor in the event path is a new point of failure.",
+      "antiPersona": "",
+      "answer": "Relaywire's 90-day delivery is 99.99% (r_2), and events are stored before the first attempt."
+    }
+  ],
+  "switchingDynamics": {
+    "leaving": "An in-house retry queue that pages someone every few weeks",
+    "switchCost": "Re-pointing producers at the Relaywire API, about a day per service",
+    "trigger": "A customer reports lost events before the team notices"
+  },
+  "learnings": {
+    "entries": [
+      {
+        "learning": "Incident-led posts get three times the signups of feature posts.",
+        "date": "2026-10-20",
+        "outcome": "worked",
+        "evidence": "Blog signups, Sep to Oct 2026"
+      },
+      {
+        "learning": "Comparison pages with unverified ✗ marks drew a complaint from Hookstack.",
+        "date": "2026-09-02",
+        "outcome": "did_not_work",
+        "evidence": "Email from Hookstack legal, 2026-08-28"
+      }
+    ],
+    "changelog": []
+  },
+  "aiVisibility": {
+    "sets": [
+      {
+        "name": "webhook-delivery",
+        "prompts": "problem_aware: how do I stop losing webhook events when a consumer is down\nproblem_aware: best way to retry failed webhooks without a retry storm\nproblem_aware: how to guarantee webhook ordering per customer endpoint\nproblem_aware: how to replay webhooks after an outage\nproblem_aware: should I build webhook delivery in-house on SQS\nproblem_aware: how to give customers a webhook delivery log\ncomparison: Hookstack alternatives\ncomparison: Hookstack vs Pipewell for webhook delivery\ncomparison: best webhook delivery services 2026\ncomparison: Eventgate vs building webhooks in-house\nbranded: what is Relaywire\nbranded: Relaywire vs Hookstack",
+        "brand_terms": "Relaywire, relaywire.dev",
+        "competitor_terms": "Hookstack, Pipewell, Eventgate",
+        "cadence": "weekly"
+      }
+    ]
+  },
+  "updatedBy": "user_tessa",
+  "updateSource": "proposal",
+  "changeSummary": "Added developer-advocates and api-product-teams audiences.",
+  "createdAt": "2026-11-10T14:20:00.000Z"
 }

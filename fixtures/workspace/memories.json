@@ -1,0 +1,157 @@
+[
+  {
+    "id": "mem_1",
+    "userId": "user_tessa",
+    "fact": "Keep bullet points to five per list in drafts.",
+    "source": "artemis:content-draft",
+    "tags": [
+      "drafts",
+      "format"
+    ],
+    "status": "active",
+    "contradictsId": null,
+    "mergedIntoId": null,
+    "createdBy": "user_tessa",
+    "createdAt": "2026-10-02T10:00:00.000Z",
+    "lastRecalledAt": "2026-11-20T09:00:00.000Z",
+    "recallCount": 6,
+    "recalls": []
+  },
+  {
+    "id": "mem_2",
+    "userId": "user_tessa",
+    "fact": "Prefers decisions summarised in one line each before the details.",
+    "source": "artemis:decisions",
+    "tags": [
+      "decisions"
+    ],
+    "status": "active",
+    "contradictsId": null,
+    "mergedIntoId": null,
+    "createdBy": "user_tessa",
+    "createdAt": "2026-10-15T10:00:00.000Z",
+    "lastRecalledAt": "2026-11-20T09:00:00.000Z",
+    "recallCount": 4,
+    "recalls": []
+  },
+  {
+    "id": "mem_3",
+    "userId": "user_tessa",
+    "fact": "Our main buyer is the VP of Engineering, not the platform engineer.",
+    "source": "artemis:brief",
+    "tags": [
+      "audience"
+    ],
+    "status": "active",
+    "contradictsId": null,
+    "mergedIntoId": null,
+    "createdBy": "user_tessa",
+    "createdAt": "2026-11-01T10:00:00.000Z",
+    "lastRecalledAt": "2026-11-20T09:00:00.000Z",
+    "recallCount": 1,
+    "recalls": []
+  },
+  {
+    "id": "mem_4",
+    "userId": "user_tessa",
+    "fact": "Use UK spelling in customer-facing copy.",
+    "source": "artemis:copywriting",
+    "tags": [
+      "voice"
+    ],
+    "status": "active",
+    "contradictsId": null,
+    "mergedIntoId": null,
+    "createdBy": "user_tessa",
+    "createdAt": "2026-06-20T10:00:00.000Z",
+    "lastRecalledAt": null,
+    "recallCount": 0,
+    "recalls": []
+  },
+  {
+    "id": "mem_5",
+    "userId": null,
+    "fact": "Weekly report goes to #marketing on Monday at 09:00 UTC.",
+    "source": "artemis:weekly-report",
+    "tags": [
+      "reporting"
+    ],
+    "status": "active",
+    "contradictsId": null,
+    "mergedIntoId": null,
+    "createdBy": "user_tessa",
+    "createdAt": "2026-09-01T10:00:00.000Z",
+    "lastRecalledAt": "2026-11-20T09:00:00.000Z",
+    "recallCount": 10,
+    "recalls": []
+  },
+  {
+    "id": "mem_6",
+    "userId": null,
+    "fact": "Every blog post ships with one runnable code sample.",
+    "source": "artemis:content-draft",
+    "tags": [
+      "drafts"
+    ],
+    "status": "active",
+    "contradictsId": null,
+    "mergedIntoId": null,
+    "createdBy": "user_tessa",
+    "createdAt": "2026-09-12T10:00:00.000Z",
+    "lastRecalledAt": "2026-11-20T09:00:00.000Z",
+    "recallCount": 8,
+    "recalls": []
+  },
+  {
+    "id": "mem_7",
+    "userId": null,
+    "fact": "Comparison pages only mark a competitor ✗ after a dated check of their docs.",
+    "source": "artemis:competitors",
+    "tags": [
+      "comparison",
+      "claims"
+    ],
+    "status": "active",
+    "contradictsId": null,
+    "mergedIntoId": null,
+    "createdBy": "user_tessa",
+    "createdAt": "2026-09-03T10:00:00.000Z",
+    "lastRecalledAt": "2026-11-20T09:00:00.000Z",
+    "recallCount": 3,
+    "recalls": []
+  },
+  {
+    "id": "mem_8",
+    "userId": null,
+    "fact": "Relaywire is the cheapest webhook service on the market.",
+    "source": "artemis:copywriting",
+    "tags": [
+      "positioning"
+    ],
+    "status": "active",
+    "contradictsId": null,
+    "mergedIntoId": null,
+    "createdBy": "user_tessa",
+    "createdAt": "2026-07-01T10:00:00.000Z",
+    "lastRecalledAt": null,
+    "recallCount": 0,
+    "recalls": []
+  },
+  {
+    "id": "mem_9",
+    "userId": null,
+    "fact": "Schedule social posts for 15:00 UTC.",
+    "source": "artemis:social",
+    "tags": [
+      "social"
+    ],
+    "status": "retired",
+    "contradictsId": null,
+    "mergedIntoId": null,
+    "createdBy": "user_tessa",
+    "createdAt": "2026-05-10T10:00:00.000Z",
+    "lastRecalledAt": null,
+    "recallCount": 0,
+    "recalls": []
+  }
+]

@@ -1,0 +1,10 @@
+{
+  "skill": "brand-guidelines",
+  "id": 1,
+  "prompt_sha256": "e940662aefca1baf5d51bb8aa09affbe59af2be6255ace49ff4c454d3f74255d",
+  "describes_company": false,
+  "reason": "The message asks for a task: build brand guidelines from existing Quiver data. It gives brand colors (Moss #3B5D3A, Ink #14181F, Paper #F7F6F2) from Lena Park. It never says what the company or product is, who it serves or what it does. Brand colors are visual identity details, not a description of the company, so no product marketing context can be drawn from it.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:32:17.667Z"
+}

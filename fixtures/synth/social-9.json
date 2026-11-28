@@ -1,0 +1,10 @@
+{
+  "skill": "social",
+  "id": 9,
+  "prompt_sha256": "b33894ab8d52cf27d2c0011112aadaea8b6b194869fbef9641c3b3ac9523420f",
+  "describes_company": false,
+  "reason": "The message asks about the person's posting habits on X (5 posts each morning, quick thoughts and hot takes, falling reach). It never says what their company or product is, who it serves or what it does, so it only names a task: diagnosing a social media posting strategy.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:40:09.868Z"
+}

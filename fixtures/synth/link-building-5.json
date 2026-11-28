@@ -1,0 +1,10 @@
+{
+  "skill": "link-building",
+  "id": 5,
+  "prompt_sha256": "c6f9d763bdb854f8f4c38a3c6ea3b69a075d6989fb3cebc432f1b74c26c98174",
+  "describes_company": false,
+  "reason": "The message only asks for a task: a link-swap outreach email to a blogger. It mentions a partners page and a homepage, but it never says what the company is, what it sells, who it's for or what it does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:36:16.517Z"
+}

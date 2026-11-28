@@ -1,0 +1,81 @@
+{
+  "skill": "copy-editing",
+  "id": 3,
+  "prompt_sha256": "c1299e88c9e66001b5d5335969af4ba3f15e5b06086e375854afd4c6b8ed6401",
+  "describes_company": true,
+  "reason": "The person wants their product description edited, and the copy uses \"our\" to describe a product they appear to sell. It says what the product is (a project management platform), who it's for (teams, from small startups to large enterprises) and what it does (plan, run and track projects, with an analytics dashboard and integrations). The message doesn't name the company, so I used a placeholder name. It also names no competitors and gives no figures, so those fields are empty.",
+  "context": {
+    "name": "the company",
+    "positioningStatement": "A project management platform that helps teams plan, run and track projects from start to finish, and grows from small startups to large enterprises.",
+    "productCategory": "Project management software",
+    "businessModel": "",
+    "coreProblem": "Teams need to plan, run and track their projects well and deliver them on time and within budget.",
+    "icpDefinition": {
+      "definition": "Teams at organizations of any size, from small startups to large enterprises, that manage projects",
+      "decisionMaker": "",
+      "primaryUseCase": "Planning, running and tracking projects from start to finish",
+      "jobsToBeDone": [
+        "Plan projects",
+        "Run projects",
+        "Track project progress",
+        "Deliver projects on time and within budget"
+      ]
+    },
+    "messagingPillars": [
+      {
+        "pillar": "Easy-to-use interface"
+      },
+      {
+        "pillar": "Analytics dashboard"
+      },
+      {
+        "pillar": "Integrations"
+      },
+      {
+        "pillar": "Grows from startup to enterprise"
+      }
+    ],
+    "keyDifferentiators": "",
+    "competitiveLandscape": [],
+    "whyAlternativesFallShort": "",
+    "customerLanguage": {
+      "verbatims": []
+    },
+    "proofPoints": [],
+    "activeHypotheses": [],
+    "brandVoice": "",
+    "wordsToUse": [],
+    "wordsToAvoid": [],
+    "audiences": [
+      {
+        "slug": "small-startups",
+        "name": "Small startups",
+        "whoTheyAre": "Teams at small startups that manage projects",
+        "measuredOn": "",
+        "fears": "",
+        "words": ""
+      },
+      {
+        "slug": "large-enterprises",
+        "name": "Large enterprises",
+        "whoTheyAre": "Teams at large enterprises that manage projects",
+        "measuredOn": "",
+        "fears": "",
+        "words": ""
+      }
+    ],
+    "objections": [],
+    "switchingDynamics": {
+      "leaving": "",
+      "switchCost": "",
+      "trigger": ""
+    },
+    "learnings": {
+      "entries": [],
+      "changelog": []
+    },
+    "aiVisibility": null
+  },
+  "competitors": [],
+  "generated_at": "2026-11-28T02:33:56.885Z"
+}

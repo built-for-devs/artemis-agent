@@ -1,0 +1,10 @@
+{
+  "skill": "teammate-onboarding",
+  "id": 1,
+  "prompt_sha256": "c1893564f27bf9cb2fc2086e4ba2c4a552e25b61132dd90eef27e6c13d618b74",
+  "describes_company": false,
+  "reason": "The message asks for a task: writing an onboarding guide and starter tasks for a new developer relations hire. It doesn't say what the person's company or product is, who it serves or what it does. Claude Code is a tool the new hire will use, not a product the person sells.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:40:30.072Z"
+}

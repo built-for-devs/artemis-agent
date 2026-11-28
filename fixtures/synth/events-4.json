@@ -1,0 +1,10 @@
+{
+  "skill": "events",
+  "id": 4,
+  "prompt_sha256": "3c607b27789bbdb5e26bf448c2feb5cf92648751f5dc21995c55e85337a33e6a",
+  "describes_company": false,
+  "reason": "The message asks how to structure a joint webinar partnership and split the leads. It says nothing about what the person's company sells, who it serves or what it does, and the partner isn't named.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:35:12.022Z"
+}

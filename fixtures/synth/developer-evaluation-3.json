@@ -1,0 +1,10 @@
+{
+  "skill": "developer-evaluation",
+  "id": 3,
+  "prompt_sha256": "c7fedc6f43b6b0cef17ba4d5f998ef462776bd716b2e90bc29f32927e90272c2",
+  "describes_company": false,
+  "reason": "The message only asks for a task: summarizing a developer evaluation from attached session notes. It doesn't say what the person's company or product is, who it's for or what it does, and it names no competitors.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:34:36.887Z"
+}

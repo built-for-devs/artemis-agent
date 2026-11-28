@@ -1,0 +1,45 @@
+{
+  "skill": "ad-creative",
+  "id": 14,
+  "prompt_sha256": "697107eaa3b4123ffaec2341669f9be0a0845bc82a2a7a9777d5204531f7cfbf",
+  "describes_company": true,
+  "reason": "The person describes their own company as a DTC (direct-to-consumer) supplement brand that advertises on Meta. That's enough to count as describing the company, though the message gives few other details.",
+  "context": {
+    "positioningStatement": "",
+    "productCategory": "Dietary supplements (DTC)",
+    "businessModel": "Direct-to-consumer (DTC) brand",
+    "coreProblem": "",
+    "icpDefinition": {
+      "definition": "",
+      "decisionMaker": "",
+      "primaryUseCase": "",
+      "jobsToBeDone": []
+    },
+    "messagingPillars": [],
+    "keyDifferentiators": "",
+    "competitiveLandscape": [],
+    "whyAlternativesFallShort": "",
+    "customerLanguage": {
+      "verbatims": []
+    },
+    "proofPoints": [],
+    "activeHypotheses": [],
+    "brandVoice": "",
+    "wordsToUse": [],
+    "wordsToAvoid": [],
+    "audiences": [],
+    "objections": [],
+    "switchingDynamics": {
+      "leaving": "",
+      "switchCost": "",
+      "trigger": ""
+    },
+    "learnings": {
+      "entries": [],
+      "changelog": []
+    },
+    "aiVisibility": null
+  },
+  "competitors": [],
+  "generated_at": "2026-11-28T02:31:05.295Z"
+}

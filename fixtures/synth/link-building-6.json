@@ -1,0 +1,10 @@
+{
+  "skill": "link-building",
+  "id": 6,
+  "prompt_sha256": "33c9e1800ddfc0620bfde179d8f061a6bf81ca1a782609b82c00ac4abec0cef5",
+  "describes_company": false,
+  "reason": "The message asks for help with a task (finding link-building marketplaces or services on a budget of about $2,000 a month). It never says what the company is, who it serves or what it sells, and it names no competitors.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:36:18.441Z"
+}

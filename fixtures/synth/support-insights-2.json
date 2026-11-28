@@ -1,0 +1,10 @@
+{
+  "skill": "support-insights",
+  "id": 2,
+  "prompt_sha256": "4e72d2b6cb495b785b491b860f7bcdfddea211a740a9108701f6687248d9fc30",
+  "describes_company": false,
+  "reason": "The message asks for a task (reviewing Zendesk tickets) and mentions a missing support adapter. It doesn't say what the person's company or product is, who it serves, or what it does. Zendesk is a tool they use, not something they sell.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:40:23.707Z"
+}

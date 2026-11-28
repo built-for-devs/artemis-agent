@@ -1,0 +1,10 @@
+{
+  "skill": "developer-survey",
+  "id": 1,
+  "prompt_sha256": "54d019d084cca265d7e04f37ef76f3515332ab07cdda62f53f612de0657c3022",
+  "describes_company": false,
+  "reason": "The message asks for a survey design and doesn't describe the person's own company or product. It names an audience (mobile engineers), the survey topics (first-run crashes, symbol upload) and some resources (a list of 600 recent installers and a connected email tool). It hints at some kind of installable mobile developer tool, but it never says what the product is, who it's for or what it does. Filling in context from that would mean guessing.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:34:39.131Z"
+}

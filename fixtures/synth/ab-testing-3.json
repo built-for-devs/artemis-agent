@@ -1,0 +1,10 @@
+{
+  "skill": "ab-testing",
+  "id": 3,
+  "prompt_sha256": "d0849f7eb843ddcd1719ad842052bc98579f3c94544c5b8bad37f6fec1563d4f",
+  "describes_company": false,
+  "reason": "The message asks about a task: whether to call an A/B test after 3 days at 95% confidence. It says nothing about what the person's company or product is, who it serves or what it does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:30:50.258Z"
+}

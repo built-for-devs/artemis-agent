@@ -1,0 +1,718 @@
+[
+  {
+    "id": "vrun_1",
+    "set": "webhook-delivery",
+    "started_at": "2026-10-05T07:00:00.000Z",
+    "finished_at": "2026-10-05T07:18:00.000Z",
+    "engines": [
+      "chatgpt",
+      "claude",
+      "gemini",
+      "google_ai_overview"
+    ],
+    "skipped": [
+      {
+        "engine": "google_ai_mode",
+        "why": "AI Mode not run before the Treg path was added"
+      }
+    ],
+    "prompts_run": 48,
+    "prompts_answered": 45,
+    "score": 31.2,
+    "named_in": {
+      "total": {
+        "named": 11,
+        "of": 45
+      },
+      "by_engine": {
+        "chatgpt": {
+          "named": 2,
+          "of": 11
+        },
+        "claude": {
+          "named": 2,
+          "of": 11
+        },
+        "gemini": {
+          "named": 2,
+          "of": 11
+        },
+        "google_ai_overview": {
+          "named": 2,
+          "of": 11
+        }
+      },
+      "by_group": {
+        "problem_aware": {
+          "named": 3,
+          "of": 22
+        },
+        "comparison": {
+          "named": 3,
+          "of": 15
+        },
+        "branded": {
+          "named": 5,
+          "of": 8
+        }
+      }
+    },
+    "share_of_voice": {
+      "Hookstack": 0.41,
+      "Relaywire": 0.25,
+      "Pipewell": 0.18,
+      "Eventgate": 0.12
+    },
+    "gaps": [
+      {
+        "prompt": "should I build webhook delivery in-house on SQS",
+        "engines_absent": 4,
+        "competitors_named": [
+          "Hookstack",
+          "Eventgate"
+        ]
+      },
+      {
+        "prompt": "how to give customers a webhook delivery log",
+        "engines_absent": 3,
+        "competitors_named": [
+          "Hookstack"
+        ]
+      },
+      {
+        "prompt": "how to replay webhooks after an outage",
+        "engines_absent": 2,
+        "competitors_named": [
+          "Pipewell"
+        ]
+      }
+    ],
+    "cost_usd": 0.576
+  },
+  {
+    "id": "vrun_2",
+    "set": "webhook-delivery",
+    "started_at": "2026-10-12T07:00:00.000Z",
+    "finished_at": "2026-10-12T07:18:00.000Z",
+    "engines": [
+      "chatgpt",
+      "claude",
+      "gemini",
+      "google_ai_overview"
+    ],
+    "skipped": [
+      {
+        "engine": "google_ai_mode",
+        "why": "AI Mode not run before the Treg path was added"
+      }
+    ],
+    "prompts_run": 48,
+    "prompts_answered": 45,
+    "score": 33.0,
+    "named_in": {
+      "total": {
+        "named": 11,
+        "of": 45
+      },
+      "by_engine": {
+        "chatgpt": {
+          "named": 2,
+          "of": 11
+        },
+        "claude": {
+          "named": 2,
+          "of": 11
+        },
+        "gemini": {
+          "named": 2,
+          "of": 11
+        },
+        "google_ai_overview": {
+          "named": 2,
+          "of": 11
+        }
+      },
+      "by_group": {
+        "problem_aware": {
+          "named": 3,
+          "of": 22
+        },
+        "comparison": {
+          "named": 3,
+          "of": 15
+        },
+        "branded": {
+          "named": 5,
+          "of": 8
+        }
+      }
+    },
+    "share_of_voice": {
+      "Hookstack": 0.40499999999999997,
+      "Relaywire": 0.26,
+      "Pipewell": 0.18,
+      "Eventgate": 0.124
+    },
+    "gaps": [
+      {
+        "prompt": "should I build webhook delivery in-house on SQS",
+        "engines_absent": 4,
+        "competitors_named": [
+          "Hookstack",
+          "Eventgate"
+        ]
+      },
+      {
+        "prompt": "how to give customers a webhook delivery log",
+        "engines_absent": 3,
+        "competitors_named": [
+          "Hookstack"
+        ]
+      },
+      {
+        "prompt": "how to replay webhooks after an outage",
+        "engines_absent": 2,
+        "competitors_named": [
+          "Pipewell"
+        ]
+      }
+    ],
+    "cost_usd": 0.576
+  },
+  {
+    "id": "vrun_3",
+    "set": "webhook-delivery",
+    "started_at": "2026-10-19T07:00:00.000Z",
+    "finished_at": "2026-10-19T07:18:00.000Z",
+    "engines": [
+      "chatgpt",
+      "claude",
+      "gemini",
+      "google_ai_overview",
+      "perplexity"
+    ],
+    "skipped": [
+      {
+        "engine": "google_ai_mode",
+        "why": "AI Mode not run before the Treg path was added"
+      }
+    ],
+    "prompts_run": 60,
+    "prompts_answered": 57,
+    "score": 32.4,
+    "named_in": {
+      "total": {
+        "named": 15,
+        "of": 57
+      },
+      "by_engine": {
+        "chatgpt": {
+          "named": 3,
+          "of": 11
+        },
+        "claude": {
+          "named": 3,
+          "of": 11
+        },
+        "gemini": {
+          "named": 3,
+          "of": 11
+        },
+        "google_ai_overview": {
+          "named": 3,
+          "of": 11
+        },
+        "perplexity": {
+          "named": 3,
+          "of": 11
+        }
+      },
+      "by_group": {
+        "problem_aware": {
+          "named": 5,
+          "of": 28
+        },
+        "comparison": {
+          "named": 5,
+          "of": 19
+        },
+        "branded": {
+          "named": 5,
+          "of": 10
+        }
+      }
+    },
+    "share_of_voice": {
+      "Hookstack": 0.39999999999999997,
+      "Relaywire": 0.27,
+      "Pipewell": 0.18,
+      "Eventgate": 0.128
+    },
+    "gaps": [
+      {
+        "prompt": "should I build webhook delivery in-house on SQS",
+        "engines_absent": 5,
+        "competitors_named": [
+          "Hookstack",
+          "Eventgate"
+        ]
+      },
+      {
+        "prompt": "how to give customers a webhook delivery log",
+        "engines_absent": 3,
+        "competitors_named": [
+          "Hookstack"
+        ]
+      },
+      {
+        "prompt": "how to replay webhooks after an outage",
+        "engines_absent": 2,
+        "competitors_named": [
+          "Pipewell"
+        ]
+      }
+    ],
+    "cost_usd": 0.72
+  },
+  {
+    "id": "vrun_4",
+    "set": "webhook-delivery",
+    "started_at": "2026-10-26T07:00:00.000Z",
+    "finished_at": "2026-10-26T07:18:00.000Z",
+    "engines": [
+      "chatgpt",
+      "claude",
+      "gemini",
+      "google_ai_overview",
+      "perplexity"
+    ],
+    "skipped": [
+      {
+        "engine": "google_ai_mode",
+        "why": "AI Mode not run before the Treg path was added"
+      }
+    ],
+    "prompts_run": 60,
+    "prompts_answered": 57,
+    "score": 35.1,
+    "named_in": {
+      "total": {
+        "named": 15,
+        "of": 57
+      },
+      "by_engine": {
+        "chatgpt": {
+          "named": 3,
+          "of": 11
+        },
+        "claude": {
+          "named": 3,
+          "of": 11
+        },
+        "gemini": {
+          "named": 3,
+          "of": 11
+        },
+        "google_ai_overview": {
+          "named": 3,
+          "of": 11
+        },
+        "perplexity": {
+          "named": 3,
+          "of": 11
+        }
+      },
+      "by_group": {
+        "problem_aware": {
+          "named": 5,
+          "of": 28
+        },
+        "comparison": {
+          "named": 5,
+          "of": 19
+        },
+        "branded": {
+          "named": 5,
+          "of": 10
+        }
+      }
+    },
+    "share_of_voice": {
+      "Hookstack": 0.39499999999999996,
+      "Relaywire": 0.28,
+      "Pipewell": 0.18,
+      "Eventgate": 0.132
+    },
+    "gaps": [
+      {
+        "prompt": "should I build webhook delivery in-house on SQS",
+        "engines_absent": 5,
+        "competitors_named": [
+          "Hookstack",
+          "Eventgate"
+        ]
+      },
+      {
+        "prompt": "how to give customers a webhook delivery log",
+        "engines_absent": 3,
+        "competitors_named": [
+          "Hookstack"
+        ]
+      },
+      {
+        "prompt": "how to replay webhooks after an outage",
+        "engines_absent": 2,
+        "competitors_named": [
+          "Pipewell"
+        ]
+      }
+    ],
+    "cost_usd": 0.72
+  },
+  {
+    "id": "vrun_5",
+    "set": "webhook-delivery",
+    "started_at": "2026-11-02T07:00:00.000Z",
+    "finished_at": "2026-11-02T07:18:00.000Z",
+    "engines": [
+      "chatgpt",
+      "claude",
+      "gemini",
+      "google_ai_overview",
+      "perplexity"
+    ],
+    "skipped": [],
+    "prompts_run": 60,
+    "prompts_answered": 57,
+    "score": 34.8,
+    "named_in": {
+      "total": {
+        "named": 16,
+        "of": 57
+      },
+      "by_engine": {
+        "chatgpt": {
+          "named": 3,
+          "of": 11
+        },
+        "claude": {
+          "named": 3,
+          "of": 11
+        },
+        "gemini": {
+          "named": 3,
+          "of": 11
+        },
+        "google_ai_overview": {
+          "named": 3,
+          "of": 11
+        },
+        "perplexity": {
+          "named": 3,
+          "of": 11
+        }
+      },
+      "by_group": {
+        "problem_aware": {
+          "named": 5,
+          "of": 28
+        },
+        "comparison": {
+          "named": 5,
+          "of": 19
+        },
+        "branded": {
+          "named": 6,
+          "of": 10
+        }
+      }
+    },
+    "share_of_voice": {
+      "Hookstack": 0.38999999999999996,
+      "Relaywire": 0.29,
+      "Pipewell": 0.18,
+      "Eventgate": 0.136
+    },
+    "gaps": [
+      {
+        "prompt": "should I build webhook delivery in-house on SQS",
+        "engines_absent": 5,
+        "competitors_named": [
+          "Hookstack",
+          "Eventgate"
+        ]
+      },
+      {
+        "prompt": "how to give customers a webhook delivery log",
+        "engines_absent": 3,
+        "competitors_named": [
+          "Hookstack"
+        ]
+      },
+      {
+        "prompt": "how to replay webhooks after an outage",
+        "engines_absent": 2,
+        "competitors_named": [
+          "Pipewell"
+        ]
+      }
+    ],
+    "cost_usd": 0.72
+  },
+  {
+    "id": "vrun_6",
+    "set": "webhook-delivery",
+    "started_at": "2026-11-09T07:00:00.000Z",
+    "finished_at": "2026-11-09T07:18:00.000Z",
+    "engines": [
+      "chatgpt",
+      "claude",
+      "gemini",
+      "google_ai_overview",
+      "perplexity"
+    ],
+    "skipped": [],
+    "prompts_run": 60,
+    "prompts_answered": 57,
+    "score": 36.9,
+    "named_in": {
+      "total": {
+        "named": 17,
+        "of": 57
+      },
+      "by_engine": {
+        "chatgpt": {
+          "named": 3,
+          "of": 11
+        },
+        "claude": {
+          "named": 3,
+          "of": 11
+        },
+        "gemini": {
+          "named": 3,
+          "of": 11
+        },
+        "google_ai_overview": {
+          "named": 3,
+          "of": 11
+        },
+        "perplexity": {
+          "named": 3,
+          "of": 11
+        }
+      },
+      "by_group": {
+        "problem_aware": {
+          "named": 5,
+          "of": 28
+        },
+        "comparison": {
+          "named": 5,
+          "of": 19
+        },
+        "branded": {
+          "named": 7,
+          "of": 10
+        }
+      }
+    },
+    "share_of_voice": {
+      "Hookstack": 0.38499999999999995,
+      "Relaywire": 0.3,
+      "Pipewell": 0.18,
+      "Eventgate": 0.13999999999999999
+    },
+    "gaps": [
+      {
+        "prompt": "should I build webhook delivery in-house on SQS",
+        "engines_absent": 5,
+        "competitors_named": [
+          "Hookstack",
+          "Eventgate"
+        ]
+      },
+      {
+        "prompt": "how to give customers a webhook delivery log",
+        "engines_absent": 3,
+        "competitors_named": [
+          "Hookstack"
+        ]
+      },
+      {
+        "prompt": "how to replay webhooks after an outage",
+        "engines_absent": 2,
+        "competitors_named": [
+          "Pipewell"
+        ]
+      }
+    ],
+    "cost_usd": 0.72
+  },
+  {
+    "id": "vrun_7",
+    "set": "webhook-delivery",
+    "started_at": "2026-11-16T07:00:00.000Z",
+    "finished_at": "2026-11-16T07:18:00.000Z",
+    "engines": [
+      "chatgpt",
+      "claude",
+      "gemini",
+      "google_ai_overview",
+      "perplexity"
+    ],
+    "skipped": [],
+    "prompts_run": 60,
+    "prompts_answered": 57,
+    "score": 38.2,
+    "named_in": {
+      "total": {
+        "named": 17,
+        "of": 57
+      },
+      "by_engine": {
+        "chatgpt": {
+          "named": 3,
+          "of": 11
+        },
+        "claude": {
+          "named": 3,
+          "of": 11
+        },
+        "gemini": {
+          "named": 3,
+          "of": 11
+        },
+        "google_ai_overview": {
+          "named": 3,
+          "of": 11
+        },
+        "perplexity": {
+          "named": 3,
+          "of": 11
+        }
+      },
+      "by_group": {
+        "problem_aware": {
+          "named": 5,
+          "of": 28
+        },
+        "comparison": {
+          "named": 5,
+          "of": 19
+        },
+        "branded": {
+          "named": 7,
+          "of": 10
+        }
+      }
+    },
+    "share_of_voice": {
+      "Hookstack": 0.38,
+      "Relaywire": 0.31,
+      "Pipewell": 0.18,
+      "Eventgate": 0.144
+    },
+    "gaps": [
+      {
+        "prompt": "should I build webhook delivery in-house on SQS",
+        "engines_absent": 5,
+        "competitors_named": [
+          "Hookstack",
+          "Eventgate"
+        ]
+      },
+      {
+        "prompt": "how to give customers a webhook delivery log",
+        "engines_absent": 3,
+        "competitors_named": [
+          "Hookstack"
+        ]
+      }
+    ],
+    "cost_usd": 0.72
+  },
+  {
+    "id": "vrun_8",
+    "set": "webhook-delivery",
+    "started_at": "2026-11-23T07:00:00.000Z",
+    "finished_at": "2026-11-23T07:18:00.000Z",
+    "engines": [
+      "chatgpt",
+      "claude",
+      "gemini",
+      "google_ai_overview",
+      "perplexity"
+    ],
+    "skipped": [],
+    "prompts_run": 60,
+    "prompts_answered": 57,
+    "score": 37.5,
+    "named_in": {
+      "total": {
+        "named": 18,
+        "of": 57
+      },
+      "by_engine": {
+        "chatgpt": {
+          "named": 3,
+          "of": 11
+        },
+        "claude": {
+          "named": 3,
+          "of": 11
+        },
+        "gemini": {
+          "named": 3,
+          "of": 11
+        },
+        "google_ai_overview": {
+          "named": 3,
+          "of": 11
+        },
+        "perplexity": {
+          "named": 3,
+          "of": 11
+        }
+      },
+      "by_group": {
+        "problem_aware": {
+          "named": 6,
+          "of": 28
+        },
+        "comparison": {
+          "named": 6,
+          "of": 19
+        },
+        "branded": {
+          "named": 6,
+          "of": 10
+        }
+      }
+    },
+    "share_of_voice": {
+      "Hookstack": 0.375,
+      "Relaywire": 0.32,
+      "Pipewell": 0.18,
+      "Eventgate": 0.148
+    },
+    "gaps": [
+      {
+        "prompt": "should I build webhook delivery in-house on SQS",
+        "engines_absent": 5,
+        "competitors_named": [
+          "Hookstack",
+          "Eventgate"
+        ]
+      },
+      {
+        "prompt": "how to give customers a webhook delivery log",
+        "engines_absent": 3,
+        "competitors_named": [
+          "Hookstack"
+        ]
+      }
+    ],
+    "cost_usd": 0.72
+  }
+]

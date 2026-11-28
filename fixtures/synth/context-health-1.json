@@ -1,0 +1,10 @@
+{
+  "skill": "context-health",
+  "id": 1,
+  "prompt_sha256": "627229964263dab25c1a666e2aef0549766b2e92906249d99b31fadfe0dd0660",
+  "describes_company": false,
+  "reason": "The message only asks for a task (a context health check across context, memory and artifacts). It says nothing about the person's company, its product, who it serves or what it does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:33:30.637Z"
+}

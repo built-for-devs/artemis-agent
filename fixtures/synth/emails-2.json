@@ -1,0 +1,54 @@
+{
+  "skill": "emails",
+  "id": 2,
+  "prompt_sha256": "49f12e4c4b6a4d5d891d67beaeeda085d3a0da7c6d739b90fe5206f281628a5f",
+  "describes_company": true,
+  "reason": "The person names their own product ('our CI/CD platform') and their own lead magnet ('our State of DevOps 2024 report'). That describes what the company sells, not just a task. The message gives no company name, customers, figures, competitors or voice guidance, so those fields are left empty.",
+  "context": {
+    "positioningStatement": "",
+    "productCategory": "CI/CD platform",
+    "businessModel": "Demo-led sales motion: content such as the 'State of DevOps 2024' report captures leads, who are then nurtured toward booking a product demo",
+    "coreProblem": "",
+    "icpDefinition": {
+      "definition": "People interested in DevOps who download the company's 'State of DevOps 2024' report",
+      "decisionMaker": "",
+      "primaryUseCase": "CI/CD",
+      "jobsToBeDone": []
+    },
+    "messagingPillars": [],
+    "keyDifferentiators": "",
+    "competitiveLandscape": [],
+    "whyAlternativesFallShort": "",
+    "customerLanguage": {
+      "verbatims": []
+    },
+    "proofPoints": [],
+    "activeHypotheses": [],
+    "brandVoice": "",
+    "wordsToUse": [],
+    "wordsToAvoid": [],
+    "audiences": [
+      {
+        "slug": "state-of-devops-report-downloaders",
+        "name": "State of DevOps 2024 report downloaders",
+        "whoTheyAre": "People who downloaded the company's 'State of DevOps 2024' report",
+        "measuredOn": "",
+        "fears": "",
+        "words": ""
+      }
+    ],
+    "objections": [],
+    "switchingDynamics": {
+      "leaving": "",
+      "switchCost": "",
+      "trigger": ""
+    },
+    "learnings": {
+      "entries": [],
+      "changelog": []
+    },
+    "aiVisibility": null
+  },
+  "competitors": [],
+  "generated_at": "2026-11-28T02:35:04.503Z"
+}

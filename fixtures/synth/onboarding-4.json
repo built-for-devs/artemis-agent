@@ -1,0 +1,54 @@
+{
+  "skill": "onboarding",
+  "id": 4,
+  "prompt_sha256": "6e6f7964085d99c3c93a76b634f5c225a5a0f703648f84957ab4ddb155943d85",
+  "describes_company": true,
+  "reason": "The person says who their company sells to: their buyers are now SREs, not platform engineers. That is a statement about their own ICP. The message gives no product, category or competitors. The request to ask one question at a time is a preference for how the assistant should interact. It is not brand voice, so it is left out of the context.",
+  "context": {
+    "positioningStatement": "",
+    "productCategory": "",
+    "businessModel": "",
+    "coreProblem": "",
+    "icpDefinition": {
+      "definition": "Buyers are SREs (site reliability engineers), not platform engineers.",
+      "decisionMaker": "SREs",
+      "primaryUseCase": "",
+      "jobsToBeDone": []
+    },
+    "messagingPillars": [],
+    "keyDifferentiators": "",
+    "competitiveLandscape": [],
+    "whyAlternativesFallShort": "",
+    "customerLanguage": {
+      "verbatims": []
+    },
+    "proofPoints": [],
+    "activeHypotheses": [],
+    "brandVoice": "",
+    "wordsToUse": [],
+    "wordsToAvoid": [],
+    "audiences": [
+      {
+        "slug": "sres",
+        "name": "SREs",
+        "whoTheyAre": "Site reliability engineers, now the primary buyers (replacing platform engineers as the main buyer)",
+        "measuredOn": "",
+        "fears": "",
+        "words": ""
+      }
+    ],
+    "objections": [],
+    "switchingDynamics": {
+      "leaving": "",
+      "switchCost": "",
+      "trigger": ""
+    },
+    "learnings": {
+      "entries": [],
+      "changelog": []
+    },
+    "aiVisibility": null
+  },
+  "competitors": [],
+  "generated_at": "2026-11-28T02:37:16.035Z"
+}

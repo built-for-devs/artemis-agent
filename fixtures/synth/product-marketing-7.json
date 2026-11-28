@@ -1,0 +1,58 @@
+{
+  "skill": "product-marketing",
+  "id": 7,
+  "prompt_sha256": "80abbcbbf6eb591164859b4b34612cf4ec10a15e23072df5960c7defb221f7a1",
+  "describes_company": true,
+  "reason": "The person describes their own company's new positioning. It is now a 'deliverability platform' instead of an 'email tool', and its ICP now includes RevOps teams.",
+  "context": {
+    "positioningStatement": "The company is a deliverability platform. It is no longer positioned as an email tool.",
+    "productCategory": "Deliverability platform",
+    "businessModel": "",
+    "coreProblem": "",
+    "icpDefinition": {
+      "definition": "The ICP now includes RevOps teams, alongside the company's existing ICP, which the message does not describe.",
+      "decisionMaker": "",
+      "primaryUseCase": "",
+      "jobsToBeDone": []
+    },
+    "messagingPillars": [],
+    "keyDifferentiators": "",
+    "competitiveLandscape": [],
+    "whyAlternativesFallShort": "",
+    "customerLanguage": {
+      "verbatims": []
+    },
+    "proofPoints": [],
+    "activeHypotheses": [],
+    "brandVoice": "",
+    "wordsToUse": [
+      "deliverability platform"
+    ],
+    "wordsToAvoid": [
+      "email tool"
+    ],
+    "audiences": [
+      {
+        "slug": "revops-teams",
+        "name": "RevOps teams",
+        "whoTheyAre": "Revenue operations teams, newly added to the company's ICP.",
+        "measuredOn": "",
+        "fears": "",
+        "words": ""
+      }
+    ],
+    "objections": [],
+    "switchingDynamics": {
+      "leaving": "",
+      "switchCost": "",
+      "trigger": ""
+    },
+    "learnings": {
+      "entries": [],
+      "changelog": []
+    },
+    "aiVisibility": null
+  },
+  "competitors": [],
+  "generated_at": "2026-11-28T02:38:06.824Z"
+}

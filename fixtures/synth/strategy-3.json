@@ -1,0 +1,10 @@
+{
+  "skill": "strategy",
+  "id": 3,
+  "prompt_sha256": "1b902c08d38b5fea1f1271d6ad84531e491242751e79d03595f59987fedf93db",
+  "describes_company": false,
+  "reason": "The message asks for a plan and says the team is small. It never says what the company sells, who it sells to, or what the product does, so there is no company or product to describe.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:40:20.114Z"
+}

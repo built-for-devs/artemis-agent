@@ -1,0 +1,10 @@
+{
+  "skill": "docs-audit",
+  "id": 1,
+  "prompt_sha256": "c870821be226b849d9dc845c806615824919cfab6d957e26c6f14653937b7524",
+  "describes_company": false,
+  "reason": "The message asks for a task: audit the docs, run the quickstart and check it against the source. It names the repo (lumenstack) and a target audience (sre-engineers), but it never says what the product is, what it does or what problem it solves. That isn't enough to build a product marketing context without making things up.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:34:51.111Z"
+}

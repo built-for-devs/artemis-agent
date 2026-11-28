@@ -1,0 +1,10 @@
+{
+  "skill": "directory-submissions",
+  "id": 6,
+  "prompt_sha256": "707dca8559331c02ee9be5f3533e43445cea4c1a5c7d79411e9e7f9fecd35ed2",
+  "describes_company": false,
+  "reason": "The message only describes a marketing activity (submitting to 50 directories) and asks what to do next. It says nothing about what the company or product is, who it is for, or what it does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:34:42.678Z"
+}

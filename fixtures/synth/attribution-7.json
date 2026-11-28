@@ -1,0 +1,53 @@
+{
+  "skill": "attribution",
+  "id": 7,
+  "prompt_sha256": "fb3fb3c78c74585b5e13571b9caf7435d98439ccca4be997255cc1817625ae4d",
+  "describes_company": true,
+  "reason": "The person describes their own company as a DTC ecommerce brand and gives its paid marketing mix and monthly spend. They don't say what products the brand sells, who buys them, or who its competitors are. Meta, Google, TikTok and podcasts are the channels they advertise on, not competitors.",
+  "context": {
+    "positioningStatement": "",
+    "productCategory": "DTC ecommerce brand",
+    "businessModel": "Direct-to-consumer (DTC) ecommerce, with customers won through paid advertising on Meta, Google and TikTok plus podcast sponsorships",
+    "coreProblem": "",
+    "icpDefinition": {
+      "definition": "",
+      "decisionMaker": "",
+      "primaryUseCase": "",
+      "jobsToBeDone": []
+    },
+    "messagingPillars": [],
+    "keyDifferentiators": "",
+    "competitiveLandscape": [],
+    "whyAlternativesFallShort": "",
+    "customerLanguage": {
+      "verbatims": []
+    },
+    "proofPoints": [
+      {
+        "claim": "Spends about $200k/month on paid marketing across Meta, Google, TikTok and podcast sponsorships",
+        "evidence": "stated by the person in the request; not yet verified",
+        "whereUsable": [
+          "internal budget planning"
+        ]
+      }
+    ],
+    "activeHypotheses": [],
+    "brandVoice": "",
+    "wordsToUse": [],
+    "wordsToAvoid": [],
+    "audiences": [],
+    "objections": [],
+    "switchingDynamics": {
+      "leaving": "",
+      "switchCost": "",
+      "trigger": ""
+    },
+    "learnings": {
+      "entries": [],
+      "changelog": []
+    },
+    "aiVisibility": null
+  },
+  "competitors": [],
+  "generated_at": "2026-11-28T02:32:09.853Z"
+}

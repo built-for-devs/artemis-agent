@@ -1,0 +1,10 @@
+{
+  "skill": "memory",
+  "id": 1,
+  "prompt_sha256": "58ddae9803e8782826edd009041dc08386425a1d4ffc506ab1dee632fdaa9f3d",
+  "describes_company": false,
+  "reason": "The message only gives workflow preferences: drafts should be plain text, and the team never posts on Fridays. It doesn't say what the company or product is, who it's for, or what it does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:36:55.672Z"
+}

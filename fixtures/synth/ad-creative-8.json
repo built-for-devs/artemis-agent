@@ -1,0 +1,45 @@
+{
+  "skill": "ad-creative",
+  "id": 8,
+  "prompt_sha256": "cdb88d56f02db384621c3332b12799a6726b0c041a93243c9ad23e922e987754",
+  "describes_company": true,
+  "reason": "The person says what their own company sells ('We sell a menopause supplement'), so the message describes their company. ChatGPT and Apple Notes are ad formats they want to copy, not competitors or alternatives. The only other content is a request for an ad, which adds no facts about the product. All other fields are left empty because the message doesn't support them.",
+  "context": {
+    "positioningStatement": "",
+    "productCategory": "Menopause supplement",
+    "businessModel": "",
+    "coreProblem": "",
+    "icpDefinition": {
+      "definition": "People going through menopause",
+      "decisionMaker": "",
+      "primaryUseCase": "",
+      "jobsToBeDone": []
+    },
+    "messagingPillars": [],
+    "keyDifferentiators": "",
+    "competitiveLandscape": [],
+    "whyAlternativesFallShort": "",
+    "customerLanguage": {
+      "verbatims": []
+    },
+    "proofPoints": [],
+    "activeHypotheses": [],
+    "brandVoice": "",
+    "wordsToUse": [],
+    "wordsToAvoid": [],
+    "audiences": [],
+    "objections": [],
+    "switchingDynamics": {
+      "leaving": "",
+      "switchCost": "",
+      "trigger": ""
+    },
+    "learnings": {
+      "entries": [],
+      "changelog": []
+    },
+    "aiVisibility": null
+  },
+  "competitors": [],
+  "generated_at": "2026-11-28T02:31:01.950Z"
+}

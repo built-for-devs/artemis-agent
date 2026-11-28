@@ -1,0 +1,10 @@
+{
+  "skill": "advisory-board",
+  "id": 4,
+  "prompt_sha256": "995ce6f1257b90cfc7bb6071c3e6bf10ec8204b6f2111609fa5cf33e01f5065d",
+  "describes_company": false,
+  "reason": "The message asks for a task (setting up an advisory board) and mentions a tooling limit (no CRM connected). It doesn't say what the person's company or product is, who it serves or what it does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:31:28.814Z"
+}

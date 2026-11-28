@@ -1,0 +1,10 @@
+{
+  "skill": "video",
+  "id": 6,
+  "prompt_sha256": "ea27c553faf5b7a6c35153d4e6086b2e63924d1bcee6fc4ca3e8136e2f6700c2",
+  "describes_company": false,
+  "reason": "The message asks which of two third-party tools (Hyperframes or Remotion) to use for programmatic video. It doesn't describe the person's own company or product, so this is a tool-choice question about outside vendors and not a company description.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:40:40.275Z"
+}

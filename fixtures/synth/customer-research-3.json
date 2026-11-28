@@ -1,0 +1,10 @@
+{
+  "skill": "customer-research",
+  "id": 3,
+  "prompt_sha256": "9468dc57a0aaa5c9e7707f0b9ac4be7dcc196262c7ecb29457ab392842659d4f",
+  "describes_company": false,
+  "reason": "The message only names a research task (mining Reddit and G2 for complaints about project management software). It doesn't say what the person's own company or product is, who it serves or what it does. It also doesn't say they sell project management software.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:34:18.150Z"
+}

@@ -1,0 +1,45 @@
+{
+  "skill": "paywalls",
+  "id": 7,
+  "prompt_sha256": "67b356506b22dd9aa9607f2f1daeb8fe40c5dc942b1b4519b74946b52fbc32c0",
+  "describes_company": true,
+  "reason": "The person describes their own product: an AI calorie-tracking app for iOS and Android that they are launching. The message also implies a paid subscription or paywall model and paid install acquisition.",
+  "context": {
+    "positioningStatement": "",
+    "productCategory": "AI calorie-tracking mobile app (iOS and Android)",
+    "businessModel": "Consumer mobile app monetized via a paywall (pricing not yet decided); acquiring users through paid installs",
+    "coreProblem": "",
+    "icpDefinition": {
+      "definition": "",
+      "decisionMaker": "",
+      "primaryUseCase": "Tracking calories with AI",
+      "jobsToBeDone": []
+    },
+    "messagingPillars": [],
+    "keyDifferentiators": "",
+    "competitiveLandscape": [],
+    "whyAlternativesFallShort": "",
+    "customerLanguage": {
+      "verbatims": []
+    },
+    "proofPoints": [],
+    "activeHypotheses": [],
+    "brandVoice": "",
+    "wordsToUse": [],
+    "wordsToAvoid": [],
+    "audiences": [],
+    "objections": [],
+    "switchingDynamics": {
+      "leaving": "",
+      "switchCost": "",
+      "trigger": ""
+    },
+    "learnings": {
+      "entries": [],
+      "changelog": []
+    },
+    "aiVisibility": null
+  },
+  "competitors": [],
+  "generated_at": "2026-11-28T02:37:34.650Z"
+}

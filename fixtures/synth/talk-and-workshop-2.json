@@ -1,0 +1,10 @@
+{
+  "skill": "talk-and-workshop",
+  "id": 2,
+  "prompt_sha256": "8872a1dedb65369f9e8b5c58fa7d0e52b991f2320e62888c942bdcbf3de41d7c",
+  "describes_company": false,
+  "reason": "The message only asks for a task: plan a 2-hour hands-on workshop for a meetup. It mentions 'our audience' but never says what the company or product is, who it serves, or what it does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:40:24.172Z"
+}

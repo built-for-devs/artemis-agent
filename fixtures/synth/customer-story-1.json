@@ -1,0 +1,10 @@
+{
+  "skill": "customer-story",
+  "id": 1,
+  "prompt_sha256": "4a5b3c280c762b9bbd27a6c1ad76283830a4503b847413a60602de3302fedde4",
+  "describes_company": false,
+  "reason": "The message asks for a task: turn three Sundial interviews into proof pieces for backend developers, one for the website and one for the sales team. It never says what the person's company or product is or what it does. It also doesn't make clear whether Sundial is their own product or a customer that was interviewed. Naming backend developers as the audience isn't enough to describe the company.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:34:25.054Z"
+}

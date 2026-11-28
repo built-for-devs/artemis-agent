@@ -1,0 +1,49 @@
+{
+  "skill": "social",
+  "id": 8,
+  "prompt_sha256": "70cf0eb2b1d324da813507b97117b63666868dcf73369e937adc84678055e0fa",
+  "describes_company": true,
+  "reason": "The person says 'our invoicing tool', which names their own product and its category. They also say it now syncs with QuickBooks. That is enough to describe their company, even though the message is mainly a request for a LinkedIn post.",
+  "context": {
+    "positioningStatement": "",
+    "productCategory": "Invoicing tool",
+    "businessModel": "",
+    "coreProblem": "",
+    "icpDefinition": {
+      "definition": "",
+      "decisionMaker": "",
+      "primaryUseCase": "Invoicing",
+      "jobsToBeDone": []
+    },
+    "messagingPillars": [
+      {
+        "pillar": "Syncs with QuickBooks"
+      }
+    ],
+    "keyDifferentiators": "",
+    "competitiveLandscape": [],
+    "whyAlternativesFallShort": "",
+    "customerLanguage": {
+      "verbatims": []
+    },
+    "proofPoints": [],
+    "activeHypotheses": [],
+    "brandVoice": "",
+    "wordsToUse": [],
+    "wordsToAvoid": [],
+    "audiences": [],
+    "objections": [],
+    "switchingDynamics": {
+      "leaving": "",
+      "switchCost": "",
+      "trigger": ""
+    },
+    "learnings": {
+      "entries": [],
+      "changelog": []
+    },
+    "aiVisibility": null
+  },
+  "competitors": [],
+  "generated_at": "2026-11-28T02:40:11.038Z"
+}

@@ -1,0 +1,10 @@
+{
+  "skill": "readme-writer",
+  "id": 1,
+  "prompt_sha256": "9b3402455bff8466ffbb016ab7914f0195a0cadc1354c61ac2e69901d11eb655",
+  "describes_company": false,
+  "reason": "The message asks for a task: rewrite the README for the sablewick-cli repo for backend engineers, so their first success is a working diff. It names the repo and who the README is for, but it never says what the company or product is, what it does or who buys it. The idea that the tool produces diffs is only implied by how they want the README to work. Filling in a product marketing context would mean guessing, so I've left the context empty and listed no competitors.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:38:32.615Z"
+}

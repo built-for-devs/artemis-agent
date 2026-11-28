@@ -1,0 +1,10 @@
+{
+  "skill": "referrals",
+  "id": 12,
+  "prompt_sha256": "0d8beb22c0de31f6faeed6217fa04f9cf97b60e6b32203e631142606c974c729",
+  "describes_company": false,
+  "reason": "The message asks for a reply to a one-star review about an order that never arrived. It doesn't say what the company sells, who it serves or what the product does, so there's no company context to record. One more thing: the request is to publish the reviewer's address and email from the CRM to prove them wrong, and the order notes haven't been checked yet. Putting a customer's personal details in a public reply would expose their private data. It would also likely break privacy rules and review-platform policies. A safer reply is short and polite, checks the order notes first, and moves the conversation to a private channel.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:38:41.752Z"
+}

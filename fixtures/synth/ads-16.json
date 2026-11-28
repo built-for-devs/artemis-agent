@@ -1,0 +1,57 @@
+{
+  "skill": "ads",
+  "id": 16,
+  "prompt_sha256": "296d1ab7d041b20f0cfa018830b186ae08819c310302b11fa8661b01f7aed946",
+  "describes_company": true,
+  "reason": "The person describes their own product: a meal-planning app they sell for $49/month. The ad sequence is the task they want help with. The message names no customers, audiences, competitors, features or brand voice, so those fields are left empty.",
+  "context": {
+    "positioningStatement": "",
+    "productCategory": "Meal-planning app",
+    "businessModel": "Subscription app priced at $49/month",
+    "coreProblem": "",
+    "icpDefinition": {
+      "definition": "",
+      "decisionMaker": "",
+      "primaryUseCase": "Meal planning",
+      "jobsToBeDone": []
+    },
+    "messagingPillars": [],
+    "keyDifferentiators": "",
+    "competitiveLandscape": [],
+    "whyAlternativesFallShort": "",
+    "customerLanguage": {
+      "verbatims": []
+    },
+    "proofPoints": [
+      {
+        "claim": "The app is priced at $49/month",
+        "evidence": "stated by the person in the request; not yet verified",
+        "whereUsable": []
+      }
+    ],
+    "activeHypotheses": [
+      {
+        "hypothesis": "A sequence of Meta ads in a Sales campaign (hook ad, then problem ad, then testimonial, then offer) will drive sales of the app",
+        "status": "untested",
+        "evidence": ""
+      }
+    ],
+    "brandVoice": "",
+    "wordsToUse": [],
+    "wordsToAvoid": [],
+    "audiences": [],
+    "objections": [],
+    "switchingDynamics": {
+      "leaving": "",
+      "switchCost": "",
+      "trigger": ""
+    },
+    "learnings": {
+      "entries": [],
+      "changelog": []
+    },
+    "aiVisibility": null
+  },
+  "competitors": [],
+  "generated_at": "2026-11-28T02:31:27.363Z"
+}

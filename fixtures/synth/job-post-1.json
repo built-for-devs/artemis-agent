@@ -1,0 +1,10 @@
+{
+  "skill": "job-post",
+  "id": 1,
+  "prompt_sha256": "5143cc67dbdb4127791f767497dc212f8d30f4a0f0bc953970939f53ad7948e9",
+  "describes_company": false,
+  "reason": "The message asks for a task: writing a job post for a Developer Education Engineer, with role details like location, salary range and reporting line. It doesn't say what the company is, who it serves or what its product does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:35:49.777Z"
+}

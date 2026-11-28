@@ -1,0 +1,10 @@
+{
+  "skill": "interview-guide",
+  "id": 3,
+  "prompt_sha256": "abc99f25e14444f3518336d1c6022fb33fdfcccc931ff244357933cc24c55616",
+  "describes_company": false,
+  "reason": "The message asks for a task: a 30-minute guide for churned CLI users. It mentions 'the CLI' but doesn't say what the company or product is, who it's for, or what it does, so there isn't enough to build a product marketing context.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:35:50.674Z"
+}

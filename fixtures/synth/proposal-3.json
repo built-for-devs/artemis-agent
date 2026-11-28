@@ -1,0 +1,10 @@
+{
+  "skill": "proposal",
+  "id": 3,
+  "prompt_sha256": "8705f3e20d683058dad58981c2582aa243546be84cd462df1eaba6082f56aab6",
+  "describes_company": false,
+  "reason": "The message only asks what to send Orrin in writing after an eval. It doesn't say what the person's company or product is, who it's for, or what it does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:38:10.351Z"
+}

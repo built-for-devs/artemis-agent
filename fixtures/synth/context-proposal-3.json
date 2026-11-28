@@ -1,0 +1,52 @@
+{
+  "skill": "context-proposal",
+  "id": 3,
+  "prompt_sha256": "539e2f9f513c169b5f8f22b7ee8677a19ca83ce6e58f931ce019ed4751685986",
+  "describes_company": true,
+  "reason": "The message states the person's own product category ('our category') as webhook delivery infrastructure. That describes what the company's product is, though very little else. The company isn't named, so I used a placeholder. The prospect's view is paraphrased, not quoted, so it's recorded as an untested hypothesis and not as customer language.",
+  "context": {
+    "positioningStatement": "",
+    "productCategory": "Webhook delivery infrastructure",
+    "businessModel": "",
+    "coreProblem": "",
+    "icpDefinition": {
+      "definition": "",
+      "decisionMaker": "",
+      "primaryUseCase": "",
+      "jobsToBeDone": []
+    },
+    "messagingPillars": [],
+    "keyDifferentiators": "",
+    "competitiveLandscape": [],
+    "whyAlternativesFallShort": "",
+    "customerLanguage": {
+      "verbatims": []
+    },
+    "proofPoints": [],
+    "activeHypotheses": [
+      {
+        "hypothesis": "Prospects see the company as webhook delivery infrastructure, so that category framing will match how buyers think about the product.",
+        "status": "untested",
+        "evidence": "One prospect said that's how they see the company (stated by the person in the request; not yet verified)."
+      }
+    ],
+    "brandVoice": "",
+    "wordsToUse": [],
+    "wordsToAvoid": [],
+    "audiences": [],
+    "objections": [],
+    "switchingDynamics": {
+      "leaving": "",
+      "switchCost": "",
+      "trigger": ""
+    },
+    "learnings": {
+      "entries": [],
+      "changelog": []
+    },
+    "aiVisibility": null,
+    "companyName": "the company"
+  },
+  "competitors": [],
+  "generated_at": "2026-11-28T02:33:37.427Z"
+}

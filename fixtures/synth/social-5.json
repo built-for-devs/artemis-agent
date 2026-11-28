@@ -1,0 +1,10 @@
+{
+  "skill": "social",
+  "id": 5,
+  "prompt_sha256": "b8240c51fb2c862330671df1c713c2a53e226f5e17572ada9476db803f271f27",
+  "describes_company": false,
+  "reason": "The message asks for a task: analyzing the content patterns of top DevTools creators on Twitter. It doesn't say what the person's own company or product is, who it's for, or what it does. The DevTools creators it mentions are third parties, not something the person sells.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:40:06.162Z"
+}

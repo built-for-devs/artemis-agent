@@ -1,0 +1,10 @@
+{
+  "skill": "exec-update",
+  "id": 3,
+  "prompt_sha256": "87f6938650e75779004ef2b2386d6239490c26682088fec20b5b3dcaca95739d",
+  "describes_company": false,
+  "reason": "The message only asks for a task: a short monthly marketing summary for the person's boss. It doesn't say what the company or product is, who it's for, or what it does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:35:15.710Z"
+}

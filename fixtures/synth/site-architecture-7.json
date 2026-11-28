@@ -1,0 +1,10 @@
+{
+  "skill": "site-architecture",
+  "id": 7,
+  "prompt_sha256": "b2f56c1b4e7f3f3b5ece0e763f34ff14f15fbe04f090c3aaa40f20d306e149c3",
+  "describes_company": false,
+  "reason": "The message only says the company is a 20-person B2B SaaS that runs its site on Webflow. It never says what the product is, who it's for or what it does. The question is about website tools: whether to stay on Webflow for a new blog and about 300 integration pages, or move to an AI website builder. Webflow and AI website builders are tools the company might use, not competitors or alternatives to its product. That leaves nothing to fill in a product marketing context.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:39:58.819Z"
+}

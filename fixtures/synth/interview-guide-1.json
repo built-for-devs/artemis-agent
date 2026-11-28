@@ -1,0 +1,10 @@
+{
+  "skill": "interview-guide",
+  "id": 1,
+  "prompt_sha256": "0e07c031fbcc319d8bf5ee357d7861dc6a459489c011b344177458ec925dff3e",
+  "describes_company": false,
+  "reason": "The message is a request to write an interview guide (integration-engineer audience, debugging failed webhooks, current users, 45 minutes). It names a task and a research audience, but it never says what the person's company or product is, who it's for, or what it does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:35:46.961Z"
+}

@@ -1,0 +1,10 @@
+{
+  "skill": "feedback-close",
+  "id": 2,
+  "prompt_sha256": "d8196db4b7bbefd91271b9e77953572e3aa81135c3738a3c85058b2e52210932",
+  "describes_company": false,
+  "reason": "The message only gives a task instruction: decision D3 was approved, so post the reply on a forum thread about a declined retry button. It doesn't say what the person's company or product is, who it's for, or what it does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:35:22.192Z"
+}

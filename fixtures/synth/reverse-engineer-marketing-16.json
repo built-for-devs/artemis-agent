@@ -1,0 +1,71 @@
+{
+  "skill": "reverse-engineer-marketing",
+  "id": 16,
+  "prompt_sha256": "9e4a8da1439ab845f0a06b53fff208020809bc709cfc716abdb215ad76c86714",
+  "describes_company": true,
+  "reason": "The person says they are building their own language app and want to win Duolingo's unhappy users. That covers what the product is and who it's for, and it names Duolingo as the competitor. They don't give the company's name, features, differentiators or any numbers.",
+  "context": {
+    "name": "the company",
+    "positioningStatement": "",
+    "productCategory": "Language learning app",
+    "businessModel": "",
+    "coreProblem": "",
+    "icpDefinition": {
+      "definition": "Language learners who are unhappy with Duolingo",
+      "decisionMaker": "",
+      "primaryUseCase": "Learning a language",
+      "jobsToBeDone": []
+    },
+    "messagingPillars": [],
+    "keyDifferentiators": "",
+    "competitiveLandscape": [
+      {
+        "name": "Duolingo",
+        "notes": "The established language app. The company wants to win Duolingo's unhappy users. Where Duolingo is weak has not been worked out yet."
+      }
+    ],
+    "whyAlternativesFallShort": "",
+    "customerLanguage": {
+      "verbatims": []
+    },
+    "proofPoints": [],
+    "activeHypotheses": [
+      {
+        "hypothesis": "Unhappy Duolingo users are a segment the company can win",
+        "status": "untested",
+        "evidence": "Stated as the person's goal in the request. No supporting evidence was given."
+      }
+    ],
+    "brandVoice": "",
+    "wordsToUse": [],
+    "wordsToAvoid": [],
+    "audiences": [
+      {
+        "slug": "unhappy-duolingo-users",
+        "name": "Unhappy Duolingo users",
+        "whoTheyAre": "Language learners who use or have used Duolingo and are unhappy with it",
+        "measuredOn": "",
+        "fears": "",
+        "words": ""
+      }
+    ],
+    "objections": [],
+    "switchingDynamics": {
+      "leaving": "Duolingo",
+      "switchCost": "",
+      "trigger": ""
+    },
+    "learnings": {
+      "entries": [],
+      "changelog": []
+    },
+    "aiVisibility": null
+  },
+  "competitors": [
+    {
+      "name": "Duolingo",
+      "homepageUrl": null
+    }
+  ],
+  "generated_at": "2026-11-28T02:39:08.758Z"
+}

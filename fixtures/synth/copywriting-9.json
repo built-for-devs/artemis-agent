@@ -1,0 +1,72 @@
+{
+  "skill": "copywriting",
+  "id": 9,
+  "prompt_sha256": "b1e58f10b0a8d3b93cdd06eb21074213c024946c1207ca44bbbb718587b0f96a",
+  "describes_company": true,
+  "reason": "The person describes their own product: a Shopify inventory app that installs in one click from the Shopify App Store and runs low-stock alerts, reorder emails and supplier purchase orders using the store's existing data.",
+  "context": {
+    "positioningStatement": "An inventory app for Shopify stores. It installs from the Shopify App Store in one click with no signup form or credit card. It runs low-stock alerts, reorder emails and supplier purchase orders off the product and sales data the store already has, so there is nothing to import.",
+    "productCategory": "Shopify inventory management app",
+    "businessModel": "Shopify App Store app",
+    "coreProblem": "Shopify merchants need to keep stock replenished: knowing when items run low, reordering, and sending purchase orders to suppliers.",
+    "icpDefinition": {
+      "definition": "Shopify store owners or operators who manage inventory",
+      "decisionMaker": "",
+      "primaryUseCase": "Automating low-stock alerts, reorder emails and supplier purchase orders from existing Shopify product and sales data",
+      "jobsToBeDone": [
+        "Know when products are running low on stock",
+        "Send reorder emails",
+        "Create and send purchase orders to suppliers",
+        "Start managing inventory without importing data or filling out a signup form"
+      ]
+    },
+    "messagingPillars": [
+      {
+        "pillar": "One-click install from the Shopify App Store"
+      },
+      {
+        "pillar": "No signup form or credit card required"
+      },
+      {
+        "pillar": "Nothing to import: runs off the product and sales data the store already has"
+      },
+      {
+        "pillar": "Low-stock alerts, reorder emails and supplier purchase orders"
+      }
+    ],
+    "keyDifferentiators": "Installs in one click from the Shopify App Store with no signup form or credit card, and works off the store's existing product and sales data, so there is nothing to import.",
+    "competitiveLandscape": [],
+    "whyAlternativesFallShort": "",
+    "customerLanguage": {
+      "verbatims": []
+    },
+    "proofPoints": [],
+    "activeHypotheses": [],
+    "brandVoice": "",
+    "wordsToUse": [],
+    "wordsToAvoid": [],
+    "audiences": [
+      {
+        "slug": "shopify-merchants",
+        "name": "Shopify merchants",
+        "whoTheyAre": "Owners or operators of Shopify stores who manage inventory",
+        "measuredOn": "",
+        "fears": "",
+        "words": "low-stock alerts, reorder, purchase orders, suppliers"
+      }
+    ],
+    "objections": [],
+    "switchingDynamics": {
+      "leaving": "",
+      "switchCost": "Low: one-click install, no signup form or credit card, and no data import",
+      "trigger": ""
+    },
+    "learnings": {
+      "entries": [],
+      "changelog": []
+    },
+    "aiVisibility": null
+  },
+  "competitors": [],
+  "generated_at": "2026-11-28T02:34:10.891Z"
+}

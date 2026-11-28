@@ -1,0 +1,10 @@
+{
+  "skill": "sales-enablement",
+  "id": 3,
+  "prompt_sha256": "5dd889e7ddaf2b20abf46f6320f983c78c63610b0b21b09263b322bb7b54f4d6",
+  "describes_company": false,
+  "reason": "The message only names a task (a sales leave-behind one-pager about 'our product'). It doesn't say what the product is, who it's for or what it does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:39:17.578Z"
+}

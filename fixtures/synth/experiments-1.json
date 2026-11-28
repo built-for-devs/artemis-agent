@@ -1,0 +1,10 @@
+{
+  "skill": "experiments",
+  "id": 1,
+  "prompt_sha256": "8cfcf3a8624ba0a12fe396a5b14f195b11a4e946f99c4fdabd4e0906fccbe4e1",
+  "describes_company": false,
+  "reason": "The message asks for a task: design a pricing-page experiment that leads with the install command instead of the plan table, targets the mobile-leads audience, measures free signups per visitor, and uses PostHog. It never says what the company or product is, what it does, or who it serves. The install command, the plan table and the free signups only hint that the product is something you install and has a free tier. The audience slug and PostHog describe how the experiment is set up, not the company. Filling in a positioning, category or customer profile from these hints would mean making things up. No competitors or alternatives are named.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:35:21.610Z"
+}

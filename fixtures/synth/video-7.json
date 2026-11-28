@@ -1,0 +1,10 @@
+{
+  "skill": "video",
+  "id": 7,
+  "prompt_sha256": "f5b99c7256ae039b555a42fa9cb2d6bf1d5c83de1f31d99fc272758ce7a29811",
+  "describes_company": false,
+  "reason": "The message asks for a breakdown of a TikTok edit style (fast cuts, one-word pop captions, whoosh transitions) so the person can copy it on their own talking-head clip. It never says what their company or product is, who it serves or what it does, and it names no competitors.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:40:40.757Z"
+}

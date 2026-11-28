@@ -1,0 +1,10 @@
+{
+  "skill": "budget-proposal",
+  "id": 1,
+  "prompt_sha256": "cc53ee5e77640360c4d10f7d991c66aa56f051e5dfbe28f8526759b678463542",
+  "describes_company": false,
+  "reason": "The message only names a task: drafting a Q1 2027 budget proposal for Priya in finance with a 40,000 USD cap. It doesn't say what the person's company or product is, who it serves, or what it does. It names no competitors.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:32:21.879Z"
+}

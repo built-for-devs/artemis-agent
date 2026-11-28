@@ -1,0 +1,10 @@
+{
+  "skill": "co-sell",
+  "id": 1,
+  "prompt_sha256": "fc1c0c27c40028fe6019504c2027b6b4b52d11da3514c545c228168e924fe6b9",
+  "describes_company": false,
+  "reason": "The message asks for a task: a co-sell plan with a partner, Marrow Cloud, aimed at platform engineers. It names the partner, the partner's lead (Tomas), a shared list of 74 accounts and the internal owner (Priya). It never says what the person's own company or product is, what it does or what problem it solves. Marrow Cloud is a partner, not a competitor or alternative, so no competitors are listed.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:32:43.124Z"
+}

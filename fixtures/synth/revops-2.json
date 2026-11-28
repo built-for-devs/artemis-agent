@@ -1,0 +1,51 @@
+{
+  "skill": "revops",
+  "id": 2,
+  "prompt_sha256": "20cfd3388f4a9dedaf8fbbfdbb8e6501e3b44d283683695d22e6e1ddcf250641",
+  "describes_company": true,
+  "reason": "The person describes their own company in a basic way: 'We sell enterprise software ($50k+ ACV).' That says what they sell and gives a deal size. It doesn't name the company, the product, the buyers or any competitors, so most fields stay empty. Lead scoring is the task they're asking for, not something they sell.",
+  "context": {
+    "positioningStatement": "",
+    "productCategory": "Enterprise software",
+    "businessModel": "Sells enterprise software with an annual contract value of $50k or more; sales-led, with a sales team that calls leads",
+    "coreProblem": "",
+    "icpDefinition": {
+      "definition": "Enterprise buyers",
+      "decisionMaker": "",
+      "primaryUseCase": "",
+      "jobsToBeDone": []
+    },
+    "messagingPillars": [],
+    "keyDifferentiators": "",
+    "competitiveLandscape": [],
+    "whyAlternativesFallShort": "",
+    "customerLanguage": {
+      "verbatims": []
+    },
+    "proofPoints": [
+      {
+        "claim": "Annual contract value of $50k+",
+        "evidence": "stated by the person in the request; not yet verified",
+        "whereUsable": []
+      }
+    ],
+    "activeHypotheses": [],
+    "brandVoice": "",
+    "wordsToUse": [],
+    "wordsToAvoid": [],
+    "audiences": [],
+    "objections": [],
+    "switchingDynamics": {
+      "leaving": "",
+      "switchCost": "",
+      "trigger": ""
+    },
+    "learnings": {
+      "entries": [],
+      "changelog": []
+    },
+    "aiVisibility": null
+  },
+  "competitors": [],
+  "generated_at": "2026-11-28T02:39:10.415Z"
+}

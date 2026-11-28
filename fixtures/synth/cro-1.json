@@ -1,0 +1,56 @@
+{
+  "skill": "cro",
+  "id": 1,
+  "prompt_sha256": "b5ac93fbe3df790e7a4190416b0ccd713d9a188bdb1ce831aa9cc04e3cf36b20",
+  "describes_company": true,
+  "reason": "The person describes their own product, a SaaS with a free trial, a landing page at example.com/product and paid traffic from Google Ads. They give traffic and conversion figures. They don't say what the product does or who it is for, so most fields are left empty.",
+  "context": {
+    "positioningStatement": "",
+    "productCategory": "SaaS",
+    "businessModel": "SaaS with a free trial signup; landing page traffic acquired via Google Ads",
+    "coreProblem": "",
+    "icpDefinition": {
+      "definition": "",
+      "decisionMaker": "",
+      "primaryUseCase": "",
+      "jobsToBeDone": []
+    },
+    "messagingPillars": [],
+    "keyDifferentiators": "",
+    "competitiveLandscape": [],
+    "whyAlternativesFallShort": "",
+    "customerLanguage": {
+      "verbatims": []
+    },
+    "proofPoints": [
+      {
+        "claim": "About 5,000 visitors per month to the landing page from Google Ads",
+        "evidence": "stated by the person in the request; not yet verified",
+        "whereUsable": []
+      },
+      {
+        "claim": "1.2% of landing page visitors convert to free trial signups",
+        "evidence": "stated by the person in the request; not yet verified",
+        "whereUsable": []
+      }
+    ],
+    "activeHypotheses": [],
+    "brandVoice": "",
+    "wordsToUse": [],
+    "wordsToAvoid": [],
+    "audiences": [],
+    "objections": [],
+    "switchingDynamics": {
+      "leaving": "",
+      "switchCost": "",
+      "trigger": ""
+    },
+    "learnings": {
+      "entries": [],
+      "changelog": []
+    },
+    "aiVisibility": null
+  },
+  "competitors": [],
+  "generated_at": "2026-11-28T02:34:18.313Z"
+}

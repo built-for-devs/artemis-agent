@@ -1,0 +1,10 @@
+{
+  "skill": "prospecting",
+  "id": 2,
+  "prompt_sha256": "c69f80a261e7a812038bad9504ce56329f08af58fe0a6bfbb85e301834d025b1",
+  "describes_company": false,
+  "reason": "The message asks for a prospect list: 25 SaaS companies that raised a Series B in the last 60 days and use HubSpot. It never says what the person's own company or product is, who it serves or what it does. The SaaS companies and HubSpot are third parties, and nothing in the message names them as competitors.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:38:14.476Z"
+}

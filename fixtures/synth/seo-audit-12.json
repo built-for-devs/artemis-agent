@@ -1,0 +1,58 @@
+{
+  "skill": "seo-audit",
+  "id": 12,
+  "prompt_sha256": "c1f163535327209ae1b36f1ca1bd4da788d5e1d76e91cd4464b6a63f96b847a0",
+  "describes_company": true,
+  "reason": "The person describes their own business, Harbor Cycle. It is a staffed bike shop in Bristol that sells commuter bikes and does same-day puncture repairs when it has capacity.",
+  "context": {
+    "positioningStatement": "Harbor Cycle is a staffed bike shop in Bristol that sells commuter bikes and offers same-day puncture repairs when capacity allows.",
+    "productCategory": "Local bike shop (commuter bike sales and puncture repairs)",
+    "businessModel": "Physical staffed shop selling commuter bikes and repair services, open Tuesday to Saturday, 10–6",
+    "coreProblem": "",
+    "icpDefinition": {
+      "definition": "People in Bristol who need a commuter bike or a puncture repair",
+      "decisionMaker": "",
+      "primaryUseCase": "Buying a commuter bike or getting a puncture repaired",
+      "jobsToBeDone": [
+        "Buy a commuter bike",
+        "Get a puncture repaired the same day when capacity allows"
+      ]
+    },
+    "messagingPillars": [
+      {
+        "pillar": "Commuter bikes"
+      },
+      {
+        "pillar": "Same-day puncture repairs when capacity allows"
+      },
+      {
+        "pillar": "Staffed local shop in Bristol"
+      }
+    ],
+    "keyDifferentiators": "Staffed shop; same-day puncture repairs when capacity allows",
+    "competitiveLandscape": [],
+    "whyAlternativesFallShort": "",
+    "customerLanguage": {
+      "verbatims": []
+    },
+    "proofPoints": [],
+    "activeHypotheses": [],
+    "brandVoice": "",
+    "wordsToUse": [],
+    "wordsToAvoid": [],
+    "audiences": [],
+    "objections": [],
+    "switchingDynamics": {
+      "leaving": "",
+      "switchCost": "",
+      "trigger": ""
+    },
+    "learnings": {
+      "entries": [],
+      "changelog": []
+    },
+    "aiVisibility": null
+  },
+  "competitors": [],
+  "generated_at": "2026-11-28T02:39:48.328Z"
+}

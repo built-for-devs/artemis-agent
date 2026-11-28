@@ -1,0 +1,10 @@
+{
+  "skill": "feedback-capture",
+  "id": 2,
+  "prompt_sha256": "aa96727906cddf28cf5a1301dfe37fdf66275f59deb6adc88515b323da51244e",
+  "describes_company": false,
+  "reason": "The message is mainly a request to log customer feedback from an email thread. It mentions in passing that the product has a dashboard and webhooks that retry too fast, but it never says what the company or product is, who it's for, or what it does. Those details describe a feedback item, not the company's positioning, so they aren't enough to build a marketing context.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:35:22.510Z"
+}

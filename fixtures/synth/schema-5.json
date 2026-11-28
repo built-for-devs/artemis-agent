@@ -1,0 +1,10 @@
+{
+  "skill": "schema",
+  "id": 5,
+  "prompt_sha256": "057d43c0af8b813f2d64c68fceae65037570725037e55ed3bda52e39d3363cc9",
+  "describes_company": false,
+  "reason": "The message asks for help with a task: figuring out why schema markup isn't producing rich results in Google. It mentions 'our site' but never says what the company is, who it serves or what it sells.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:39:33.632Z"
+}

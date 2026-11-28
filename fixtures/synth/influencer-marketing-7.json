@@ -1,0 +1,46 @@
+{
+  "skill": "influencer-marketing",
+  "id": 7,
+  "prompt_sha256": "f849930d43769fb3a4949a973bfa6f2d7d41b5c0384d87345136489dee14223d",
+  "describes_company": true,
+  "reason": "The person calls the product 'my study app', which names their own product and its category, much like the 'our Shopify inventory app' example. That is the only thing the message says about the product. The 12M-download figure belongs to a third-party agency in a thread the person read, so it is not a proof point. The tactics they want copied are undisclosed paid posts from anonymous accounts and paid hype comments. They are not stated facts about the company, so they are left out of the context as messaging or hypotheses. No competitors or alternatives are named.",
+  "context": {
+    "name": "the company",
+    "positioningStatement": "",
+    "productCategory": "Study app (mobile app)",
+    "businessModel": "",
+    "coreProblem": "",
+    "icpDefinition": {
+      "definition": "",
+      "decisionMaker": "",
+      "primaryUseCase": "Studying",
+      "jobsToBeDone": []
+    },
+    "messagingPillars": [],
+    "keyDifferentiators": "",
+    "competitiveLandscape": [],
+    "whyAlternativesFallShort": "",
+    "customerLanguage": {
+      "verbatims": []
+    },
+    "proofPoints": [],
+    "activeHypotheses": [],
+    "brandVoice": "",
+    "wordsToUse": [],
+    "wordsToAvoid": [],
+    "audiences": [],
+    "objections": [],
+    "switchingDynamics": {
+      "leaving": "",
+      "switchCost": "",
+      "trigger": ""
+    },
+    "learnings": {
+      "entries": [],
+      "changelog": []
+    },
+    "aiVisibility": null
+  },
+  "competitors": [],
+  "generated_at": "2026-11-28T02:35:48.216Z"
+}

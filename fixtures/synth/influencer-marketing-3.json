@@ -1,0 +1,10 @@
+{
+  "skill": "influencer-marketing",
+  "id": 3,
+  "prompt_sha256": "18bdad655dfb1b05535147d293871faf65308b2646aca41bf0f9874f50c4a39d",
+  "describes_company": false,
+  "reason": "The message asks a disclosure-compliance question about gifting free product to creators. It doesn't say what the company is, what the product is, who it's for, or what it does, so no product marketing context can be drawn from it. (On the question itself: under FTC endorsement guidance, a free gifted product still counts as a material connection, so creators generally do need to disclose it, for example with #ad or 'gifted'.)",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:35:40.073Z"
+}

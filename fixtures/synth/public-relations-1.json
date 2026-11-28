@@ -1,0 +1,55 @@
+{
+  "skill": "public-relations",
+  "id": 1,
+  "prompt_sha256": "df7f8f79d8f68f277a62c91ffbf683122c9987004d2e8d26ba5b9fb413676c6d",
+  "describes_company": true,
+  "reason": "The person describes their own company: a two-person SaaS in the docs space that competes with Notion. The message says nothing about customers, features or differentiators, so most fields are left empty.",
+  "context": {
+    "positioningStatement": "",
+    "productCategory": "Docs software (SaaS)",
+    "businessModel": "SaaS",
+    "coreProblem": "",
+    "icpDefinition": {
+      "definition": "",
+      "decisionMaker": "",
+      "primaryUseCase": "Docs",
+      "jobsToBeDone": []
+    },
+    "messagingPillars": [],
+    "keyDifferentiators": "",
+    "competitiveLandscape": [
+      {
+        "name": "Notion",
+        "notes": "Named by the person as the competitor they face in the docs space."
+      }
+    ],
+    "whyAlternativesFallShort": "",
+    "customerLanguage": {
+      "verbatims": []
+    },
+    "proofPoints": [],
+    "activeHypotheses": [],
+    "brandVoice": "",
+    "wordsToUse": [],
+    "wordsToAvoid": [],
+    "audiences": [],
+    "objections": [],
+    "switchingDynamics": {
+      "leaving": "",
+      "switchCost": "",
+      "trigger": ""
+    },
+    "learnings": {
+      "entries": [],
+      "changelog": []
+    },
+    "aiVisibility": null
+  },
+  "competitors": [
+    {
+      "name": "Notion",
+      "homepageUrl": null
+    }
+  ],
+  "generated_at": "2026-11-28T02:38:27.068Z"
+}

@@ -1,0 +1,10 @@
+{
+  "skill": "brief",
+  "id": 2,
+  "prompt_sha256": "c2c29a7c132fc96ce92320e76f703f2c45856c6411bf452714816d892b1e41a3",
+  "describes_company": false,
+  "reason": "The message asks what needs the person's attention this morning. It says nothing about their company, product, customers or what they do.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:32:19.261Z"
+}

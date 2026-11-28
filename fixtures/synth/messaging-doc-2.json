@@ -1,0 +1,10 @@
+{
+  "skill": "messaging-doc",
+  "id": 2,
+  "prompt_sha256": "67bc623caaffb401e2ee0d80cbf3d4824823cff2316b0a07391078b6110eea69",
+  "describes_company": false,
+  "reason": "The message asks for a task (a messaging doc for the platform-leads audience) and says the positioning is already in context. It doesn't say what the company or product is, who it's for, or what it does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:36:57.941Z"
+}

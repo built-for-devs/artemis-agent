@@ -1,0 +1,62 @@
+{
+  "skill": "marketing-plan",
+  "id": 8,
+  "prompt_sha256": "61dbd1173b1f54f43ee960e456445936651880159eef7950e0f403e3e9525541",
+  "describes_company": true,
+  "reason": "The message talks about the person's own product: \"before we build the plan\" and \"the founder\" point to their company. That product is an AI call-summary tool for sales teams at mid-size B2B SaaS companies. The message doesn't name the company or any competitors. The founder's '$12B AI productivity market' figure is recorded as an unverified claim.",
+  "context": {
+    "positioningStatement": "",
+    "productCategory": "AI call-summary tool for sales teams",
+    "businessModel": "",
+    "coreProblem": "",
+    "icpDefinition": {
+      "definition": "Sales teams at mid-size B2B SaaS companies",
+      "decisionMaker": "",
+      "primaryUseCase": "Summarizing sales calls with AI",
+      "jobsToBeDone": []
+    },
+    "messagingPillars": [],
+    "keyDifferentiators": "",
+    "competitiveLandscape": [],
+    "whyAlternativesFallShort": "",
+    "customerLanguage": {
+      "verbatims": []
+    },
+    "proofPoints": [
+      {
+        "claim": "The founder describes the market as a '$12B AI productivity market'",
+        "evidence": "stated by the person in the request; not yet verified",
+        "whereUsable": [
+          "investor conversations"
+        ]
+      }
+    ],
+    "activeHypotheses": [],
+    "brandVoice": "",
+    "wordsToUse": [],
+    "wordsToAvoid": [],
+    "audiences": [
+      {
+        "slug": "mid-size-b2b-saas-sales-teams",
+        "name": "Sales teams at mid-size B2B SaaS companies",
+        "whoTheyAre": "Sales teams at mid-size B2B SaaS companies",
+        "measuredOn": "",
+        "fears": "",
+        "words": ""
+      }
+    ],
+    "objections": [],
+    "switchingDynamics": {
+      "leaving": "",
+      "switchCost": "",
+      "trigger": ""
+    },
+    "learnings": {
+      "entries": [],
+      "changelog": []
+    },
+    "aiVisibility": null
+  },
+  "competitors": [],
+  "generated_at": "2026-11-28T02:36:49.860Z"
+}

@@ -1,0 +1,53 @@
+{
+  "skill": "seo-audit",
+  "id": 6,
+  "prompt_sha256": "962986041d970e3645dc697b5d7c2dd5a83e1fc63c12599ad2c66d86307a42ae",
+  "describes_company": true,
+  "reason": "The person describes their own business: a local plumbing business with 3 locations whose customers find plumbers by searching 'plumber near me' in its service areas.",
+  "context": {
+    "positioningStatement": "",
+    "productCategory": "Local plumbing services",
+    "businessModel": "Local service business with 3 locations",
+    "coreProblem": "",
+    "icpDefinition": {
+      "definition": "People in the business's local service areas who search for a plumber nearby",
+      "decisionMaker": "",
+      "primaryUseCase": "Finding a local plumber",
+      "jobsToBeDone": [
+        "Find a plumber near me"
+      ]
+    },
+    "messagingPillars": [],
+    "keyDifferentiators": "",
+    "competitiveLandscape": [],
+    "whyAlternativesFallShort": "",
+    "customerLanguage": {
+      "verbatims": []
+    },
+    "proofPoints": [
+      {
+        "claim": "Operates 3 locations",
+        "evidence": "stated by the person in the request; not yet verified",
+        "whereUsable": []
+      }
+    ],
+    "activeHypotheses": [],
+    "brandVoice": "",
+    "wordsToUse": [],
+    "wordsToAvoid": [],
+    "audiences": [],
+    "objections": [],
+    "switchingDynamics": {
+      "leaving": "",
+      "switchCost": "",
+      "trigger": ""
+    },
+    "learnings": {
+      "entries": [],
+      "changelog": []
+    },
+    "aiVisibility": null
+  },
+  "competitors": [],
+  "generated_at": "2026-11-28T02:39:42.403Z"
+}

@@ -1,0 +1,10 @@
+{
+  "skill": "marketing-plan",
+  "id": 4,
+  "prompt_sha256": "d1e76f8477f411a9702a57b7fcbf89df04e7678df795a498af9f189756d7adfb",
+  "describes_company": false,
+  "reason": "The message runs a marketing-plan command for a slug called 'acme-saas' and asks to continue earlier work. It doesn't say what the company or product is, who it serves, or what it does, so it only names a task.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:36:40.634Z"
+}

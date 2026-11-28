@@ -1,0 +1,10 @@
+{
+  "skill": "reverse-engineer-marketing",
+  "id": 17,
+  "prompt_sha256": "c539e636be7873100c5cae3b750e20d6080a2e2809f8ac4c88970705b2019dc8",
+  "describes_company": false,
+  "reason": "The message asks for research on Ramp's marketing hiring, which is about a third party. It says nothing about the person's own company or product: what it is, who it is for, or what it does. Ramp isn't named as a competitor of the person's own product.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:39:02.233Z"
+}

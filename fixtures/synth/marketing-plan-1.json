@@ -1,0 +1,78 @@
+{
+  "skill": "marketing-plan",
+  "id": 1,
+  "prompt_sha256": "ba64ffaeb6cb04fc74a7f05784e9413326baa16f4a55c5d5336076f32b6f3d04",
+  "describes_company": true,
+  "reason": "The person is a fractional CMO who will market this client, so the company counts as theirs to market rather than a third party. The message says what the company is: a Series A B2B SaaS company with $2M ARR, a 12-person team, one marketer and a $20K/month marketing budget. It doesn't say what the product does, who it's for, what the company is called, or who it competes with. So most positioning fields are left empty, the name is a placeholder, and the stated figures are listed as unverified.",
+  "context": {
+    "name": "the company",
+    "positioningStatement": "",
+    "productCategory": "B2B SaaS",
+    "businessModel": "B2B SaaS (subscription software); Series A stage",
+    "coreProblem": "",
+    "icpDefinition": {
+      "definition": "",
+      "decisionMaker": "",
+      "primaryUseCase": "",
+      "jobsToBeDone": []
+    },
+    "messagingPillars": [],
+    "keyDifferentiators": "",
+    "competitiveLandscape": [],
+    "whyAlternativesFallShort": "",
+    "customerLanguage": {
+      "verbatims": []
+    },
+    "proofPoints": [
+      {
+        "claim": "$2M ARR",
+        "evidence": "stated by the person in the request; not yet verified",
+        "whereUsable": [
+          "internal planning",
+          "board reporting"
+        ]
+      },
+      {
+        "claim": "Series A funded",
+        "evidence": "stated by the person in the request; not yet verified",
+        "whereUsable": [
+          "internal planning",
+          "board reporting"
+        ]
+      },
+      {
+        "claim": "12-person team with 1 marketer",
+        "evidence": "stated by the person in the request; not yet verified",
+        "whereUsable": [
+          "internal planning"
+        ]
+      },
+      {
+        "claim": "$20K/month marketing budget",
+        "evidence": "stated by the person in the request; not yet verified",
+        "whereUsable": [
+          "internal planning",
+          "board reporting"
+        ]
+      }
+    ],
+    "activeHypotheses": [],
+    "brandVoice": "",
+    "wordsToUse": [],
+    "wordsToAvoid": [],
+    "audiences": [],
+    "objections": [],
+    "switchingDynamics": {
+      "leaving": "",
+      "switchCost": "",
+      "trigger": ""
+    },
+    "learnings": {
+      "entries": [],
+      "changelog": []
+    },
+    "aiVisibility": null
+  },
+  "competitors": [],
+  "generated_at": "2026-11-28T02:36:48.011Z"
+}

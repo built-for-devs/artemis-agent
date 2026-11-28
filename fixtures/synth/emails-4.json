@@ -1,0 +1,10 @@
+{
+  "skill": "emails",
+  "id": 4,
+  "prompt_sha256": "03a8d023d43d73e5ba81b0bb8fd1e3799131c146543dca5524c9dbc55c88bf97",
+  "describes_company": false,
+  "reason": "The message asks for a task (a re-engagement email sequence) and gives the size of the inactive list. It doesn't say what the company is, who it serves or what it sells.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:34:59.448Z"
+}

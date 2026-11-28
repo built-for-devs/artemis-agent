@@ -1,0 +1,10 @@
+{
+  "skill": "copy-editing",
+  "id": 4,
+  "prompt_sha256": "56a63d7d81ac00d8320cf4db3f1a311fad80f815d8ce8afa6482b18c877ddab6",
+  "describes_company": false,
+  "reason": "The message asks for a task: review and improve a testimonial. It names CloudSync, which may be the person's product, but it never says what CloudSync is, who it is for or what it does. The testimonial only calls it 'a solution' that 'works well', so there is nothing to build a product marketing context from.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:33:50.573Z"
+}

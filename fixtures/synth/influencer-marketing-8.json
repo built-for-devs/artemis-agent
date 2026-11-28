@@ -1,0 +1,52 @@
+{
+  "skill": "influencer-marketing",
+  "id": 8,
+  "prompt_sha256": "8f8ce8c0dbde3a1834162ccaaae852ba8f6cd38fc57d7b74785d2c6019d13aaf",
+  "describes_company": true,
+  "reason": "The person calls the product \"my wallet app,\" so the message is about their own product. Because they're looking at an ad in a crypto news channel, the app is most likely a crypto wallet. The message doesn't give the company name, the audience, features, numbers or competitors. The channel's subscriber count and the ad price describe the channel, not the company, so they aren't proof points. The only marketing fact in the message is the plan to advertise in a crypto Telegram channel, which is recorded as an untested hypothesis.",
+  "context": {
+    "positioningStatement": "",
+    "productCategory": "Crypto wallet app",
+    "businessModel": "",
+    "coreProblem": "",
+    "icpDefinition": {
+      "definition": "",
+      "decisionMaker": "",
+      "primaryUseCase": "",
+      "jobsToBeDone": []
+    },
+    "messagingPillars": [],
+    "keyDifferentiators": "",
+    "competitiveLandscape": [],
+    "whyAlternativesFallShort": "",
+    "customerLanguage": {
+      "verbatims": []
+    },
+    "proofPoints": [],
+    "activeHypotheses": [
+      {
+        "hypothesis": "A paid post in a crypto news Telegram channel can reach likely users of the wallet app.",
+        "status": "untested",
+        "evidence": "The person was offered a 1/24 ad post in a crypto news Telegram channel and is deciding whether to buy it; no results yet."
+      }
+    ],
+    "brandVoice": "",
+    "wordsToUse": [],
+    "wordsToAvoid": [],
+    "audiences": [],
+    "objections": [],
+    "switchingDynamics": {
+      "leaving": "",
+      "switchCost": "",
+      "trigger": ""
+    },
+    "learnings": {
+      "entries": [],
+      "changelog": []
+    },
+    "aiVisibility": null,
+    "companyName": "the company"
+  },
+  "competitors": [],
+  "generated_at": "2026-11-28T02:35:49.275Z"
+}

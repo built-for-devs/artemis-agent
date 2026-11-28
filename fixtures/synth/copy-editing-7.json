@@ -1,0 +1,10 @@
+{
+  "skill": "copy-editing",
+  "id": 7,
+  "prompt_sha256": "05ebc0d7b41269d7ba8167d5e830962c024b493237fa2907aeda2b10be753e57",
+  "describes_company": false,
+  "reason": "The message asks for a copy rewrite, which is a task. The copy describes a product for agencies with ad-account-connected reports and dashboards, but that product belongs to the person's client. The person writes copy for it and doesn't sell it themselves, so it doesn't describe their own company or product.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:33:54.442Z"
+}

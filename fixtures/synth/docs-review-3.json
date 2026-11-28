@@ -1,0 +1,10 @@
+{
+  "skill": "docs-review",
+  "id": 3,
+  "prompt_sha256": "8c9cfee8f44a7efd5ef344145fb5e76f08182fa8d355811e7a65ea9fdc71af7d",
+  "describes_company": false,
+  "reason": "The message only asks for a review of a docs page. It doesn't say what the person's company or product is, who it serves or what it does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:34:51.700Z"
+}

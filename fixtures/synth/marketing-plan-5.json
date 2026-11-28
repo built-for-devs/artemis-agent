@@ -1,0 +1,10 @@
+{
+  "skill": "marketing-plan",
+  "id": 5,
+  "prompt_sha256": "528bc66f625008bc6501f4676365c55a21718546deeae855548401220c330436",
+  "describes_company": false,
+  "reason": "The message describes the wellness company as \"they\" throughout (\"They sell a physical product and a subscription app\"), not \"we\" or \"our\". That reads like a client or a hypothetical, not a company the person sells for. So it counts as a third party and doesn't describe the person's own company. The message is mainly a task: asking for a plan.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:36:43.776Z"
+}

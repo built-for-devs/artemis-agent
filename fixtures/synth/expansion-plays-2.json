@@ -1,0 +1,10 @@
+{
+  "skill": "expansion-plays",
+  "id": 2,
+  "prompt_sha256": "1a0deb8cec17cb4896200a2219b755a3177f9afe153bafaca987279b75adcb05",
+  "describes_company": false,
+  "reason": "The message asks about a task (finding buyers ready to purchase again using last week's settings). It doesn't say what the person's company or product is, who it's for, or what it does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:35:16.014Z"
+}

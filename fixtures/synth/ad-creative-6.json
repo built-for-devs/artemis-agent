@@ -1,0 +1,10 @@
+{
+  "skill": "ad-creative",
+  "id": 6,
+  "prompt_sha256": "374c92065782404462b93e5341fa3cbe33c895714af11584560d5561c2767537",
+  "describes_company": false,
+  "reason": "The message asks for help with a task (a paid advertising strategy and how to split a $20k monthly budget). It doesn't say what the company is, what it sells or who it sells to. A budget figure isn't a description of the company or product.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:30:57.735Z"
+}

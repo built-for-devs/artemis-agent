@@ -1,0 +1,54 @@
+{
+  "skill": "copywriting",
+  "id": 6,
+  "prompt_sha256": "2cc289c546e469db2465f3f018902cbe58a318056eb6fd055dd9091ea2175e06",
+  "describes_company": true,
+  "reason": "The message says what the person's own product is (\"our project management tool\") and that it offers a trial to new users. It doesn't give a company name, customers, competitors or other details, so only the category and the trial-based model are filled in.",
+  "context": {
+    "positioningStatement": "",
+    "productCategory": "Project management tool",
+    "businessModel": "Software product offered with a trial for new users",
+    "coreProblem": "",
+    "icpDefinition": {
+      "definition": "",
+      "decisionMaker": "",
+      "primaryUseCase": "Project management",
+      "jobsToBeDone": []
+    },
+    "messagingPillars": [],
+    "keyDifferentiators": "",
+    "competitiveLandscape": [],
+    "whyAlternativesFallShort": "",
+    "customerLanguage": {
+      "verbatims": []
+    },
+    "proofPoints": [],
+    "activeHypotheses": [],
+    "brandVoice": "",
+    "wordsToUse": [],
+    "wordsToAvoid": [],
+    "audiences": [
+      {
+        "slug": "new-trial-users",
+        "name": "New trial users",
+        "whoTheyAre": "People who have just started a trial of the project management tool",
+        "measuredOn": "",
+        "fears": "",
+        "words": ""
+      }
+    ],
+    "objections": [],
+    "switchingDynamics": {
+      "leaving": "",
+      "switchCost": "",
+      "trigger": ""
+    },
+    "learnings": {
+      "entries": [],
+      "changelog": []
+    },
+    "aiVisibility": null
+  },
+  "competitors": [],
+  "generated_at": "2026-11-28T02:34:04.050Z"
+}

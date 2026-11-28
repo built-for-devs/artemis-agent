@@ -1,0 +1,10 @@
+{
+  "skill": "daily-review",
+  "id": 1,
+  "prompt_sha256": "acc03e6f42535eb00f28163aaa6b539114d731ad9331150a20760f9facbad198",
+  "describes_company": false,
+  "reason": "The message only asks for a task (run the daily review) and lists connected tools (PostHog, Search Console, Attio, Buffer). It doesn't say what the person's company or product is, who it serves, or what it does. The tools it names are integrations, not products the person sells or competitors.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:34:26.410Z"
+}

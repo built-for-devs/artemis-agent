@@ -1,0 +1,10 @@
+{
+  "skill": "weekly-report",
+  "id": 1,
+  "prompt_sha256": "694396976e747217050cc3f664ca76723f5a8c5088b8eb0ae2b7079f3b99cb42",
+  "describes_company": false,
+  "reason": "The message asks for a task (running a weekly report for a date range). It doesn't say what the person's company or product is, who it serves, or what it does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:40:44.440Z"
+}

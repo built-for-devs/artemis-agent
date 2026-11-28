@@ -1,0 +1,10 @@
+{
+  "skill": "analytics",
+  "id": 8,
+  "prompt_sha256": "adaca6ed74ec29be789eebb1f186065b7835819bb1b5bde62c44e750d8a39b64",
+  "describes_company": false,
+  "reason": "The message asks for help with a technical task: fixing price parsing in a GTM Custom JavaScript variable. It says nothing about what the company sells, who it serves or what its product does. It only implies that the site shows product prices.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:31:50.955Z"
+}

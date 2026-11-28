@@ -1,0 +1,55 @@
+{
+  "skill": "copy-editing",
+  "id": 1,
+  "prompt_sha256": "c8f8d49c0189a1f347102fc6694906d1d2f2425f1783571d915825cdc90d0267",
+  "describes_company": true,
+  "reason": "The person wants their own homepage copy edited ('for us'). The copy names their company, CloudSync, and says what it does: a platform that works with the tools a business already uses and helps businesses of all sizes improve their workflows. The context includes only those points. The copy names no competitors, customers, figures or pricing, so those fields are left empty.",
+  "context": {
+    "positioningStatement": "CloudSync is a platform that integrates with a business's existing tools to help businesses of all sizes optimize their workflows.",
+    "productCategory": "Workflow platform that integrates with existing tools",
+    "businessModel": "",
+    "coreProblem": "Businesses need to optimize their workflows across the tools they already use.",
+    "icpDefinition": {
+      "definition": "Businesses of all sizes",
+      "decisionMaker": "",
+      "primaryUseCase": "Optimizing workflows by integrating with existing tools",
+      "jobsToBeDone": [
+        "Integrate with existing tools",
+        "Optimize workflows"
+      ]
+    },
+    "messagingPillars": [
+      {
+        "pillar": "Integrates with your existing tools"
+      },
+      {
+        "pillar": "Optimizes workflows"
+      }
+    ],
+    "keyDifferentiators": "",
+    "competitiveLandscape": [],
+    "whyAlternativesFallShort": "",
+    "customerLanguage": {
+      "verbatims": []
+    },
+    "proofPoints": [],
+    "activeHypotheses": [],
+    "brandVoice": "",
+    "wordsToUse": [],
+    "wordsToAvoid": [],
+    "audiences": [],
+    "objections": [],
+    "switchingDynamics": {
+      "leaving": "",
+      "switchCost": "",
+      "trigger": ""
+    },
+    "learnings": {
+      "entries": [],
+      "changelog": []
+    },
+    "aiVisibility": null
+  },
+  "competitors": [],
+  "generated_at": "2026-11-28T02:33:52.341Z"
+}

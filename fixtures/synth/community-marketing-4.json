@@ -1,0 +1,10 @@
+{
+  "skill": "community-marketing",
+  "id": 4,
+  "prompt_sha256": "19a15cfee4f62642cd58ca66d1ee63a969e36d1786cd7ea036b91a1e64aafdb6",
+  "describes_company": false,
+  "reason": "The message asks for a task: designing an ambassador program. It gives details about the person's community (about 5,000 members, a few who regularly help others), but it never says what the company or product is, who it serves or what it does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:32:58.163Z"
+}

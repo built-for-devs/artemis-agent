@@ -1,0 +1,10 @@
+{
+  "skill": "analytics",
+  "id": 1,
+  "prompt_sha256": "56af01813a5dc9709bf783202f545208f851d59f471ec3257b5eacc95a27cb83",
+  "describes_company": false,
+  "reason": "The message asks for a task: setting up GA4/GTM tracking for signups, feature usage and upgrade events. It calls the product only a generic 'B2B SaaS product' and never says what the product does, who it is for or what problem it solves, so there isn't enough to build a product marketing context. GA4 and GTM are tools the person uses, not competitors.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:31:48.076Z"
+}

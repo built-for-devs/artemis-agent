@@ -1,0 +1,10 @@
+{
+  "skill": "content-publish",
+  "id": 3,
+  "prompt_sha256": "1925c9a84ac0604724eb51a746a06533bbf27faf4296d98684fb502f220ea9db",
+  "describes_company": false,
+  "reason": "The message only asks to run a decision (D-2300) and mentions that no publish adapter is connected. It doesn't say what the person's company or product is, who it serves, or what it does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:33:21.702Z"
+}

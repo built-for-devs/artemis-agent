@@ -1,0 +1,10 @@
+{
+  "skill": "rfp-answers",
+  "id": 1,
+  "prompt_sha256": "4bcd30c914163f942ca9230b3c6643ab2924e5f1c190b46e695c9ed3c833aa18",
+  "describes_company": false,
+  "reason": "The message only names a task: drafting answers to a vendor security assessment from Dunmore Health Systems, which is a prospect or customer and not the person's own product. It never says what the person's company is, who it serves or what it does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:39:12.780Z"
+}

@@ -1,0 +1,10 @@
+{
+  "skill": "co-sell",
+  "id": 2,
+  "prompt_sha256": "13d1ae98646ce565a9733510824e9d46a47031010474a5fb886439d022dd8f9e",
+  "describes_company": false,
+  "reason": "The message asks for a task (a co-sell plan) and mentions that no CRM is connected. It names Marrow Cloud but never says what the company is, who it's for or what it does. It also doesn't say whether Marrow Cloud is the person's own company or a co-sell partner. 'Same as before' points to earlier context that this message doesn't include.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:32:43.648Z"
+}

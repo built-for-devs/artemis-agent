@@ -1,0 +1,10 @@
+{
+  "skill": "revops",
+  "id": 3,
+  "prompt_sha256": "3decde34eff16238a243214f42042351d02730432aaf33c667328f657b13cc12",
+  "describes_company": false,
+  "reason": "The message is about an internal sales-pipeline problem: deals stall in stages and forecasting is unclear. It never says what the company sells, who it sells to, or what its product does, so there is no company or product to build marketing context from.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:39:06.611Z"
+}

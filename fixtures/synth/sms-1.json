@@ -1,0 +1,57 @@
+{
+  "skill": "sms",
+  "id": 1,
+  "prompt_sha256": "ef7723cc7b52e85ab7e9deeefba2d6e8328ae880f515115ee8d1371f34c13c89",
+  "describes_company": true,
+  "reason": "The person describes their own company: a Shopify direct-to-consumer skincare brand. They give its annual revenue, the size of its email list and the fact that it has no SMS program yet.",
+  "context": {
+    "positioningStatement": "",
+    "productCategory": "Skincare (direct-to-consumer brand)",
+    "businessModel": "Direct-to-consumer ecommerce brand selling skincare through a Shopify store",
+    "coreProblem": "",
+    "icpDefinition": {
+      "definition": "",
+      "decisionMaker": "",
+      "primaryUseCase": "",
+      "jobsToBeDone": []
+    },
+    "messagingPillars": [],
+    "keyDifferentiators": "",
+    "competitiveLandscape": [],
+    "whyAlternativesFallShort": "",
+    "customerLanguage": {
+      "verbatims": []
+    },
+    "proofPoints": [
+      {
+        "claim": "The brand does $5M a year in revenue",
+        "evidence": "stated by the person in the request; not yet verified",
+        "whereUsable": []
+      },
+      {
+        "claim": "The brand has 80K email subscribers",
+        "evidence": "stated by the person in the request; not yet verified",
+        "whereUsable": []
+      }
+    ],
+    "activeHypotheses": [],
+    "brandVoice": "",
+    "wordsToUse": [],
+    "wordsToAvoid": [],
+    "audiences": [],
+    "objections": [],
+    "switchingDynamics": {
+      "leaving": "",
+      "switchCost": "",
+      "trigger": ""
+    },
+    "learnings": {
+      "entries": [],
+      "changelog": []
+    },
+    "aiVisibility": null,
+    "name": "the company"
+  },
+  "competitors": [],
+  "generated_at": "2026-11-28T02:40:03.010Z"
+}

@@ -1,0 +1,55 @@
+{
+  "skill": "sample-app",
+  "id": 3,
+  "prompt_sha256": "c05a5bfcd79cb8e9d991a95980b7a43296cc8287e42685ee1575207903c911a7",
+  "describes_company": true,
+  "reason": "The message mostly asks for a task (a sample project developers can clone and run). It also says the person's own product is an SDK used by developers (\"our sdk\"). That counts as a minimal description of their product, so the context only records a developer SDK aimed at developers. Everything else is left empty because the message doesn't support it.",
+  "context": {
+    "positioningStatement": "",
+    "productCategory": "Developer SDK",
+    "businessModel": "",
+    "coreProblem": "",
+    "icpDefinition": {
+      "definition": "Developers who use the company's SDK",
+      "decisionMaker": "",
+      "primaryUseCase": "",
+      "jobsToBeDone": []
+    },
+    "messagingPillars": [],
+    "keyDifferentiators": "",
+    "competitiveLandscape": [],
+    "whyAlternativesFallShort": "",
+    "customerLanguage": {
+      "verbatims": []
+    },
+    "proofPoints": [],
+    "activeHypotheses": [],
+    "brandVoice": "",
+    "wordsToUse": [],
+    "wordsToAvoid": [],
+    "audiences": [
+      {
+        "slug": "developers",
+        "name": "Developers",
+        "whoTheyAre": "Developers who would clone and run a sample project to try the company's SDK",
+        "measuredOn": "",
+        "fears": "",
+        "words": ""
+      }
+    ],
+    "objections": [],
+    "switchingDynamics": {
+      "leaving": "",
+      "switchCost": "",
+      "trigger": ""
+    },
+    "learnings": {
+      "entries": [],
+      "changelog": []
+    },
+    "aiVisibility": null,
+    "companyName": "the company"
+  },
+  "competitors": [],
+  "generated_at": "2026-11-28T02:39:33.696Z"
+}

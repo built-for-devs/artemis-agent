@@ -1,0 +1,10 @@
+{
+  "skill": "pricing",
+  "id": 2,
+  "prompt_sha256": "808222e12fd546d9bcd3d120ed37194d073169a8ac636756f028a3b48dccc137",
+  "describes_company": false,
+  "reason": "The message asks how to handle a task: raising prices by 30% without losing customers. It mentions a $29/month price held for 2 years and says features were added, but it never says what the product is, who it's for or what it does. Pricing details alone don't describe the company, so context is null and no competitors are listed.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:37:51.936Z"
+}

@@ -1,0 +1,46 @@
+{
+  "skill": "ads",
+  "id": 8,
+  "prompt_sha256": "07670923ad69494e9fa036d288355b5fde2e02d5cee8c314eb4a309e751cd464",
+  "describes_company": true,
+  "reason": "The message is mostly a request for a Google Ads audit, but it also says what the company is: \"We're a DTC ecommerce brand.\" That is a short self-description, like \"our Shopify inventory app,\" so it counts. It doesn't name the brand, products, customers, competitors or any numbers, so the context only records the business type and the Google Ads campaign types it runs. Everything else is left empty.",
+  "context": {
+    "name": "the company",
+    "positioningStatement": "",
+    "productCategory": "DTC ecommerce brand",
+    "businessModel": "Direct-to-consumer ecommerce, selling online straight to consumers; uses paid acquisition through Google Ads (Shopping, Performance Max and Demand Gen campaigns) with a Google Merchant Center product feed",
+    "coreProblem": "",
+    "icpDefinition": {
+      "definition": "",
+      "decisionMaker": "",
+      "primaryUseCase": "",
+      "jobsToBeDone": []
+    },
+    "messagingPillars": [],
+    "keyDifferentiators": "",
+    "competitiveLandscape": [],
+    "whyAlternativesFallShort": "",
+    "customerLanguage": {
+      "verbatims": []
+    },
+    "proofPoints": [],
+    "activeHypotheses": [],
+    "brandVoice": "",
+    "wordsToUse": [],
+    "wordsToAvoid": [],
+    "audiences": [],
+    "objections": [],
+    "switchingDynamics": {
+      "leaving": "",
+      "switchCost": "",
+      "trigger": ""
+    },
+    "learnings": {
+      "entries": [],
+      "changelog": []
+    },
+    "aiVisibility": null
+  },
+  "competitors": [],
+  "generated_at": "2026-11-28T02:31:23.437Z"
+}

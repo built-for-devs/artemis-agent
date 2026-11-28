@@ -1,0 +1,10 @@
+{
+  "skill": "reverse-engineer-marketing",
+  "id": 13,
+  "prompt_sha256": "38ab0b06b691dabd185d69d85382ed252d01d3dc20e54ebc9e72b1b6ade2ea25",
+  "describes_company": false,
+  "reason": "The message asks about a third party, Chime, and how it grew. It says nothing about a company or product the person sells. The request to open an account is a task, not a description of the person's own business, so I did not open one.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:38:58.835Z"
+}

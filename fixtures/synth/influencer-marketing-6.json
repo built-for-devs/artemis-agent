@@ -1,0 +1,10 @@
+{
+  "skill": "influencer-marketing",
+  "id": 6,
+  "prompt_sha256": "7dd3003916bcf65ae3b4acc943e71dda5a5d08a92efb62dd90e954b393e874de",
+  "describes_company": false,
+  "reason": "The message only asks for a task (an influencer script). It doesn't say what the person's company or product is, who it's for, or what it does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:35:41.606Z"
+}

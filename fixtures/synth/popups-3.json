@@ -1,0 +1,10 @@
+{
+  "skill": "popups",
+  "id": 3,
+  "prompt_sha256": "43446a70758d2f0066d0ffb21d8f2267269f204e03cd18103c060276038cd454",
+  "describes_company": false,
+  "reason": "The message asks how to balance popups that annoy visitors against the email signups they bring in. It never says what the company sells, who it serves or what the product does, so there is no company or product description to build context from.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:37:42.476Z"
+}

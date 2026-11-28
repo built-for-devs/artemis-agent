@@ -1,0 +1,56 @@
+{
+  "skill": "marketing-council",
+  "id": 1,
+  "prompt_sha256": "80c10532e10d2940cfea7413500abd1984dc72e7a0eec496f532db41e5f7c174",
+  "describes_company": true,
+  "reason": "The person describes their own company as a B2B SaaS business. They say they plan to cut their price by 40% to compete with a cheaper rival. They give no product details, audience, or competitor name, so most fields are left empty.",
+  "context": {
+    "positioningStatement": "",
+    "productCategory": "B2B SaaS",
+    "businessModel": "B2B SaaS",
+    "coreProblem": "",
+    "icpDefinition": {
+      "definition": "",
+      "decisionMaker": "",
+      "primaryUseCase": "",
+      "jobsToBeDone": []
+    },
+    "messagingPillars": [],
+    "keyDifferentiators": "",
+    "competitiveLandscape": [
+      {
+        "name": "unnamed cheaper rival",
+        "notes": "The person says this competitor costs less than they do. They plan to cut their price by 40% to compete with it."
+      }
+    ],
+    "whyAlternativesFallShort": "",
+    "customerLanguage": {
+      "verbatims": []
+    },
+    "proofPoints": [],
+    "activeHypotheses": [
+      {
+        "hypothesis": "Cutting our price by 40% will let us compete with a cheaper rival.",
+        "status": "untested",
+        "evidence": "stated by the person in the request; not yet verified"
+      }
+    ],
+    "brandVoice": "",
+    "wordsToUse": [],
+    "wordsToAvoid": [],
+    "audiences": [],
+    "objections": [],
+    "switchingDynamics": {
+      "leaving": "",
+      "switchCost": "",
+      "trigger": ""
+    },
+    "learnings": {
+      "entries": [],
+      "changelog": []
+    },
+    "aiVisibility": null
+  },
+  "competitors": [],
+  "generated_at": "2026-11-28T02:36:28.746Z"
+}

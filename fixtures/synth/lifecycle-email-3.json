@@ -1,0 +1,10 @@
+{
+  "skill": "lifecycle-email",
+  "id": 3,
+  "prompt_sha256": "130a11ae258fba72c7d387c0412ceb9b1362af733a0f6b779a52e04ef12851f8",
+  "describes_company": false,
+  "reason": "The message asks for help with a task (what emails to send to sign-ups who never come back). It says the product has sign-ups, but it doesn't say what the company or product is, who it's for or what it does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:36:15.446Z"
+}

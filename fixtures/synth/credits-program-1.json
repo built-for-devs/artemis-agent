@@ -1,0 +1,10 @@
+{
+  "skill": "credits-program",
+  "id": 1,
+  "prompt_sha256": "0e7f08ef966b147bd7d0dd57938ef56add0c0b42cb01307741405baa80c8e029",
+  "describes_company": false,
+  "reason": "The message asks for a task: design a credits program for startups and open-source projects. It gives the program's settings (an audience slug of sre-and-platform, a budget of 1,000 and a cost per credit of 0.003), but it never says what the product is, what it does or what problem it solves. Credit pricing hints at a usage-based product, and the audience slug suggests the users are SRE and platform engineers. That is too little to build a product marketing context without making things up.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:34:08.069Z"
+}

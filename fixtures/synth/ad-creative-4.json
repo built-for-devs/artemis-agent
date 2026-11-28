@@ -1,0 +1,62 @@
+{
+  "skill": "ad-creative",
+  "id": 4,
+  "prompt_sha256": "46224d5df0291dc6e16a3c974772c353e4c68d80f0d05ed360ac40395b095a1c",
+  "describes_company": true,
+  "reason": "The person calls it 'our enterprise security product' and names its audience (CISOs and IT directors), so the message describes their own product, but only thinly.",
+  "context": {
+    "positioningStatement": "",
+    "productCategory": "Enterprise security",
+    "businessModel": "",
+    "coreProblem": "",
+    "icpDefinition": {
+      "definition": "Enterprise organizations",
+      "decisionMaker": "CISOs and IT directors",
+      "primaryUseCase": "",
+      "jobsToBeDone": []
+    },
+    "messagingPillars": [],
+    "keyDifferentiators": "",
+    "competitiveLandscape": [],
+    "whyAlternativesFallShort": "",
+    "customerLanguage": {
+      "verbatims": []
+    },
+    "proofPoints": [],
+    "activeHypotheses": [],
+    "brandVoice": "",
+    "wordsToUse": [],
+    "wordsToAvoid": [],
+    "audiences": [
+      {
+        "slug": "cisos",
+        "name": "CISOs",
+        "whoTheyAre": "Chief Information Security Officers at enterprise organizations",
+        "measuredOn": "",
+        "fears": "",
+        "words": ""
+      },
+      {
+        "slug": "it-directors",
+        "name": "IT Directors",
+        "whoTheyAre": "IT directors at enterprise organizations",
+        "measuredOn": "",
+        "fears": "",
+        "words": ""
+      }
+    ],
+    "objections": [],
+    "switchingDynamics": {
+      "leaving": "",
+      "switchCost": "",
+      "trigger": ""
+    },
+    "learnings": {
+      "entries": [],
+      "changelog": []
+    },
+    "aiVisibility": null
+  },
+  "competitors": [],
+  "generated_at": "2026-11-28T02:30:57.266Z"
+}

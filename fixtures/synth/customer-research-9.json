@@ -1,0 +1,10 @@
+{
+  "skill": "customer-research",
+  "id": 9,
+  "prompt_sha256": "480fdfe77182df2341245543e3d18d10405cc3c855b83996391c09d46c12e58b",
+  "describes_company": false,
+  "reason": "The message only names a task (finding online communities where DevOps engineers hang out). It mentions a target audience but doesn't say what the person's company or product is, who it's for, or what it does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:34:21.714Z"
+}

@@ -1,0 +1,56 @@
+{
+  "skill": "copywriting",
+  "id": 4,
+  "prompt_sha256": "7f2da65787a4c9108d81401a2a58bca60c6641684c8e7721fca83b335e935279",
+  "describes_company": true,
+  "reason": "The person describes their own company: a 3-person startup that built a developer tool for database migrations. They started it because they kept losing data during migrations at their previous jobs. They also say how the copy should sound.",
+  "context": {
+    "positioningStatement": "A developer tool for database migrations, built by a 3-person startup whose founders kept losing data during migrations at their previous jobs.",
+    "productCategory": "Developer tool for database migrations",
+    "businessModel": "",
+    "coreProblem": "Data gets lost during database migrations.",
+    "icpDefinition": {
+      "definition": "Developers who run database migrations",
+      "decisionMaker": "",
+      "primaryUseCase": "Running database migrations",
+      "jobsToBeDone": [
+        "Migrate databases without losing data"
+      ]
+    },
+    "messagingPillars": [],
+    "keyDifferentiators": "",
+    "competitiveLandscape": [],
+    "whyAlternativesFallShort": "",
+    "customerLanguage": {
+      "verbatims": []
+    },
+    "proofPoints": [],
+    "activeHypotheses": [],
+    "brandVoice": "Professional but human",
+    "wordsToUse": [],
+    "wordsToAvoid": [],
+    "audiences": [
+      {
+        "slug": "developers",
+        "name": "Developers",
+        "whoTheyAre": "Developers who run database migrations",
+        "measuredOn": "",
+        "fears": "Losing data during migrations",
+        "words": ""
+      }
+    ],
+    "objections": [],
+    "switchingDynamics": {
+      "leaving": "",
+      "switchCost": "",
+      "trigger": ""
+    },
+    "learnings": {
+      "entries": [],
+      "changelog": []
+    },
+    "aiVisibility": null
+  },
+  "competitors": [],
+  "generated_at": "2026-11-28T02:34:00.726Z"
+}

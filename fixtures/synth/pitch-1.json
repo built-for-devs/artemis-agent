@@ -1,0 +1,62 @@
+{
+  "skill": "pitch",
+  "id": 1,
+  "prompt_sha256": "6bcac94640ae7cca8869ccf5bc548fd6df2ef5f24640b9e2f4cd0849945ccbf7",
+  "describes_company": true,
+  "reason": "The person names their own company (Ashgrove Capital), says it is raising a $2.5 million seed round, and says its customers are engineers on small teams. The message asks for growth, satisfaction, retention, engagement and unit-economics metrics but gives none of them, so they are left out instead of made up. The message also doesn't say what the product is, what problem it solves, how it makes money, or who it competes with, so those fields are empty.",
+  "context": {
+    "positioningStatement": "",
+    "productCategory": "",
+    "businessModel": "",
+    "coreProblem": "",
+    "icpDefinition": {
+      "definition": "Engineers on small teams",
+      "decisionMaker": "",
+      "primaryUseCase": "",
+      "jobsToBeDone": []
+    },
+    "messagingPillars": [],
+    "keyDifferentiators": "",
+    "competitiveLandscape": [],
+    "whyAlternativesFallShort": "",
+    "customerLanguage": {
+      "verbatims": []
+    },
+    "proofPoints": [
+      {
+        "claim": "Ashgrove Capital is raising a $2.5 million seed round",
+        "evidence": "stated by the person in the request; not yet verified",
+        "whereUsable": [
+          "investor narrative"
+        ]
+      }
+    ],
+    "activeHypotheses": [],
+    "brandVoice": "",
+    "wordsToUse": [],
+    "wordsToAvoid": [],
+    "audiences": [
+      {
+        "slug": "small-team-engineers",
+        "name": "Small-team engineers",
+        "whoTheyAre": "Engineers working on small teams; the customer audience the person named",
+        "measuredOn": "",
+        "fears": "",
+        "words": ""
+      }
+    ],
+    "objections": [],
+    "switchingDynamics": {
+      "leaving": "",
+      "switchCost": "",
+      "trigger": ""
+    },
+    "learnings": {
+      "entries": [],
+      "changelog": []
+    },
+    "aiVisibility": null
+  },
+  "competitors": [],
+  "generated_at": "2026-11-28T02:37:40.945Z"
+}

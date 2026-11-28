@@ -1,0 +1,10 @@
+{
+  "skill": "cro",
+  "id": 5,
+  "prompt_sha256": "5b6ce143f0614be0d791a6b6998abf2e55c82bd43f69f19055948ea0546c1bf4",
+  "describes_company": false,
+  "reason": "The message asks for a diagnosis of a landing page redesign and gives conversion rates (4.2% to 2.8%). It never says what the company or product is, who it serves or what it does, so there is no company context to build from it.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:34:14.353Z"
+}

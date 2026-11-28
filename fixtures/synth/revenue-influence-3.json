@@ -1,0 +1,10 @@
+{
+  "skill": "revenue-influence",
+  "id": 3,
+  "prompt_sha256": "adf11302abac8db1f47f26635c7333f7ae40a37fa4975aedd3bed89b3eabcdfb",
+  "describes_company": false,
+  "reason": "The message asks whether the blog is bringing in revenue. It doesn't say what the company or product is, who it's for, or what it does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:38:49.753Z"
+}

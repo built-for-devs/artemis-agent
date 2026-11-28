@@ -1,0 +1,10 @@
+{
+  "skill": "positioning-memo",
+  "id": 2,
+  "prompt_sha256": "cad77ed60129036b2304d5b9ec0b6ba1cc0edea5e9197c36025dce941e25173d",
+  "describes_company": false,
+  "reason": "The message asks for a task (a positioning memo with options and a pick for the developer-advocates audience). It points to existing context and competitors, but it doesn't say what the company or product is, who it's for, or what it does. It names no competitors either.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:37:44.800Z"
+}

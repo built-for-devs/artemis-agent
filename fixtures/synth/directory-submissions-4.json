@@ -1,0 +1,10 @@
+{
+  "skill": "directory-submissions",
+  "id": 4,
+  "prompt_sha256": "9c8c618644e3d8bc65b4f4cf77df0c94d439ce910f2efd652725bd0baad18817",
+  "describes_company": false,
+  "reason": "The message asks for a task (how to plan a Product Hunt launch) and says only that they've never launched there before. It never says what the company or product is, who it's for, or what it does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:34:42.140Z"
+}

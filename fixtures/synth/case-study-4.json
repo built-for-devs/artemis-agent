@@ -1,0 +1,10 @@
+{
+  "skill": "case-study",
+  "id": 4,
+  "prompt_sha256": "cb824f85712b4d6e003ba30aebfb086d60cdb6d2105e195b27be397dc95cac6e",
+  "describes_company": false,
+  "reason": "The message only asks for a task: polish and use a quote from Ravi. It says nothing about what the person's company or product is, who it's for or what it does. Because it doesn't describe a company, context is null and there are no competitors. Also, Ravi hasn't approved the quote yet. Rewording it and publishing it as his would mean attributing words he never said, so it shouldn't be used until he signs off.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:32:26.327Z"
+}

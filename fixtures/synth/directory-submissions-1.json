@@ -1,0 +1,10 @@
+{
+  "skill": "directory-submissions",
+  "id": 1,
+  "prompt_sha256": "a65a97c7b874c4f0e89b55c1392517ec81b7039672436508daa8ac82115a7b0f",
+  "describes_company": false,
+  "reason": "The message asks for a task: planning which directories to submit to for a launch. It calls the product only 'our AI SaaS', a generic label that doesn't say what the product does, who it's for or what problem it solves. That isn't enough to describe the company the way 'our Shopify inventory app' does, so no context is written.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:34:42.676Z"
+}

@@ -1,0 +1,51 @@
+{
+  "skill": "free-tools",
+  "id": 2,
+  "prompt_sha256": "7eab36a921ff59e494378c3a248e704bcb3e6f3ebdbe10e8f21747b6a76ac630",
+  "describes_company": true,
+  "reason": "The person calls it 'our HR software', so they are describing their own product. They also say the product saves customers time and money compared with their current processes. They give no company name, customers, figures, competitors or features.",
+  "context": {
+    "positioningStatement": "",
+    "productCategory": "HR software",
+    "businessModel": "",
+    "coreProblem": "Companies' current HR processes cost them time and money.",
+    "icpDefinition": {
+      "definition": "",
+      "decisionMaker": "",
+      "primaryUseCase": "",
+      "jobsToBeDone": [
+        "Save time and money compared to current HR processes"
+      ]
+    },
+    "messagingPillars": [
+      {
+        "pillar": "Time and money savings over current processes"
+      }
+    ],
+    "keyDifferentiators": "",
+    "competitiveLandscape": [],
+    "whyAlternativesFallShort": "",
+    "customerLanguage": {
+      "verbatims": []
+    },
+    "proofPoints": [],
+    "activeHypotheses": [],
+    "brandVoice": "",
+    "wordsToUse": [],
+    "wordsToAvoid": [],
+    "audiences": [],
+    "objections": [],
+    "switchingDynamics": {
+      "leaving": "Current HR processes",
+      "switchCost": "",
+      "trigger": ""
+    },
+    "learnings": {
+      "entries": [],
+      "changelog": []
+    },
+    "aiVisibility": null
+  },
+  "competitors": [],
+  "generated_at": "2026-11-28T02:35:29.530Z"
+}

@@ -1,0 +1,60 @@
+{
+  "skill": "sales-kit",
+  "id": 1,
+  "prompt_sha256": "acecfb9ed94bfdee2f0f815883174f84802af1c813d8d27b79baeff480104481",
+  "describes_company": true,
+  "reason": "The person describes their own company's go-to-market. They sell sales-assisted, deals run about six weeks, most deals are lost at the evaluation call, and they target platform engineers. The message doesn't say what the product is, so the product-specific fields stay empty.",
+  "context": {
+    "positioningStatement": "",
+    "productCategory": "",
+    "businessModel": "Sales-assisted sales motion. Deals run about six weeks, and most deals are lost at the evaluation call stage.",
+    "coreProblem": "",
+    "icpDefinition": {
+      "definition": "Platform engineers",
+      "decisionMaker": "",
+      "primaryUseCase": "",
+      "jobsToBeDone": []
+    },
+    "messagingPillars": [],
+    "keyDifferentiators": "",
+    "competitiveLandscape": [],
+    "whyAlternativesFallShort": "",
+    "customerLanguage": {
+      "verbatims": []
+    },
+    "proofPoints": [
+      {
+        "claim": "Deals run about six weeks",
+        "evidence": "stated by the person in the request; not yet verified",
+        "whereUsable": []
+      }
+    ],
+    "activeHypotheses": [],
+    "brandVoice": "",
+    "wordsToUse": [],
+    "wordsToAvoid": [],
+    "audiences": [
+      {
+        "slug": "platform-engineers",
+        "name": "Platform engineers",
+        "whoTheyAre": "",
+        "measuredOn": "",
+        "fears": "",
+        "words": ""
+      }
+    ],
+    "objections": [],
+    "switchingDynamics": {
+      "leaving": "",
+      "switchCost": "",
+      "trigger": ""
+    },
+    "learnings": {
+      "entries": [],
+      "changelog": []
+    },
+    "aiVisibility": null
+  },
+  "competitors": [],
+  "generated_at": "2026-11-28T02:39:32.789Z"
+}

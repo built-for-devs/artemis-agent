@@ -1,0 +1,10 @@
+{
+  "skill": "ambassador-program",
+  "id": 3,
+  "prompt_sha256": "cec70f4e0474ea9e95c0b11fad587fcf050ec941450bcd0f6b16bf528ac17cd4",
+  "describes_company": false,
+  "reason": "The message only asks for a task: adding a points system, a public leaderboard and a $20 payment per accepted blog post, likely for a community or contributor program. It doesn't say what the person's company or product is, who it serves or what it does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:31:44.748Z"
+}

@@ -1,0 +1,10 @@
+{
+  "skill": "agent-readiness",
+  "id": 4,
+  "prompt_sha256": "d66754716e0ae8a14c229013623ee9bc71d8bde9676bec709175e65c6fea2734",
+  "describes_company": false,
+  "reason": "The message asks for a task (an AEO audit of their site) and mentions that a connector isn't set up. It doesn't say what the company or product is, who it serves, or what it does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:31:31.818Z"
+}

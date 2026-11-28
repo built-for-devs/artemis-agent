@@ -1,0 +1,55 @@
+{
+  "skill": "offers",
+  "id": 3,
+  "prompt_sha256": "d241f177f78bc5893eafee4198499f8dba5537a19638c7cc79e87eafce4689c2",
+  "describes_company": true,
+  "reason": "The person describes their own product: 'we're a CI tool for small teams' that has a free trial and a paid plan.",
+  "context": {
+    "name": "the company",
+    "positioningStatement": "",
+    "productCategory": "Continuous integration (CI) tool",
+    "businessModel": "Free trial that converts to a paid plan",
+    "coreProblem": "",
+    "icpDefinition": {
+      "definition": "Small teams",
+      "decisionMaker": "",
+      "primaryUseCase": "Continuous integration",
+      "jobsToBeDone": []
+    },
+    "messagingPillars": [],
+    "keyDifferentiators": "",
+    "competitiveLandscape": [],
+    "whyAlternativesFallShort": "",
+    "customerLanguage": {
+      "verbatims": []
+    },
+    "proofPoints": [],
+    "activeHypotheses": [],
+    "brandVoice": "",
+    "wordsToUse": [],
+    "wordsToAvoid": [],
+    "audiences": [
+      {
+        "slug": "small-teams",
+        "name": "Small teams",
+        "whoTheyAre": "Small teams using a CI tool",
+        "measuredOn": "",
+        "fears": "",
+        "words": ""
+      }
+    ],
+    "objections": [],
+    "switchingDynamics": {
+      "leaving": "",
+      "switchCost": "",
+      "trigger": ""
+    },
+    "learnings": {
+      "entries": [],
+      "changelog": []
+    },
+    "aiVisibility": null
+  },
+  "competitors": [],
+  "generated_at": "2026-11-28T02:37:10.915Z"
+}

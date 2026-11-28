@@ -1,0 +1,10 @@
+{
+  "skill": "office-hours",
+  "id": 2,
+  "prompt_sha256": "9cb11ab1d6fda0fa79c8f3b48305e38f02caf41c01601f2a35bff46077f364ec",
+  "describes_company": false,
+  "reason": "The message asks for a write-up of office hours notes (7 attendees, 12 questions, an open question about Safari headless). It doesn't say what the person's company or product is, who it's for, or what it does, so there's no company to describe.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:37:08.524Z"
+}

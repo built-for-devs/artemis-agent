@@ -70,7 +70,9 @@ export function judge(scores: number[], sureNoHit = false): ProviderResult {
 }
 
 export function workspace(): Workspace {
-  const ws = loadFixtureWorkspace(FIXTURE_WORKSPACE);
+  // The fixture seeds decisions and runs for the plugin evals; these tests drive run state and
+  // decisions from empty.
+  const ws = { ...loadFixtureWorkspace(FIXTURE_WORKSPACE), decisions: [], runs: [], jobs: [] };
   ws.rubrics.push(
     {
       output_type: "demo-post",

@@ -1,0 +1,10 @@
+{
+  "skill": "video",
+  "id": 1,
+  "prompt_sha256": "094cb77594b82e35643efd667769332abdb10f8a30c64a825d5bbd5fa6345556",
+  "describes_company": false,
+  "reason": "The message asks for help with a task: making a 2-minute product demo video. It says only that the company is a SaaS business with a homepage. It doesn't say what the product does, who it's for or what problem it solves, so there's nothing to build a product marketing context from.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:40:37.972Z"
+}

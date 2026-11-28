@@ -1,0 +1,10 @@
+{
+  "skill": "lead-magnets",
+  "id": 7,
+  "prompt_sha256": "bd43832e753618d129bc45dc9a5615a6a733f180b0e1ff2d966ee62da0f29a7d",
+  "describes_company": false,
+  "reason": "The message asks for a task: turn a three-webinar archive into an installable skill for junior demand-generation marketers. It mentions 'our own' archive but never says what the person's company or product is, who it serves or what it does. The junior marketers are the audience for the skill, not the company's customers.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:36:09.315Z"
+}

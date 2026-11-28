@@ -1,0 +1,10 @@
+{
+  "skill": "ai-seo",
+  "id": 3,
+  "prompt_sha256": "1e6e07b9a78f8fa40d03ad1495b756a536a7cfe7bc1eda7daa08245e589ca90f",
+  "describes_company": false,
+  "reason": "The message asks a general question about which content AI systems cite and states a goal (creating content optimized for AI search). It doesn't say what the person's company or product is, who it serves, or what it does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:31:34.761Z"
+}

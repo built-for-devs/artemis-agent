@@ -1,0 +1,10 @@
+{
+  "skill": "ab-testing",
+  "id": 8,
+  "prompt_sha256": "cd0564054eaeec6ee75b46a368a3c08bc890b3e902b171df80eb1b203ab3ebc0",
+  "describes_company": false,
+  "reason": "The message asks how to read and report A/B test statistics (p-value, confidence interval, refund rate) to a CEO. It doesn't say what the person's company or product is, who it's for, or what it does. It doesn't name any competitors either.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:30:54.416Z"
+}

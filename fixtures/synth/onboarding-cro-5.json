@@ -1,0 +1,10 @@
+{
+  "skill": "onboarding-cro",
+  "id": 5,
+  "prompt_sha256": "7a148103040c93a392e7d706acab60f4d282c2844647e98a557b7b10a0186893",
+  "describes_company": false,
+  "reason": "The message asks about onboarding patterns (tooltips, product tour or setup wizard). It doesn't say what the person's company or product is, who it's for or what it does, so it only names a task.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:37:14.908Z"
+}

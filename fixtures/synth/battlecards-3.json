@@ -1,0 +1,10 @@
+{
+  "skill": "battlecards",
+  "id": 3,
+  "prompt_sha256": "45bad9fe0c3a2d81b391445ec1a9ef296741f083cd5cd2a5350f1e47fbc2ae2f",
+  "describes_company": false,
+  "reason": "The message asks for help answering a prospect who is also considering Hooklane. It doesn't say what the person's own company or product is, who it's for, or what it does. Because it only names a task and a third party, the context is null and no competitors are listed.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:32:13.283Z"
+}

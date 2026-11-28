@@ -1,0 +1,10 @@
+{
+  "skill": "reverse-engineer-marketing",
+  "id": 6,
+  "prompt_sha256": "7d096f50f514aadb5a3abaf8859b01298f3912dbcd1e4994b85954169d60d533",
+  "describes_company": false,
+  "reason": "The message asks for a follow-up on a teardown of Acme, which is a third party. It says nothing about what the person's own company or product is, who it serves or what it does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:38:54.140Z"
+}

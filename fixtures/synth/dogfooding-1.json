@@ -1,0 +1,10 @@
+{
+  "skill": "dogfooding",
+  "id": 1,
+  "prompt_sha256": "37d4a8ba0296440d71128a68a90e64a9734f7b828924131d246093ce272aefb5",
+  "describes_company": false,
+  "reason": "The message asks for a task: setting up dogfooding for a new init flow with three internal users this week. It mentions a feature (\"the new init flow\") and an audience slug (\"backend-engineer\"). It doesn't say what the company or product is, who it's for or what problem it solves, so there isn't enough to build product marketing context.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:34:55.264Z"
+}

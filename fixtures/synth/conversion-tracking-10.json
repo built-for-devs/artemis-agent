@@ -1,0 +1,10 @@
+{
+  "skill": "conversion-tracking",
+  "id": 10,
+  "prompt_sha256": "c0d476d0b7034b89c2aeaff2ab9e4ec733dc4c8ec1eb7771fb33736e0e8c7a66",
+  "describes_company": false,
+  "reason": "The message is about fixing a tracking problem: Meta reports twice the purchases and revenue Shopify shows. It mentions 'our Shopify store' but says nothing about what the store sells, who it serves or what the business does. The tracking app is a third-party tool they installed, not something they sell.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:33:41.329Z"
+}

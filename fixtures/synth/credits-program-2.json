@@ -1,0 +1,10 @@
+{
+  "skill": "credits-program",
+  "id": 2,
+  "prompt_sha256": "039b3790c201628c2949098e3f760727a9fb4d37f7131b83125eb147020482b0",
+  "describes_company": false,
+  "reason": "The message asks a budgeting question about a credit giveaway (grant size of 5,000 credits). It does not say what the company or product is, who it serves or what it does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:34:06.492Z"
+}

@@ -1,0 +1,66 @@
+{
+  "skill": "marketing-ideas",
+  "id": 7,
+  "prompt_sha256": "307dc4fa991be4eb9fe1a29d6a3276f0dde1c63769b51b56354cb11c286b4754",
+  "describes_company": true,
+  "reason": "The person describes their own product: a data platform they sell for $30k/year, aimed at marketing VPs at target accounts.",
+  "context": {
+    "positioningStatement": "",
+    "productCategory": "Data platform",
+    "businessModel": "Annual subscription at $30k/year, sold to target accounts",
+    "coreProblem": "",
+    "icpDefinition": {
+      "definition": "Target accounts where the buyer is the marketing VP",
+      "decisionMaker": "VP of Marketing",
+      "primaryUseCase": "",
+      "jobsToBeDone": []
+    },
+    "messagingPillars": [],
+    "keyDifferentiators": "",
+    "competitiveLandscape": [],
+    "whyAlternativesFallShort": "",
+    "customerLanguage": {
+      "verbatims": []
+    },
+    "proofPoints": [
+      {
+        "claim": "The data platform is priced at $30k/year",
+        "evidence": "stated by the person in the request; not yet verified",
+        "whereUsable": []
+      }
+    ],
+    "activeHypotheses": [
+      {
+        "hypothesis": "Creative guerrilla tactics can reach marketing VPs at target accounts who don't reply to email or take calls",
+        "status": "untested",
+        "evidence": ""
+      }
+    ],
+    "brandVoice": "",
+    "wordsToUse": [],
+    "wordsToAvoid": [],
+    "audiences": [
+      {
+        "slug": "marketing-vps",
+        "name": "Marketing VPs",
+        "whoTheyAre": "VPs of Marketing at target accounts; they currently don't reply to cold email or take calls",
+        "measuredOn": "",
+        "fears": "",
+        "words": ""
+      }
+    ],
+    "objections": [],
+    "switchingDynamics": {
+      "leaving": "",
+      "switchCost": "",
+      "trigger": ""
+    },
+    "learnings": {
+      "entries": [],
+      "changelog": []
+    },
+    "aiVisibility": null
+  },
+  "competitors": [],
+  "generated_at": "2026-11-28T02:36:38.226Z"
+}

@@ -1,0 +1,10 @@
+{
+  "skill": "research-ingest",
+  "id": 2,
+  "prompt_sha256": "2851e334ea8a9e3f0f82c036ffcc2902200898823315c950a755f69e5b99ff96",
+  "describes_company": false,
+  "reason": "The message only asks for a task (pull the key points out of a call). It doesn't say anything about the person's company or product, and no call transcript is included.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:38:44.578Z"
+}

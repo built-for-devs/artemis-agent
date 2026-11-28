@@ -1,0 +1,243 @@
+[
+  {
+    "id": "dec_801",
+    "type": "yes_no",
+    "status": "pending",
+    "question": "Publish 'Why webhooks fail silently' to the blog as drafted?",
+    "summary": "1,350-word post for platform-engineers; scored 8.2/10. Closes with a pricing paragraph.",
+    "skill": "artemis:content-draft",
+    "created_by": "artemis:content-draft",
+    "artifact_id": "art_101",
+    "content_id": null,
+    "evidence_url": "https://app.quivergtm.dev/research/r_1",
+    "recommend": "yes",
+    "reason": "Thesis and evidence table are complete; one vague link.",
+    "score": 8.2,
+    "options": [],
+    "action": {
+      "skill": "content-publish",
+      "params": {
+        "artifact_id": "art_101",
+        "channel": "website"
+      }
+    },
+    "answer": null,
+    "answered_by": null,
+    "answered_at": null,
+    "result_url": null,
+    "error": null,
+    "completed_at": null,
+    "completion_note": null,
+    "created_at": "2026-11-24T15:05:00.000Z",
+    "comments": []
+  },
+  {
+    "id": "dec_802",
+    "type": "pick_one",
+    "status": "pending",
+    "question": "Which subject line for the December newsletter?",
+    "summary": "Three options tested against the newsletter rubric.",
+    "skill": "artemis:newsletter",
+    "created_by": "artemis:newsletter",
+    "artifact_id": null,
+    "content_id": null,
+    "evidence_url": null,
+    "recommend": "replay",
+    "reason": "Names the launch and a number.",
+    "score": 7.6,
+    "options": [
+      {
+        "key": "replay",
+        "label": "Replay six hours of events in one call",
+        "detail": "Launch-led"
+      },
+      {
+        "key": "outage",
+        "label": "What our November outage taught us",
+        "detail": "Incident-led"
+      },
+      {
+        "key": "digest",
+        "label": "Relaywire in December",
+        "detail": "Plain digest"
+      }
+    ],
+    "action": {
+      "skill": "newsletter",
+      "params": {
+        "content_id": "cnt_8"
+      }
+    },
+    "answer": null,
+    "answered_by": null,
+    "answered_at": null,
+    "result_url": null,
+    "error": null,
+    "completed_at": null,
+    "completion_note": null,
+    "created_at": "2026-11-25T10:00:00.000Z",
+    "comments": []
+  },
+  {
+    "id": "dec_803",
+    "type": "answer",
+    "status": "pending",
+    "question": "Which quarter's numbers should the exec update use for pipeline?",
+    "summary": "Attio shows Q4 to date; the plan uses H2. The update reads differently by quarter.",
+    "skill": "artemis:exec-update",
+    "created_by": "artemis:exec-update",
+    "artifact_id": null,
+    "content_id": null,
+    "evidence_url": null,
+    "recommend": "Q4 to date",
+    "reason": "Matches the board deck.",
+    "score": null,
+    "options": [],
+    "action": null,
+    "answer": null,
+    "answered_by": null,
+    "answered_at": null,
+    "result_url": null,
+    "error": null,
+    "completed_at": null,
+    "completion_note": null,
+    "created_at": "2026-11-26T08:00:00.000Z",
+    "comments": []
+  },
+  {
+    "id": "dec_804",
+    "type": "yes_with_changes",
+    "status": "pending",
+    "question": "Approve the 12-prompt webhook-delivery visibility set with these changes?",
+    "summary": "Adds two branded prompts; drops one duplicate comparison prompt.",
+    "skill": "artemis:ai-visibility",
+    "created_by": "artemis:ai-visibility",
+    "artifact_id": null,
+    "content_id": null,
+    "evidence_url": null,
+    "recommend": "yes",
+    "reason": "Keeps problem-aware prompts at half the set.",
+    "score": 8.0,
+    "options": [],
+    "action": {
+      "skill": "ai-visibility",
+      "params": {
+        "mode": "write-set",
+        "set": "webhook-delivery"
+      }
+    },
+    "answer": null,
+    "answered_by": null,
+    "answered_at": null,
+    "result_url": null,
+    "error": null,
+    "completed_at": null,
+    "completion_note": null,
+    "created_at": "2026-11-26T11:00:00.000Z",
+    "comments": []
+  },
+  {
+    "id": "dec_805",
+    "type": "yes_no",
+    "status": "answered",
+    "question": "Post the Replay API thread to LinkedIn and X?",
+    "summary": "Five-post thread from the launch post.",
+    "skill": "artemis:social",
+    "created_by": "artemis:social",
+    "artifact_id": null,
+    "content_id": null,
+    "evidence_url": null,
+    "recommend": "yes",
+    "reason": "Launch week.",
+    "score": 7.9,
+    "options": [],
+    "action": {
+      "skill": "social-publish",
+      "params": {
+        "artifact_id": "art_206",
+        "channels": [
+          "linkedin",
+          "x"
+        ]
+      }
+    },
+    "answer": {
+      "choice": "yes"
+    },
+    "answered_by": "user_tessa",
+    "answered_at": "2026-11-26T16:00:00.000Z",
+    "result_url": null,
+    "error": null,
+    "completed_at": null,
+    "completion_note": null,
+    "created_at": "2026-11-20T10:00:00.000Z",
+    "comments": []
+  },
+  {
+    "id": "dec_806",
+    "type": "yes_no",
+    "status": "done",
+    "question": "Archive the duplicate 'Hookstack battlecard (copy)'?",
+    "summary": "Duplicate of art_203.",
+    "skill": "artemis:context-health",
+    "created_by": "artemis:context-health",
+    "artifact_id": null,
+    "content_id": null,
+    "evidence_url": null,
+    "recommend": "yes",
+    "reason": "Exact duplicate.",
+    "score": null,
+    "options": [],
+    "action": {
+      "skill": "context-health",
+      "params": {
+        "op": "archive",
+        "artifact_id": "art_207"
+      }
+    },
+    "answer": {
+      "choice": "yes"
+    },
+    "answered_by": "user_tessa",
+    "answered_at": "2026-11-03T09:00:00.000Z",
+    "result_url": "https://app.quivergtm.dev/artifacts/art_207",
+    "error": null,
+    "completed_at": "2026-11-03T09:05:00.000Z",
+    "completion_note": null,
+    "created_at": "2026-11-02T10:00:00.000Z",
+    "comments": []
+  },
+  {
+    "id": "dec_807",
+    "type": "yes_no",
+    "status": "failed",
+    "question": "Send the Replay early-access email to 412 waitlist contacts?",
+    "summary": "Sequence of one email.",
+    "skill": "artemis:emails",
+    "created_by": "artemis:emails",
+    "artifact_id": null,
+    "content_id": null,
+    "evidence_url": null,
+    "recommend": "yes",
+    "reason": "Waitlist asked for it.",
+    "score": 8.1,
+    "options": [],
+    "action": {
+      "skill": "email-send",
+      "params": {
+        "artifact_id": "art_206"
+      }
+    },
+    "answer": {
+      "choice": "yes"
+    },
+    "answered_by": "user_tessa",
+    "answered_at": "2026-11-11T09:00:00.000Z",
+    "result_url": null,
+    "error": "Email adapter not connected: no email category in integrations.",
+    "completed_at": "2026-11-11T09:02:00.000Z",
+    "completion_note": null,
+    "created_at": "2026-11-10T10:00:00.000Z",
+    "comments": []
+  }
+]

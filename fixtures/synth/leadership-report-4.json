@@ -1,0 +1,10 @@
+{
+  "skill": "leadership-report",
+  "id": 4,
+  "prompt_sha256": "2e6f5fe190a27342f507e622cd180b75c714805baf39a40a922c27e30b9ef676",
+  "describes_company": false,
+  "reason": "The message 'Yes, send it.' only confirms an action. It doesn't describe the person's company, product, customers or what they do.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:36:10.912Z"
+}

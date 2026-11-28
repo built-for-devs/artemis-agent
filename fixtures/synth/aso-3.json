@@ -1,0 +1,10 @@
+{
+  "skill": "aso",
+  "id": 3,
+  "prompt_sha256": "dcb64f5f3d94226be332a0ad835218892513641c16c9abfeb53af59e93f3e2bc",
+  "describes_company": false,
+  "reason": "The message asks about Instagram's App Store listing. Instagram is a third party the person doesn't sell, and the message says nothing about the person's own company or product.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:31:55.072Z"
+}

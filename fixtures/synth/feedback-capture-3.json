@@ -1,0 +1,10 @@
+{
+  "skill": "feedback-capture",
+  "id": 3,
+  "prompt_sha256": "9a9f9b74ee0acd7cf485d8cd3953eadfcc2868d2d94cc5ce3609257bf777d825",
+  "describes_company": false,
+  "reason": "The message asks the assistant to log one piece of developer feedback: the CLI docs are confusing around auth. It hints that the product has a CLI with authentication and documentation. But it never says what the company or product is, who it's for, or what it does. It's a task (logging feedback), not a description of the company.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:35:22.508Z"
+}

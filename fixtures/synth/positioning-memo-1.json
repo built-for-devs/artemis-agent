@@ -1,0 +1,78 @@
+{
+  "skill": "positioning-memo",
+  "id": 1,
+  "prompt_sha256": "1d6ecdd35d79b38465fa8de40bc9fc17dea6ebb3826658d94aebdae491fdc243",
+  "describes_company": true,
+  "reason": "The person describes their own product. They call themselves \"webhook delivery\", they sell to platform engineers, and they say they lost four of their last seven deals to in-house scripts. The message doesn't name the company, so I used the placeholder \"the company\". It names no competitor companies. In-house scripts are the only alternative mentioned, so I recorded them in the competitive landscape and left the competitors list empty.",
+  "context": {
+    "name": "the company",
+    "positioningStatement": "",
+    "productCategory": "Webhook delivery",
+    "businessModel": "",
+    "coreProblem": "",
+    "icpDefinition": {
+      "definition": "Platform engineers",
+      "decisionMaker": "",
+      "primaryUseCase": "Webhook delivery",
+      "jobsToBeDone": []
+    },
+    "messagingPillars": [],
+    "keyDifferentiators": "",
+    "competitiveLandscape": [
+      {
+        "name": "In-house scripts",
+        "notes": "Alternative that buyers build themselves. The person says they lost four of their last seven deals to in-house scripts."
+      }
+    ],
+    "whyAlternativesFallShort": "",
+    "customerLanguage": {
+      "verbatims": []
+    },
+    "proofPoints": [
+      {
+        "claim": "Lost four of the last seven deals to in-house scripts",
+        "evidence": "stated by the person in the request; not yet verified",
+        "whereUsable": []
+      }
+    ],
+    "activeHypotheses": [
+      {
+        "hypothesis": "Calling the product 'webhook delivery' may be the wrong category framing for platform engineers, who are choosing in-house scripts instead",
+        "status": "untested",
+        "evidence": "The person says four of the last seven deals were lost to in-house scripts and is asking whether to keep calling the product webhook delivery."
+      }
+    ],
+    "brandVoice": "",
+    "wordsToUse": [],
+    "wordsToAvoid": [],
+    "audiences": [
+      {
+        "slug": "platform-engineers",
+        "name": "Platform engineers",
+        "whoTheyAre": "Platform engineers",
+        "measuredOn": "",
+        "fears": "",
+        "words": ""
+      }
+    ],
+    "objections": [
+      {
+        "objection": "We can handle this with in-house scripts",
+        "antiPersona": "",
+        "answer": ""
+      }
+    ],
+    "switchingDynamics": {
+      "leaving": "In-house scripts",
+      "switchCost": "",
+      "trigger": ""
+    },
+    "learnings": {
+      "entries": [],
+      "changelog": []
+    },
+    "aiVisibility": null
+  },
+  "competitors": [],
+  "generated_at": "2026-11-28T02:37:51.416Z"
+}

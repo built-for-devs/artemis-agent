@@ -1,0 +1,10 @@
+{
+  "skill": "site-copy",
+  "id": 4,
+  "prompt_sha256": "b9fe50f9a312533fa906e785e7c04abcdd5962213e004a930faa9c4cf8b5a580",
+  "describes_company": false,
+  "reason": "The message is only a task instruction: open a PR for the /product/remote-cache page. It says nothing about what the company or product is, who it's for, or what it does. \"Remote-cache\" appears only as a page path, not as a description of the product.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:39:59.184Z"
+}

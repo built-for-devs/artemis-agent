@@ -1,0 +1,10 @@
+{
+  "skill": "oss-program",
+  "id": 2,
+  "prompt_sha256": "a87d0a7989ab338245871a7173e9c33a92f8b2e7eb836d78a12a24e85c150ba1",
+  "describes_company": false,
+  "reason": "The message asks which open-source projects to sponsor and says the team relies on a library one person maintains. It doesn't say what the person's company or product is, who it's for, or what it does. The library belongs to someone else, and the person doesn't sell it.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:37:19.958Z"
+}

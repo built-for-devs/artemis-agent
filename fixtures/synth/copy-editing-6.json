@@ -1,0 +1,54 @@
+{
+  "skill": "copy-editing",
+  "id": 6,
+  "prompt_sha256": "9fd3ab59c63c8f3fd5f77a0ac1d2d08da29beeb99bc80fc99294d37ea28f1a5a",
+  "describes_company": true,
+  "reason": "The person describes their own new product: a CRM for real estate agents that they are launching.",
+  "context": {
+    "positioningStatement": "",
+    "productCategory": "CRM",
+    "businessModel": "",
+    "coreProblem": "",
+    "icpDefinition": {
+      "definition": "Real estate agents",
+      "decisionMaker": "",
+      "primaryUseCase": "Customer relationship management for real estate agents",
+      "jobsToBeDone": []
+    },
+    "messagingPillars": [],
+    "keyDifferentiators": "",
+    "competitiveLandscape": [],
+    "whyAlternativesFallShort": "",
+    "customerLanguage": {
+      "verbatims": []
+    },
+    "proofPoints": [],
+    "activeHypotheses": [],
+    "brandVoice": "",
+    "wordsToUse": [],
+    "wordsToAvoid": [],
+    "audiences": [
+      {
+        "slug": "real-estate-agents",
+        "name": "Real estate agents",
+        "whoTheyAre": "Real estate agents",
+        "measuredOn": "",
+        "fears": "",
+        "words": ""
+      }
+    ],
+    "objections": [],
+    "switchingDynamics": {
+      "leaving": "",
+      "switchCost": "",
+      "trigger": ""
+    },
+    "learnings": {
+      "entries": [],
+      "changelog": []
+    },
+    "aiVisibility": null
+  },
+  "competitors": [],
+  "generated_at": "2026-11-28T02:33:53.119Z"
+}

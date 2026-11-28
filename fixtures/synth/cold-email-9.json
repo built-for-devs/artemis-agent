@@ -1,0 +1,10 @@
+{
+  "skill": "cold-email",
+  "id": 9,
+  "prompt_sha256": "80f8b2e0024cce41513014d83f113a3c35f0d58409828cc0ccfabf59ec8f924d",
+  "describes_company": false,
+  "reason": "The message asks how to handle a prospect's pricing question while a cold email sequence is still running. It doesn't say what the person's company or product is, who it's for, or what it does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:32:52.583Z"
+}

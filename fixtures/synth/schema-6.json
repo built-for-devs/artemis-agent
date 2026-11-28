@@ -1,0 +1,10 @@
+{
+  "skill": "schema",
+  "id": 6,
+  "prompt_sha256": "20180f7200cb77e4b6094523c2199df57aa477eb8a681ddc609cfb4396a9570d",
+  "describes_company": false,
+  "reason": "The message asks for a task (a technical SEO audit after a site redesign hurt organic traffic). It doesn't say what the company is, who it serves or what it sells.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:39:34.362Z"
+}

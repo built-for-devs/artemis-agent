@@ -1,0 +1,10 @@
+{
+  "skill": "signup-cro",
+  "id": 3,
+  "prompt_sha256": "818bc1a4c2a458e56afe5338c7dbf7c8552d468ed2aa3353f0accedbc7d29427",
+  "describes_company": false,
+  "reason": "The message asks for help with signup form conversion: an email-and-password form that 35% of visitors complete. It doesn't say what the company or product is, who it's for, or what it does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:39:51.109Z"
+}

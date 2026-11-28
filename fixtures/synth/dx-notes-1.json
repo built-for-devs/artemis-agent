@@ -1,0 +1,10 @@
+{
+  "skill": "dx-notes",
+  "id": 1,
+  "prompt_sha256": "4d71807ae6d117bcde118940d974ae47658ae2a5339bd9cdb65fd526bb83ffd8",
+  "describes_company": false,
+  "reason": "The message asks to log a friction report: a `calloway run --cache-key` command hangs and then fails with E_CACHE_408, which seems to contradict the caching guide. It doesn't say what the person's company or product is, who it's for, or what it does. It names an existing 'platform-engineers' audience and describes a specific CLI bug. That doesn't establish positioning, category, ICP or other product marketing context.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:34:59.964Z"
+}

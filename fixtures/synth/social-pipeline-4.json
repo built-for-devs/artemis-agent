@@ -1,0 +1,10 @@
+{
+  "skill": "social-pipeline",
+  "id": 4,
+  "prompt_sha256": "9fe386852e5159a88319b642cd0acf3f1108aa46c81e4f10951a9d622724dcc7",
+  "describes_company": false,
+  "reason": "The message is mainly a task: draft this week's social posts. It mentions a 'new quarantine glob feature' and 'our rerun-rate number', but it never says what the product is, who it's for or what it does. It also doesn't give the rerun-rate figure. The note about having no X history before October is about the account's past posts, not the company. Building a context from this would mean guessing the product category, so none is produced.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:40:18.399Z"
+}

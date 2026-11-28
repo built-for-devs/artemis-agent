@@ -1,0 +1,10 @@
+{
+  "skill": "ai-visibility",
+  "id": 3,
+  "prompt_sha256": "698eef947a5217c60f3b4df0d00afd80e84484c618c6273f23ef6f38f9c5a9d5",
+  "describes_company": false,
+  "reason": "The message asks about AI visibility (whether ChatGPT knows about the company) and mentions the API keys they have. It never says what the company or product is, who it's for, or what it does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:31:40.877Z"
+}

@@ -1,0 +1,10 @@
+{
+  "skill": "case-study",
+  "id": 3,
+  "prompt_sha256": "9e8b151a4a184a3b1c631abfdbc2e1f8463e8b0a50d7a87da224f8918670f668",
+  "describes_company": false,
+  "reason": "The message names a task: turning a result from 'harbourline' into something. It doesn't say what the person's own company or product is, who it serves or what it does. Harbourline looks like a customer or other third party, and the result itself isn't described.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:32:25.825Z"
+}

@@ -1,0 +1,10 @@
+{
+  "skill": "weekly-report",
+  "id": 3,
+  "prompt_sha256": "e8db6a8e302122f892154c571143be24a9526000b532353ccd59d4ec536a3935",
+  "describes_company": false,
+  "reason": "The message only asks for a task (last week's numbers). It doesn't say what the person's company or product is, who it serves, or what it does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:40:46.035Z"
+}

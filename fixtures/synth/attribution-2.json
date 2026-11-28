@@ -1,0 +1,46 @@
+{
+  "skill": "attribution",
+  "id": 2,
+  "prompt_sha256": "1db2c6671acb133269a39fa18911fcdb34c84720bf2a05dccb7e8c8de0c38f41",
+  "describes_company": true,
+  "reason": "The message is mostly a question about attribution, but it also describes the person's own company in general terms. They say \"We're a B2B SaaS\" with a sales cycle of about two months and several people involved in each deal. That's enough for a minimal context. The message doesn't name the company, product, target customers, problem, competitors or any figures, so all of those fields are left empty.",
+  "context": {
+    "name": "the company",
+    "positioningStatement": "",
+    "productCategory": "B2B SaaS",
+    "businessModel": "B2B SaaS with a sales-led cycle of about two months and multiple people involved in each deal",
+    "coreProblem": "",
+    "icpDefinition": {
+      "definition": "",
+      "decisionMaker": "",
+      "primaryUseCase": "",
+      "jobsToBeDone": []
+    },
+    "messagingPillars": [],
+    "keyDifferentiators": "",
+    "competitiveLandscape": [],
+    "whyAlternativesFallShort": "",
+    "customerLanguage": {
+      "verbatims": []
+    },
+    "proofPoints": [],
+    "activeHypotheses": [],
+    "brandVoice": "",
+    "wordsToUse": [],
+    "wordsToAvoid": [],
+    "audiences": [],
+    "objections": [],
+    "switchingDynamics": {
+      "leaving": "",
+      "switchCost": "",
+      "trigger": ""
+    },
+    "learnings": {
+      "entries": [],
+      "changelog": []
+    },
+    "aiVisibility": null
+  },
+  "competitors": [],
+  "generated_at": "2026-11-28T02:32:05.949Z"
+}

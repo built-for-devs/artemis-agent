@@ -1,0 +1,10 @@
+{
+  "skill": "ads",
+  "id": 19,
+  "prompt_sha256": "f0222254cdce6b5ed603ae6db017930a7bfd56a82f82954243db03c202890b9e",
+  "describes_company": false,
+  "reason": "The message asks for an analysis of ad account performance (whether to cut bids on a Google Search account). It never says what the company sells, who it sells to or what the product does, and it names no competitors or alternatives. It only describes a task.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:31:26.059Z"
+}

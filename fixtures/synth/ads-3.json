@@ -1,0 +1,10 @@
+{
+  "skill": "ads",
+  "id": 3,
+  "prompt_sha256": "e48e73bba45a0826e1a7cd0fcf5ae4508557f4018f22a872dcb9cb9c4c6eacfc",
+  "describes_company": false,
+  "reason": "The message asks for help with a task (setting up retargeting ads for site visitors who didn't convert). It doesn't say what the company or product is, who it's for, or what it does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:31:10.970Z"
+}

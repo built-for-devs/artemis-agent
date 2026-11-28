@@ -1,0 +1,10 @@
+{
+  "skill": "social-pipeline",
+  "id": 2,
+  "prompt_sha256": "b4a7572352ec6e6d93c6961f64f0b6ee825a2b0c7ae0eb189047575dd43a28de",
+  "describes_company": false,
+  "reason": "The message only asks for a task (this week's social posts, aimed at an audience from an earlier session). It doesn't say what the company or product is, who it's for, or what it does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:40:13.667Z"
+}

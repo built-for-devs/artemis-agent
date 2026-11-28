@@ -1,0 +1,10 @@
+{
+  "skill": "journey-audit",
+  "id": 3,
+  "prompt_sha256": "a7032a597e1b1b93ba71a73066c3b23880d80d6d09f5428dfc61ff21db59ed41",
+  "describes_company": false,
+  "reason": "The message asks for a task (a usability review of 'our product' from a first-time user's view) but never says what the product is, who it's for or what it does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:35:53.521Z"
+}

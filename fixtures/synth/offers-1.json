@@ -1,0 +1,57 @@
+{
+  "skill": "offers",
+  "id": 1,
+  "prompt_sha256": "9513be600f4246d92cdc117326ac0ce744d664e30d89f67046478ac4831af07a",
+  "describes_company": true,
+  "reason": "The person describes their own product: a B2B SaaS email tool priced at $99/month. It competes with the email providers prospects already use, and its trial-to-paid conversion has stalled. They also share the main objection they hear, which is fear of moving the list and automations, and a discount idea they haven't tested. They don't name any competitor.",
+  "context": {
+    "positioningStatement": "",
+    "productCategory": "B2B SaaS email tool",
+    "businessModel": "B2B SaaS subscription at $99/month, with a free trial that converts to paid",
+    "coreProblem": "",
+    "icpDefinition": {
+      "definition": "B2B prospects who already use another email provider and have an existing list and automations there",
+      "decisionMaker": "",
+      "primaryUseCase": "Email (lists and automations)",
+      "jobsToBeDone": []
+    },
+    "messagingPillars": [],
+    "keyDifferentiators": "",
+    "competitiveLandscape": [],
+    "whyAlternativesFallShort": "",
+    "customerLanguage": {
+      "verbatims": []
+    },
+    "proofPoints": [],
+    "activeHypotheses": [
+      {
+        "hypothesis": "A 50% off coupon for the first 3 months will raise trial-to-paid conversion",
+        "status": "untested",
+        "evidence": "Proposed by the person because trial-to-paid conversion has stalled; not yet run"
+      }
+    ],
+    "brandVoice": "",
+    "wordsToUse": [],
+    "wordsToAvoid": [],
+    "audiences": [],
+    "objections": [
+      {
+        "objection": "Prospects are scared to move their list and automations off their current email provider",
+        "antiPersona": "",
+        "answer": ""
+      }
+    ],
+    "switchingDynamics": {
+      "leaving": "Their current email provider",
+      "switchCost": "Moving their email list and automations off the current provider",
+      "trigger": ""
+    },
+    "learnings": {
+      "entries": [],
+      "changelog": []
+    },
+    "aiVisibility": null
+  },
+  "competitors": [],
+  "generated_at": "2026-11-28T02:37:14.185Z"
+}

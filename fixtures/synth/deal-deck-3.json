@@ -1,0 +1,10 @@
+{
+  "skill": "deal-deck",
+  "id": 3,
+  "prompt_sha256": "a1475806a745259040a3306ed657874841e5befc9e9d3829849a7545d7b09a9f",
+  "describes_company": false,
+  "reason": "The message only names a task (a deck for 'marlowe' by Thursday). It doesn't say what Marlowe is, whether the person sells it, who it's for or what it does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:34:30.755Z"
+}

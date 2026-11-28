@@ -1,0 +1,10 @@
+{
+  "skill": "competitor-profiling",
+  "id": 4,
+  "prompt_sha256": "374d74fb1a09c24390020468848d6b48f71d824ee515d4423cbe7bcd4663db16",
+  "describes_company": false,
+  "reason": "The message asks about a task (which pages to scrape for a competitor profile) and says nothing about the person's own company or product: not what it is, who it is for, or what it does. It names no competitors.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:33:04.617Z"
+}

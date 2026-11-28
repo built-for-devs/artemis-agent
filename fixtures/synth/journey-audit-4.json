@@ -1,0 +1,10 @@
+{
+  "skill": "journey-audit",
+  "id": 4,
+  "prompt_sha256": "33b5205a8f884ef8e91839aa2a588eacd613642d5895b4e60994b5d6c1d18a90",
+  "describes_company": false,
+  "reason": "The message asks for a task: audit the journey again, given that the quickstart breaks at step 3 and there's no workaround. It doesn't say what the person's company or product is, who it's for, or what it does, and it names no competitors.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:35:53.977Z"
+}

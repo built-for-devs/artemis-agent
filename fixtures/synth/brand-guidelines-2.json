@@ -1,0 +1,10 @@
+{
+  "skill": "brand-guidelines",
+  "id": 2,
+  "prompt_sha256": "836920beb675ce516d7c513f95269f029b809f885d91cf349dc397c303b79351",
+  "describes_company": false,
+  "reason": "The message only names a task: syncing the brand guidelines. It says nothing about what the person's company or product is, who it is for, or what it does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:32:16.909Z"
+}

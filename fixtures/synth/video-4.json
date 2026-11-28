@@ -1,0 +1,10 @@
+{
+  "skill": "video",
+  "id": 4,
+  "prompt_sha256": "e00d1dabee1aeb6df6303337f3dd60033dd69909628449d0e72983dc8cc335d3",
+  "describes_company": false,
+  "reason": "The message only asks how to turn a 60-minute webinar into short social clips. It never says what the company or product is, who it serves, or what it does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:40:39.200Z"
+}

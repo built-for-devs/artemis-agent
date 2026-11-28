@@ -1,0 +1,10 @@
+{
+  "skill": "community-health",
+  "id": 3,
+  "prompt_sha256": "5d01abbbed44d0ef44dfc48535c8add516217dad91310cae22acd68107c04a1e",
+  "describes_company": false,
+  "reason": "The message is a task status update about a recurring weekly run for the Mossgate forum. It says nothing about what the person's company or product is, who it serves, or what it does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:32:53.895Z"
+}

@@ -1,0 +1,10 @@
+{
+  "skill": "social-pipeline",
+  "id": 3,
+  "prompt_sha256": "5699576e5f00d6839087f7fb37d7e92b73c14cbfea7b4f098ba9bb18276219cb",
+  "describes_company": false,
+  "reason": "The message only asks what to post on LinkedIn and X next week. It doesn't say what the company is, who it serves or what it does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:40:14.074Z"
+}

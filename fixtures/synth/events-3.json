@@ -1,0 +1,10 @@
+{
+  "skill": "events",
+  "id": 3,
+  "prompt_sha256": "edb208c47b927c59e60b3b759fbfc266607c390f4fa52d073722f847d4cc1a6f",
+  "describes_company": false,
+  "reason": "The message asks for help with a 25-minute speaking slot at SaaStr. It doesn't say what the person's company or product is, who it serves, or what it does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:35:10.976Z"
+}

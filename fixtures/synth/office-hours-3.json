@@ -1,0 +1,10 @@
+{
+  "skill": "office-hours",
+  "id": 3,
+  "prompt_sha256": "83cced5b0450f4095e93732a85d79de809cc9222c0fa63ba8ebf9099ba1e391c",
+  "describes_company": false,
+  "reason": "The message only describes a task: setting up a weekly user call with no format decided and no meetings tool connected. It doesn't say what the company or product is, who it's for, or what it does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:37:09.074Z"
+}

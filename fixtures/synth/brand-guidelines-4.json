@@ -1,0 +1,10 @@
+{
+  "skill": "brand-guidelines",
+  "id": 4,
+  "prompt_sha256": "08786ce33782ac3503b317135aab92e462a8256fefb0115d331e0736c526987f",
+  "describes_company": false,
+  "reason": "The message only asks for a task: updating the guidelines after a change to wordsToAvoid. It doesn't say what the company is, who it sells to or what it does. It also doesn't list the new words to avoid.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:32:18.220Z"
+}

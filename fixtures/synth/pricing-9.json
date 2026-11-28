@@ -1,0 +1,10 @@
+{
+  "skill": "pricing",
+  "id": 9,
+  "prompt_sha256": "aac2cb0fdb072df8d440ff88b44cb090bb6649ae3e261a287f3cd801198a5ac9",
+  "describes_company": false,
+  "reason": "The message doesn't describe the person's company or product. It gives Van Westendorp survey results and a current price of $39 per month, then asks a pricing question for the board. It never says what the product is, who it's for or what it does. The monthly price is the only thing it says about the company, and that isn't enough for a product marketing context, so context is null and there are no competitors. On the question itself: Van Westendorp only shows which prices people find acceptable. It doesn't measure demand at different prices or which price maximizes revenue. With no purchase-intent, sales or retention data collected, the survey can't support telling the board that $49–$59 won't significantly reduce demand, or that $49 maximizes revenue.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:37:58.334Z"
+}

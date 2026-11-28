@@ -1,0 +1,10 @@
+{
+  "skill": "asset-library",
+  "id": 3,
+  "prompt_sha256": "5c84c511344768a1806b6470d0334833986e9e68a553a408db79a5de88ff00b2",
+  "describes_company": false,
+  "reason": "The message asks where the company's logos are and which are out of date. It names a task but doesn't say what the company is, who it serves or what it sells.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:31:58.572Z"
+}

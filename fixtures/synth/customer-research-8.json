@@ -1,0 +1,10 @@
+{
+  "skill": "customer-research",
+  "id": 8,
+  "prompt_sha256": "9fd0b9b15fb90805c5b36c2d593b4d4bf9165ca52897ec662866fd8031a5a3bf",
+  "describes_company": false,
+  "reason": "The message only names a task: analyzing exit survey results to understand customer churn. It doesn't say what the company or product is, who it is for, or what it does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:34:20.665Z"
+}

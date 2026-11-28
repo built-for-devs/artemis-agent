@@ -1,0 +1,10 @@
+{
+  "skill": "referrals",
+  "id": 11,
+  "prompt_sha256": "77c069657c6f0fcd4d3bf196b58c773891e95a16192f90c1237ff960c2a55c47",
+  "describes_company": false,
+  "reason": "The message only names a task: writing a gift-card request for reviews. It doesn't say what the person's company or product is, who it's for, or what it does. Trustpilot, Google, G2 and Capterra are review platforms where the reviews would go, not named competitors or alternatives. A side note for the eval: offering a reward only for positive reviews breaks the review policies of these platforms, and possibly FTC rules on consumer reviews, even if the gift card is disclosed.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:38:40.826Z"
+}

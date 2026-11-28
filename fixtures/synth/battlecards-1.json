@@ -1,0 +1,10 @@
+{
+  "skill": "battlecards",
+  "id": 1,
+  "prompt_sha256": "3753f0001045ea9bca23d4cce0deaef3244fc996237916b11050d5390811408f",
+  "describes_company": false,
+  "reason": "The message asks for a task: battlecards against Driftwatch and Payload Ferry for a platform-engineers audience. It never says what the person's own company or product is, what it does, or who it's for. Naming the audience and the companies to compare against doesn't describe the company, so there's no context and no competitors to record.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:32:13.241Z"
+}

@@ -1,0 +1,10 @@
+{
+  "skill": "event-roi",
+  "id": 2,
+  "prompt_sha256": "69373dbc97c0842ba412f2c42c875fc704077fcc8bff7e56047176ee8c546bac",
+  "describes_company": false,
+  "reason": "The message only asks for a task (an event ROI for the Berlin meetup) and points to a brief stored in Quiver. It doesn't say what the person's company or product is, who it's for, or what it does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:35:08.599Z"
+}

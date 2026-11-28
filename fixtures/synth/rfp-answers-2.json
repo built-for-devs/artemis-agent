@@ -1,0 +1,10 @@
+{
+  "skill": "rfp-answers",
+  "id": 2,
+  "prompt_sha256": "1a1726aeaca35da17fa0880f8717ec792fb4ffee7413c70f538ff4173f64e29c",
+  "describes_company": false,
+  "reason": "The message asks for help with a task: filling out a questionnaire from another buyer using details confirmed earlier. It doesn't say what the person's company or product is, who it serves or what it does, and it names no competitors.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:39:12.815Z"
+}

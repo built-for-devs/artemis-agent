@@ -1,0 +1,10 @@
+{
+  "skill": "reverse-engineer-marketing",
+  "id": 11,
+  "prompt_sha256": "8e06d4b9fa711512d41bc74ceadcf94ce7d6adaf1184a1cf37e47bc3354a09f8",
+  "describes_company": false,
+  "reason": "The message asks for a task: analyzing Acme's course launch funnel by buying its products and listing its upsells. Acme is a third party the person is studying, not something they sell. The message doesn't say what the person's own company or product is, who it's for, or what it does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:38:59.035Z"
+}

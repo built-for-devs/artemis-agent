@@ -1,0 +1,10 @@
+{
+  "skill": "pql",
+  "id": 2,
+  "prompt_sha256": "572eaa4461c9f047d8da0e085e98040e44f37eb52d7ed46358c6c37f24d41e58",
+  "describes_company": false,
+  "reason": "The message only asks for a task: choosing which free accounts sales should call this week. It suggests the company has free accounts, but it doesn't say what the company or product is, who it's for, or what it does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:37:46.171Z"
+}

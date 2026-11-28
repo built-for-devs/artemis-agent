@@ -1,0 +1,45 @@
+{
+  "skill": "content-strategy",
+  "id": 6,
+  "prompt_sha256": "afbe340c7a47fb0667a0815f568c0988ca1548854553fc1ad8028c2eeac87407",
+  "describes_company": true,
+  "reason": "The message is mostly a content request, but 'our HR software blog' directly implies the person's company sells HR software. That works like the 'our Shopify inventory app' example. It gives only the product category. It names no audience, features, competitors or figures, so most fields are left empty.",
+  "context": {
+    "positioningStatement": "",
+    "productCategory": "HR software",
+    "businessModel": "",
+    "coreProblem": "",
+    "icpDefinition": {
+      "definition": "",
+      "decisionMaker": "",
+      "primaryUseCase": "",
+      "jobsToBeDone": []
+    },
+    "messagingPillars": [],
+    "keyDifferentiators": "",
+    "competitiveLandscape": [],
+    "whyAlternativesFallShort": "",
+    "customerLanguage": {
+      "verbatims": []
+    },
+    "proofPoints": [],
+    "activeHypotheses": [],
+    "brandVoice": "",
+    "wordsToUse": [],
+    "wordsToAvoid": [],
+    "audiences": [],
+    "objections": [],
+    "switchingDynamics": {
+      "leaving": "",
+      "switchCost": "",
+      "trigger": ""
+    },
+    "learnings": {
+      "entries": [],
+      "changelog": []
+    },
+    "aiVisibility": null
+  },
+  "competitors": [],
+  "generated_at": "2026-11-28T02:33:30.681Z"
+}

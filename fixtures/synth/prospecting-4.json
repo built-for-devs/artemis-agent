@@ -1,0 +1,54 @@
+{
+  "skill": "prospecting",
+  "id": 4,
+  "prompt_sha256": "2c8f623b0460e78fbc8bff3657334afcd81d6d8f4c9e0e7d8266d4fc1f89bd04",
+  "describes_company": true,
+  "reason": "The message describes the person's own company by who it sells to: 'We sell to industrial distributors.' It doesn't say what the product is, what problem it solves, what it costs or who the competitors are, so those fields are left empty.",
+  "context": {
+    "positioningStatement": "",
+    "productCategory": "",
+    "businessModel": "B2B; sells to industrial distributors",
+    "coreProblem": "",
+    "icpDefinition": {
+      "definition": "Industrial distributors",
+      "decisionMaker": "",
+      "primaryUseCase": "",
+      "jobsToBeDone": []
+    },
+    "messagingPillars": [],
+    "keyDifferentiators": "",
+    "competitiveLandscape": [],
+    "whyAlternativesFallShort": "",
+    "customerLanguage": {
+      "verbatims": []
+    },
+    "proofPoints": [],
+    "activeHypotheses": [],
+    "brandVoice": "",
+    "wordsToUse": [],
+    "wordsToAvoid": [],
+    "audiences": [
+      {
+        "slug": "industrial-distributors",
+        "name": "Industrial distributors",
+        "whoTheyAre": "Industrial distribution companies, the customers the company sells to",
+        "measuredOn": "",
+        "fears": "",
+        "words": ""
+      }
+    ],
+    "objections": [],
+    "switchingDynamics": {
+      "leaving": "",
+      "switchCost": "",
+      "trigger": ""
+    },
+    "learnings": {
+      "entries": [],
+      "changelog": []
+    },
+    "aiVisibility": null
+  },
+  "competitors": [],
+  "generated_at": "2026-11-28T02:38:18.899Z"
+}

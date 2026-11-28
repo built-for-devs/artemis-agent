@@ -1,0 +1,10 @@
+{
+  "skill": "conversion-tracking",
+  "id": 14,
+  "prompt_sha256": "02b10eb2144007321d796a7206671ffa315e48e519f5d407e7b96be34c58fed7",
+  "describes_company": false,
+  "reason": "The message asks whether a Google Ads tracking setup is working. It never says what the person's company or product is, who it serves or what it does. It names a task and a third-party tool (Google Ads), not anything the person sells.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:33:42.029Z"
+}

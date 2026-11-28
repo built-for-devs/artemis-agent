@@ -1,0 +1,10 @@
+{
+  "skill": "win-loss",
+  "id": 2,
+  "prompt_sha256": "a19371fc459198bd219709e6ad1b502d424846179aaca63d63643bc83fea7f8e",
+  "describes_company": false,
+  "reason": "The message asks what to cover on a call with a customer who churned, which is a task. It doesn't say what the person's company or product is, who it's for or what it does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:40:46.306Z"
+}

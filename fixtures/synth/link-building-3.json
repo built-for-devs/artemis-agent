@@ -1,0 +1,54 @@
+{
+  "skill": "link-building",
+  "id": 3,
+  "prompt_sha256": "0b3f6f6df750ee257d6118d50c54d2b6ef19ecc5bfcf709fb509fed1d51e846f",
+  "describes_company": true,
+  "reason": "The message suggests the person's company makes a project management tool for agencies. They want it to show up when people ask ChatGPT for the best project management tool for agencies. That gives a product category and an audience, but no company name, features, numbers or competitors.",
+  "context": {
+    "positioningStatement": "",
+    "productCategory": "Project management tool for agencies",
+    "businessModel": "",
+    "coreProblem": "",
+    "icpDefinition": {
+      "definition": "Agencies looking for a project management tool",
+      "decisionMaker": "",
+      "primaryUseCase": "Project management for agencies",
+      "jobsToBeDone": []
+    },
+    "messagingPillars": [],
+    "keyDifferentiators": "",
+    "competitiveLandscape": [],
+    "whyAlternativesFallShort": "",
+    "customerLanguage": {
+      "verbatims": []
+    },
+    "proofPoints": [],
+    "activeHypotheses": [],
+    "brandVoice": "",
+    "wordsToUse": [],
+    "wordsToAvoid": [],
+    "audiences": [
+      {
+        "slug": "agencies",
+        "name": "Agencies",
+        "whoTheyAre": "Agencies looking for a project management tool",
+        "measuredOn": "",
+        "fears": "",
+        "words": "best project management tool for agencies"
+      }
+    ],
+    "objections": [],
+    "switchingDynamics": {
+      "leaving": "",
+      "switchCost": "",
+      "trigger": ""
+    },
+    "learnings": {
+      "entries": [],
+      "changelog": []
+    },
+    "aiVisibility": null
+  },
+  "competitors": [],
+  "generated_at": "2026-11-28T02:36:19.659Z"
+}

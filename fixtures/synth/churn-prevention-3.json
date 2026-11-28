@@ -1,0 +1,10 @@
+{
+  "skill": "churn-prevention",
+  "id": 3,
+  "prompt_sha256": "a77720b28633952c948bae163c82a5ec4c56331942b51c57885dfac80f7cf30f",
+  "describes_company": false,
+  "reason": "The message asks for help with a task: designing a cancellation or retention flow. It mentions users and a cancel button, which suggests some kind of subscription product, but it never says what the product is, who it's for or what it does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:32:31.061Z"
+}

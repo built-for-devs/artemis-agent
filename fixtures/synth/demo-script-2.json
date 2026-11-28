@@ -1,0 +1,10 @@
+{
+  "skill": "demo-script",
+  "id": 2,
+  "prompt_sha256": "a6f8b1e3f9946c8598be07255017002ccb3d849bdd52449257257d792aea662f",
+  "describes_company": false,
+  "reason": "The message only names a task (scripting a demo for a call). It says nothing about what the person's company or product is, who it serves, or what it does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:34:33.391Z"
+}

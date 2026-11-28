@@ -1,0 +1,10 @@
+{
+  "skill": "_template",
+  "id": 3,
+  "prompt_sha256": "9cbc5eff1df8ec5eefb3dc958bcb6b6131e280b1e657e2cb3d428b9d026b4aa6",
+  "describes_company": false,
+  "reason": "The message is a placeholder that describes a style of phrasing (\"a casual one-line version of the request, lowercase\"). It doesn't say anything about the person's company, product, customers or what they sell.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:30:50.375Z"
+}

@@ -1,0 +1,10 @@
+{
+  "skill": "sales-kit",
+  "id": 2,
+  "prompt_sha256": "970730a4ffef009d56244f276ded55684311fd6d88ccdac8225e8778c0f8465c",
+  "describes_company": false,
+  "reason": "The message asks for a task (a sales kit) and names a target audience (platform engineers). It points to an existing positioning memo but never says what the company is, what it sells or what it does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:39:26.049Z"
+}

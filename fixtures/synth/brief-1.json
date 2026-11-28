@@ -1,0 +1,10 @@
+{
+  "skill": "brief",
+  "id": 1,
+  "prompt_sha256": "14a22fe8e86ec8bd0931891fdfefa79087d910193d46b75aeab5fa01fc840713",
+  "describes_company": false,
+  "reason": "The message only describes a session-start instruction: load conventions and run /artemis:brief. It says nothing about the person's company or product, such as what it is, who it is for or what it does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:32:18.460Z"
+}

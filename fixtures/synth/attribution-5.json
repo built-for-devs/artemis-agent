@@ -1,0 +1,10 @@
+{
+  "skill": "attribution",
+  "id": 5,
+  "prompt_sha256": "0937a6218d86ee66253dd5e8d61b2d2e21cbd8877ad71ecec829562ad4d90868",
+  "describes_company": false,
+  "reason": "The message asks how to read the person's analytics (direct and branded-search conversions). It doesn't say what the company or product is, who it serves, or what it does, so there's no company context to record.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:32:02.919Z"
+}

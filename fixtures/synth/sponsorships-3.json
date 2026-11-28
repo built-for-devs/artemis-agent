@@ -1,0 +1,10 @@
+{
+  "skill": "sponsorships",
+  "id": 3,
+  "prompt_sha256": "573ed92db92809e9ed5250c72d9dba65bb1ec1a21f6c19476f8a84fd591283b8",
+  "describes_company": false,
+  "reason": "The message asks the assistant to evaluate a sponsorship slot in a third-party newsletter (The Deploy Log). It gives that newsletter's rough subscriber count and slot price. It says nothing about the person's own company or product: what it is, who it's for, or what it does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:40:19.551Z"
+}

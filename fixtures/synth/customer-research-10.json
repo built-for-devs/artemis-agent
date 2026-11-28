@@ -1,0 +1,10 @@
+{
+  "skill": "customer-research",
+  "id": 10,
+  "prompt_sha256": "3a14f2bfd419b1b0ca7a7e9b48f06e94004c08ccaec95bd64bc4b4aab42da628",
+  "describes_company": false,
+  "reason": "The message asks for a task: turning customer research into homepage messaging. It doesn't say what the company or product is, who it's for, or what it does, and no research content is included.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:34:21.712Z"
+}

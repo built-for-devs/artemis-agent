@@ -1,0 +1,10 @@
+{
+  "skill": "docs-review",
+  "id": 1,
+  "prompt_sha256": "1b340eca0693ce1c54b6bbeb39a8521e0c9e48a5e37e234056dd3947378c52a0",
+  "describes_company": false,
+  "reason": "The message only names a task: review a how-to doc in the repo for backend engineers. It doesn't say what the company or product is, who it's for, or what it does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:34:51.894Z"
+}

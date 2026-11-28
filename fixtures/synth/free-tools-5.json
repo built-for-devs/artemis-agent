@@ -1,0 +1,10 @@
+{
+  "skill": "free-tools",
+  "id": 5,
+  "prompt_sha256": "28c378b296d7d6e83907ff0f3a09fd659b57858417c5fa99b95735b9340de37c",
+  "describes_company": false,
+  "reason": "The message asks a strategy question about gating a free tool behind email capture. It says they have a free tool and want leads, but not what the tool or company is, who it's for, or what it does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:35:29.854Z"
+}

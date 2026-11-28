@@ -1,0 +1,10 @@
+{
+  "skill": "beta-program",
+  "id": 3,
+  "prompt_sha256": "29af1ca88ea8b721c6ef327123545b1d9a86592c3df72b252291f95364c873cb",
+  "describes_company": false,
+  "reason": "The message asks how to pick beta participants from a messy waitlist. It names a task, beta selection and waitlist triage, but never says what the company or product is, who it serves or what it does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:32:14.539Z"
+}

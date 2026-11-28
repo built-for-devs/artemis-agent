@@ -1,0 +1,10 @@
+{
+  "skill": "vendor-tracker",
+  "id": 3,
+  "prompt_sha256": "3af31161e880603016e3a2cc36b11d4cfd133f49c2a1335140be4afcf57bf901",
+  "describes_company": false,
+  "reason": "The message only asks to add a third-party tool the person signed up for. It doesn't say what their own company or product is, who it's for, or what it does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:40:36.569Z"
+}

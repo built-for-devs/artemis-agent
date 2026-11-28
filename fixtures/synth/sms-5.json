@@ -1,0 +1,10 @@
+{
+  "skill": "sms",
+  "id": 5,
+  "prompt_sha256": "ce6608209951e0a116d440d75355879a228170910e6dd68319667cbcb7793994",
+  "describes_company": false,
+  "reason": "The message asks an operational question about SMS sending volume after A2P 10DLC registration. It doesn't say what the company is, who it serves, or what it sells.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:40:01.962Z"
+}

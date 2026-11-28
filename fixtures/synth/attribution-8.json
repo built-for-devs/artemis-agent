@@ -1,0 +1,10 @@
+{
+  "skill": "attribution",
+  "id": 8,
+  "prompt_sha256": "c6f81746bc0483c7c40d0284a2aa70d1bef7b9291da00579a2dc0c962c13c337",
+  "describes_company": false,
+  "reason": "The message is a technical question about a capture-phase SavvyCal link decorator. It asks whether returning early is enough to fail closed when an anchor still carries an anonymous PostHog distinct ID after the visitor identifies by email, while keeping the booking path, campaign query parameter and fragment intact. It doesn't say what the person's company or product is, who it's for, or what it sells. SavvyCal and PostHog are tools the person uses, not products they sell or name as competitors.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:32:06.117Z"
+}

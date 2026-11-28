@@ -1,0 +1,10 @@
+{
+  "skill": "video",
+  "id": 5,
+  "prompt_sha256": "4430b05840292e334fa3863e43db2ba84eb8c7f40aa65e150f1752d40e76eed0",
+  "describes_company": false,
+  "reason": "The message only describes a task: making 50 personalized intro videos for sales outreach. It doesn't say what the person's company or product is, who it's for, or what it does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:40:39.706Z"
+}

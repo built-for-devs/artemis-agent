@@ -1,0 +1,10 @@
+{
+  "skill": "churn-watch",
+  "id": 1,
+  "prompt_sha256": "d5139622c7670c3e7a6e16ea917b5428d178c537689c9c3a2508aadaa7ac76ac",
+  "describes_company": false,
+  "reason": "The message asks for a task: run a churn check for backend developers over the last 28 days, with a threshold of 2 signals and a cap of 10 accounts. It mentions a customer account (Corvid Health renews in January). It never says what the person's own company or product is, who it serves or what it does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:32:35.768Z"
+}

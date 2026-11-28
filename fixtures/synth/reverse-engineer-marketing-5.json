@@ -1,0 +1,10 @@
+{
+  "skill": "reverse-engineer-marketing",
+  "id": 5,
+  "prompt_sha256": "e3b737da593acb1a0519c76141820badab0fcb9613849af9f15e80ff31568246",
+  "describes_company": false,
+  "reason": "The message asks how Granola, a third-party company, gets customers, to prepare for a prospect call. It doesn't say what the person's own company or product is, who it's for, or what it does. Granola is the subject of research, not something the person sells or names as their competitor.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:38:54.321Z"
+}

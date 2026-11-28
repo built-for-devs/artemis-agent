@@ -1,0 +1,10 @@
+{
+  "skill": "docs-architecture",
+  "id": 1,
+  "prompt_sha256": "837fab3210e00935e101def0c356353ff3ff41875dc3ca4a57d3365ebbe45975",
+  "describes_company": false,
+  "reason": "The message asks for a task: design the docs site's information architecture and find gaps. It mentions a repo (ferrule/docs) and a docs audience (platform engineers), but it never says what the company or product is, what it does or who buys it. That isn't enough to describe the person's own company.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:34:47.930Z"
+}

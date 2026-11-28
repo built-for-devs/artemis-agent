@@ -1,0 +1,10 @@
+{
+  "skill": "audience-review",
+  "id": 2,
+  "prompt_sha256": "d33f6ef434cdbdcffaae722a5aec4083db4b799c044b14a97f03c42aec1deca3",
+  "describes_company": false,
+  "reason": "The message asks whether the team still knows who its users are. It doesn't say what the company or product is, who it serves or what it does, so there's no company context to fill in.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:32:07.470Z"
+}

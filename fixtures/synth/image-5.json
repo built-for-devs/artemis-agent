@@ -1,0 +1,10 @@
+{
+  "skill": "image",
+  "id": 5,
+  "prompt_sha256": "962585a1582d2c7e950b956e1cf71ca7d75b2361d8657db8fa8e25759ecb12dc",
+  "describes_company": false,
+  "reason": "The message asks a general technical question about image formats for a website. It doesn't say what the company or product is, who it serves, or what it does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:35:34.319Z"
+}

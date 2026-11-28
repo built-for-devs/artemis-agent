@@ -1,0 +1,47 @@
+{
+  "skill": "ad-creative",
+  "id": 7,
+  "prompt_sha256": "16bcd9bd153c4224c0186d3c9f3860c75279dc2d53992446874d5b379d9a7047",
+  "describes_company": true,
+  "reason": "The person says what their own company sells: \"We sell a sleep tracking ring.\" They also give their promo code. The rest of the message is a request for an ad, so most context fields are left empty.",
+  "context": {
+    "positioningStatement": "",
+    "productCategory": "Sleep tracking ring (wearable)",
+    "businessModel": "",
+    "coreProblem": "",
+    "icpDefinition": {
+      "definition": "",
+      "decisionMaker": "",
+      "primaryUseCase": "Tracking sleep",
+      "jobsToBeDone": []
+    },
+    "messagingPillars": [],
+    "keyDifferentiators": "",
+    "competitiveLandscape": [],
+    "whyAlternativesFallShort": "",
+    "customerLanguage": {
+      "verbatims": []
+    },
+    "proofPoints": [],
+    "activeHypotheses": [],
+    "brandVoice": "",
+    "wordsToUse": [
+      "RESTED"
+    ],
+    "wordsToAvoid": [],
+    "audiences": [],
+    "objections": [],
+    "switchingDynamics": {
+      "leaving": "",
+      "switchCost": "",
+      "trigger": ""
+    },
+    "learnings": {
+      "entries": [],
+      "changelog": []
+    },
+    "aiVisibility": null
+  },
+  "competitors": [],
+  "generated_at": "2026-11-28T02:31:00.735Z"
+}

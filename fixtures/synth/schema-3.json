@@ -1,0 +1,10 @@
+{
+  "skill": "schema",
+  "id": 3,
+  "prompt_sha256": "b91f6b0990b80291be61b06fc1e698540cfe8b4fa510399a745396e26792452a",
+  "describes_company": false,
+  "reason": "The message is mainly a task: adding schema markup to blog posts. Saying 'we publish articles about marketing tips' only tells us what the blog covers. It doesn't say what the company sells, who its customers are or what problem its product solves, so there isn't enough to build a product marketing context without making things up.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:39:34.488Z"
+}

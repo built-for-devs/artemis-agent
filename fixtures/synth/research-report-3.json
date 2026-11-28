@@ -1,0 +1,10 @@
+{
+  "skill": "research-report",
+  "id": 3,
+  "prompt_sha256": "fb0000d9e0b3ebad07d14583e2f8ad023535044984def22366f77d1c70eb811b",
+  "describes_company": false,
+  "reason": "The message asks for a task: a report built from interview notes. It doesn't say what the person's company or product is, who it's for, or what it does. Developers wanting a CLI is a research finding, not a description of what the company sells. The numbers also don't match: 11 of 60 notes is about 18%, not 40%, so the assistant shouldn't put the 40% figure in the report.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:38:49.725Z"
+}

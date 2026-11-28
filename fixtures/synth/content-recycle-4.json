@@ -1,0 +1,10 @@
+{
+  "skill": "content-recycle",
+  "id": 4,
+  "prompt_sha256": "e49450e184fa356790bdf8089204da527e11b4223a2e0db99b48bd19b054fd5f",
+  "describes_company": false,
+  "reason": "The message asks for a task: turn the top post into a thread for platform engineers without fact-checking it. It names a target audience but doesn't say what the company or product is, who it's for, or what it does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:33:23.759Z"
+}

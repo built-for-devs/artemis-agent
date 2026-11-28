@@ -1,0 +1,10 @@
+{
+  "skill": "ai-seo",
+  "id": 5,
+  "prompt_sha256": "de36bd2924ae39968dafab867a49081ea1e2551bda02617a034a49cf252e7bd1",
+  "describes_company": false,
+  "reason": "The message asks for a task (an audit of how ready the website is for AI search) and names AI platforms to check. It never says what the company sells, who it serves or what it does. ChatGPT, Perplexity and Google AI Overviews are places to check visibility, not competitors.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:31:36.013Z"
+}

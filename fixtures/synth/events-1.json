@@ -1,0 +1,10 @@
+{
+  "skill": "events",
+  "id": 1,
+  "prompt_sha256": "6803452466cc529482d8712e25cacc6860098e456e2504c41313e00727170179",
+  "describes_company": false,
+  "reason": "The message is mostly a request for advice on a spending decision: whether to pay $30k to sponsor a 5,000-attendee industry conference for brand awareness. Apart from the generic label \"B2B SaaS\", it says nothing about what the product is, who it's for, or what it does. It names no industry, buyer, problem or competitors. That's too little to build a product marketing context from without inventing details.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:35:13.601Z"
+}

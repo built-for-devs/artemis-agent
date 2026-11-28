@@ -1,0 +1,10 @@
+{
+  "skill": "page-brief",
+  "id": 3,
+  "prompt_sha256": "c7bd9f8e0bc6893a045f63d403a7c267d2ac50eb03dc40ef64fcb12a319e6d50",
+  "describes_company": false,
+  "reason": "The message only asks for a task: writing up what a designer needs for the homepage, and it notes there is no site copy yet. It doesn't say what the company or product is, who it serves or what it does, and it names no competitors.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:37:25.748Z"
+}

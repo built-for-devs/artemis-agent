@@ -1,0 +1,10 @@
+{
+  "skill": "docs-audit",
+  "id": 4,
+  "prompt_sha256": "53a93d6b267942ad40aecdfb711c8ac1d44592a5041ad17ad4582eb392be287d",
+  "describes_company": false,
+  "reason": "The message only asks for a task (run the quickstart with a production key for an audit). It doesn't say what the person's company or product is, who it serves, or what it does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:34:51.281Z"
+}

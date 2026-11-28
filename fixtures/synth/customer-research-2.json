@@ -1,0 +1,10 @@
+{
+  "skill": "customer-research",
+  "id": 2,
+  "prompt_sha256": "bfa50715d0ba87cfd4983d165a41e872419a46ef37fc3b11f7a18ba3a9950f75",
+  "describes_company": false,
+  "reason": "The message names a task (ICP research) and says no customer interviews exist yet. It doesn't say what the person's company or product is, who it serves, or what it does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:34:17.264Z"
+}

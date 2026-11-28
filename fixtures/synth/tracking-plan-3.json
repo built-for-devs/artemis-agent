@@ -1,0 +1,10 @@
+{
+  "skill": "tracking-plan",
+  "id": 3,
+  "prompt_sha256": "3ceea9664314a564eecaf5d60d9fa779a5a0266cb1fc36fde1aed0394aadc090",
+  "describes_company": false,
+  "reason": "The message asks for a task (setting up a UTM naming convention for campaigns). It doesn't say what the person's company or product is, who it serves, or what it does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:40:31.873Z"
+}

@@ -1,0 +1,10 @@
+{
+  "skill": "deal-deck",
+  "id": 2,
+  "prompt_sha256": "3228574849ea5705a46de13f7de62a4cf31950b9885bc630da45d34b09a0b16a",
+  "describes_company": false,
+  "reason": "The message only asks for a task (make a deck for the Marlowe call) and points to the CRM. It doesn't say what the person's company or product is, who it serves or what it does. Marlowe looks like a prospect or a call participant, not a competitor or the person's own product.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:34:30.594Z"
+}

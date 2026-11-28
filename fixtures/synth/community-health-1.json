@@ -1,0 +1,10 @@
+{
+  "skill": "community-health",
+  "id": 1,
+  "prompt_sha256": "69485945e861958595f41df4b3416e4e7fc9ab15a7c9179625a00fa7d4438686",
+  "describes_company": false,
+  "reason": "The message is a task request: run a weekly community health report for the Mossgate forum and draft replies to unanswered posts. It names the forum, the audience (platform engineers) and the team members (Priya, Amira and Jonas). It never says what the person's company or product is, what it does or what it sells, so there's nothing to build a product marketing context from.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:32:54.427Z"
+}

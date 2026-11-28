@@ -1,0 +1,10 @@
+{
+  "skill": "ambassador-program",
+  "id": 2,
+  "prompt_sha256": "f054e02274a811ecfa244904f799f13ed83eba1615d938f644ae5051de3be467",
+  "describes_company": false,
+  "reason": "The message only names a task: starting a champions program. It doesn't say what the company is, what it sells, who it's for or what it does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:31:44.074Z"
+}

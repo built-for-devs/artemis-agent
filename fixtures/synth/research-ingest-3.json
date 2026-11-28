@@ -1,0 +1,54 @@
+{
+  "skill": "research-ingest",
+  "id": 3,
+  "prompt_sha256": "b6b7708cef5db81a8d4de46d7c378418dbd8506827813a2be143a25dca328d2d",
+  "describes_company": true,
+  "reason": "The message is mostly a research task, but it also says what the person's own product addresses. It says 'our context says the core problem is seeing why a webhook failed', so their product deals with failed webhooks. It also reports new support evidence that replaying failed webhooks may be the harder problem. The message gives no company name, customers, competitors, features or numbers apart from the three users.",
+  "context": {
+    "positioningStatement": "",
+    "productCategory": "Webhook failure tooling",
+    "businessModel": "",
+    "coreProblem": "Seeing why a webhook failed.",
+    "icpDefinition": {
+      "definition": "",
+      "decisionMaker": "",
+      "primaryUseCase": "Investigating failed webhooks",
+      "jobsToBeDone": [
+        "See why a webhook failed"
+      ]
+    },
+    "messagingPillars": [],
+    "keyDifferentiators": "",
+    "competitiveLandscape": [],
+    "whyAlternativesFallShort": "",
+    "customerLanguage": {
+      "verbatims": []
+    },
+    "proofPoints": [],
+    "activeHypotheses": [
+      {
+        "hypothesis": "For users, the hard part of webhook failures is replaying failed webhooks, not seeing why they failed.",
+        "status": "untested",
+        "evidence": "Support thread in which three different users say replaying failed webhooks is the hard part (stated by the person in the request; not yet verified)."
+      }
+    ],
+    "brandVoice": "",
+    "wordsToUse": [],
+    "wordsToAvoid": [],
+    "audiences": [],
+    "objections": [],
+    "switchingDynamics": {
+      "leaving": "",
+      "switchCost": "",
+      "trigger": ""
+    },
+    "learnings": {
+      "entries": [],
+      "changelog": []
+    },
+    "aiVisibility": null,
+    "name": "the company"
+  },
+  "competitors": [],
+  "generated_at": "2026-11-28T02:38:51.441Z"
+}

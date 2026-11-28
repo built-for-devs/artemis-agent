@@ -1,0 +1,10 @@
+{
+  "skill": "docs-review",
+  "id": 2,
+  "prompt_sha256": "8a52bc37c04199f2ca3bd28162bce1f0a5a55e98bc6ea4050b4b80b519f1f2e2",
+  "describes_company": false,
+  "reason": "The message only asks for a task: review the quickstart page for style and code. It doesn't say what the company or product is, who it's for, or what it does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:34:51.699Z"
+}

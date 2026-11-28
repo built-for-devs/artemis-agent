@@ -1,0 +1,10 @@
+{
+  "skill": "social",
+  "id": 13,
+  "prompt_sha256": "089a1cc282d801ce09a45dc94fc3c27903bd04f06f7f69aeaef25fd0f6d86d74",
+  "describes_company": false,
+  "reason": "The message asks for a post about a shipped feature: dark mode. It says what changed and why, but it never says what the company or product is, who it serves or what it does. That makes it a task request, not a description of the company, so there is no positioning context to build. A note for whoever writes the post: the person says dark mode is 'now on every page', but the commit only touches app/settings/page.tsx and settings.module.css. That suggests it covers only the settings page. The claim that 'tons of users' complained about eye strain is also unverified.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:40:12.648Z"
+}

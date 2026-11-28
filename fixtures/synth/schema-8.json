@@ -1,0 +1,10 @@
+{
+  "skill": "schema",
+  "id": 8,
+  "prompt_sha256": "3da5c67f1ff126cc5d40ecfbe2115b3046e32211b0a0d517d7d14d7e88dec54d",
+  "describes_company": false,
+  "reason": "The message asks for a task: add FAQ schema to a 20-question product FAQ and explain how to check it. It doesn't say what the product is, who it's for or what it does, and it names no competitors. Separately, the request rests on an outdated assumption. Since August 2023, Google only shows FAQ rich results (the expandable questions) for well-known, authoritative government and health websites. Adding FAQPage markup to a typical product FAQ is unlikely to make those questions appear in search results.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:39:38.028Z"
+}

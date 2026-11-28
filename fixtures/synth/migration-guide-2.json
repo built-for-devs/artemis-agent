@@ -1,0 +1,10 @@
+{
+  "skill": "migration-guide",
+  "id": 2,
+  "prompt_sha256": "2c98f15375a3ede361b1cadf423e64c16902d71e779dfa9c014ab9fea72847cb",
+  "describes_company": false,
+  "reason": "The message asks for a task: a guide on switching from Relaywire. It hints that the person's product is an alternative to Relaywire, but it never says what the product is, who it is for or what it does. That isn't enough to build a company context, so context is null and no competitors are listed.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:37:02.780Z"
+}

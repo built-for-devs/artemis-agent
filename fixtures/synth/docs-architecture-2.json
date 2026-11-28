@@ -1,0 +1,10 @@
+{
+  "skill": "docs-architecture",
+  "id": 2,
+  "prompt_sha256": "e11d4b89c8b3760bffaf2e4bd1369f55c86d4ce39428b4abc9c339a200b1f6c5",
+  "describes_company": false,
+  "reason": "The message only names a task (restructuring docs in the main repo). It doesn't say what the company or product is, who it's for, or what it does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:34:47.743Z"
+}

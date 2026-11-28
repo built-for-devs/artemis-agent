@@ -1,0 +1,73 @@
+{
+  "skill": "ab-testing",
+  "id": 1,
+  "prompt_sha256": "3abd37ad880cb016a22752be1402e9c9b57acf5510da53aa98600f3c849674ed",
+  "describes_company": true,
+  "reason": "The person describes their own product. It is a project management tool whose current homepage headline is 'The All-in-One Project Management Tool', and they sign users up through the website. They also give traffic and conversion figures. They don't name the company, so it gets a placeholder name. The message gives no audience, competitors, customers or voice guidance, so those fields are left empty.",
+  "context": {
+    "name": "the company",
+    "positioningStatement": "The All-in-One Project Management Tool (current homepage headline)",
+    "productCategory": "Project management software",
+    "businessModel": "Website signups (self-serve signup flow implied by the homepage signup rate)",
+    "coreProblem": "",
+    "icpDefinition": {
+      "definition": "",
+      "decisionMaker": "",
+      "primaryUseCase": "Project management",
+      "jobsToBeDone": []
+    },
+    "messagingPillars": [
+      {
+        "pillar": "All-in-one project management"
+      }
+    ],
+    "keyDifferentiators": "",
+    "competitiveLandscape": [],
+    "whyAlternativesFallShort": "",
+    "customerLanguage": {
+      "verbatims": []
+    },
+    "proofPoints": [
+      {
+        "claim": "About 15,000 homepage visitors per month",
+        "evidence": "stated by the person in the request; not yet verified",
+        "whereUsable": [
+          "internal planning",
+          "A/B test sizing"
+        ]
+      },
+      {
+        "claim": "Current homepage signup rate is 3.2%",
+        "evidence": "stated by the person in the request; not yet verified",
+        "whereUsable": [
+          "internal planning",
+          "A/B test baseline"
+        ]
+      }
+    ],
+    "activeHypotheses": [
+      {
+        "hypothesis": "A benefit-focused homepage headline will get more signups than the current 'The All-in-One Project Management Tool' headline",
+        "status": "untested",
+        "evidence": "The person plans to A/B test this against a current signup rate of 3.2% on about 15,000 visitors per month (stated, not yet verified)"
+      }
+    ],
+    "brandVoice": "",
+    "wordsToUse": [],
+    "wordsToAvoid": [],
+    "audiences": [],
+    "objections": [],
+    "switchingDynamics": {
+      "leaving": "",
+      "switchCost": "",
+      "trigger": ""
+    },
+    "learnings": {
+      "entries": [],
+      "changelog": []
+    },
+    "aiVisibility": null
+  },
+  "competitors": [],
+  "generated_at": "2026-11-28T02:30:57.232Z"
+}

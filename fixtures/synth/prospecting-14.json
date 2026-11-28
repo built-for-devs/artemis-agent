@@ -1,0 +1,59 @@
+{
+  "skill": "prospecting",
+  "id": 14,
+  "prompt_sha256": "d340facbda4c5b092bcaa803b71c6f4116348b571efb23841c71263012b5748d",
+  "describes_company": true,
+  "reason": "The person says what their company sells: an alternative to a well-known customer support desk. They also name who they want to reach, which is SaaS companies that use that incumbent. They don't name their company or the incumbent, so the context uses placeholder names and the competitors list is empty.",
+  "context": {
+    "positioningStatement": "An alternative to a well-known customer support desk.",
+    "productCategory": "Customer support desk / help desk software",
+    "businessModel": "",
+    "coreProblem": "",
+    "icpDefinition": {
+      "definition": "SaaS companies that currently use the well-known customer support desk the company offers an alternative to.",
+      "decisionMaker": "",
+      "primaryUseCase": "Customer support desk",
+      "jobsToBeDone": []
+    },
+    "messagingPillars": [],
+    "keyDifferentiators": "",
+    "competitiveLandscape": [
+      {
+        "name": "The well-known customer support desk (not named)",
+        "notes": "The incumbent the company positions itself as an alternative to. Its current users at SaaS companies are the target prospects."
+      }
+    ],
+    "whyAlternativesFallShort": "",
+    "customerLanguage": {
+      "verbatims": []
+    },
+    "proofPoints": [],
+    "activeHypotheses": [],
+    "brandVoice": "",
+    "wordsToUse": [],
+    "wordsToAvoid": [],
+    "audiences": [
+      {
+        "slug": "saas-incumbent-support-desk-users",
+        "name": "SaaS companies using the incumbent support desk",
+        "whoTheyAre": "SaaS companies that currently use the well-known customer support desk",
+        "measuredOn": "",
+        "fears": "",
+        "words": ""
+      }
+    ],
+    "objections": [],
+    "switchingDynamics": {
+      "leaving": "The well-known customer support desk they currently use",
+      "switchCost": "",
+      "trigger": ""
+    },
+    "learnings": {
+      "entries": [],
+      "changelog": []
+    },
+    "aiVisibility": null
+  },
+  "competitors": [],
+  "generated_at": "2026-11-28T02:38:30.784Z"
+}

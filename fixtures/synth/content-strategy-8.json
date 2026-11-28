@@ -1,0 +1,10 @@
+{
+  "skill": "content-strategy",
+  "id": 8,
+  "prompt_sha256": "2d27078de26a5e0deeec89b830c6629427e8cc3f771c7b75a115a0ac5e458da4",
+  "describes_company": false,
+  "reason": "The message only covers a content distribution task: they publish a weekly blog post and share it once on Twitter and LinkedIn. It never says what the company is, what it sells, who it serves or what problem it solves, so no product marketing context can be filled in from it.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:33:29.621Z"
+}

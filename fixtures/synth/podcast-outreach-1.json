@@ -1,0 +1,10 @@
+{
+  "skill": "podcast-outreach",
+  "id": 1,
+  "prompt_sha256": "92841950e88cfb4291b84c5b714ec8c024c77b0426f2ddb9d9a4ad943ffecacb",
+  "describes_company": false,
+  "reason": "The message asks for a task: find podcasts and draft guest pitches for the CTO, Bianca Moreau. It names her talk, an incident write-up and two shows. It never says what the company sells, who its customers are or what the product does. \"Rails team leads\" are the podcast audience the person wants to reach, not a stated customer profile, and the podcasts are outreach targets, not competitors.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:37:40.380Z"
+}

@@ -1,0 +1,10 @@
+{
+  "skill": "referrals",
+  "id": 8,
+  "prompt_sha256": "51351094505980f602fcb404021f49d7b7bd06d0fa781620ca4b699468f5ecaf",
+  "describes_company": false,
+  "reason": "The message asks for a referral-reward budget check. It gives unit economics ($1,200 lifetime revenue, 70% gross margin, $200 target CAC, $40 other acquisition costs) but never says what the company sells, who it sells to, or what the product does. Numbers like these don't describe the company. For reference, the answer to the question: no, $640 is not within budget. The total CAC target is $200, and $40 already goes to other acquisition costs, so at most $160 is left for referral rewards. With a two-sided offer, that $160 has to cover both rewards combined, for example $80 to the referrer and $80 to the new customer. The $640 figure looks like gross-margin lifetime value ($1,200 × 70% = $840) minus the $200 CAC. That is the margin left over after acquisition, not the budget for the reward.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:38:40.203Z"
+}

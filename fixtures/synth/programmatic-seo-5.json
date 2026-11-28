@@ -1,0 +1,52 @@
+{
+  "skill": "programmatic-seo",
+  "id": 5,
+  "prompt_sha256": "9a7add82cbafabaf51294f1565dd526de497b3ead9a54efa4ea122f4a3f34aac",
+  "describes_company": true,
+  "reason": "The person calls the product 'our marketing automation platform', which says what their own product is. Beyond that, the message only describes an SEO task: a glossary of more than 200 marketing terms aimed at '[term] definition' keywords. It doesn't name the company, so a placeholder name is used.",
+  "context": {
+    "positioningStatement": "",
+    "productCategory": "Marketing automation platform",
+    "businessModel": "",
+    "coreProblem": "",
+    "icpDefinition": {
+      "definition": "",
+      "decisionMaker": "",
+      "primaryUseCase": "",
+      "jobsToBeDone": []
+    },
+    "messagingPillars": [],
+    "keyDifferentiators": "",
+    "competitiveLandscape": [],
+    "whyAlternativesFallShort": "",
+    "customerLanguage": {
+      "verbatims": []
+    },
+    "proofPoints": [],
+    "activeHypotheses": [
+      {
+        "hypothesis": "A glossary of more than 200 marketing terms will rank for '[term] definition' keywords and bring organic search traffic to the marketing automation platform.",
+        "status": "untested",
+        "evidence": "The person stated this as a goal in the request; not yet verified."
+      }
+    ],
+    "brandVoice": "",
+    "wordsToUse": [],
+    "wordsToAvoid": [],
+    "audiences": [],
+    "objections": [],
+    "switchingDynamics": {
+      "leaving": "",
+      "switchCost": "",
+      "trigger": ""
+    },
+    "learnings": {
+      "entries": [],
+      "changelog": []
+    },
+    "aiVisibility": null,
+    "name": "the company"
+  },
+  "competitors": [],
+  "generated_at": "2026-11-28T02:38:06.460Z"
+}

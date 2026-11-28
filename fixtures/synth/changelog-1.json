@@ -1,0 +1,10 @@
+{
+  "skill": "changelog",
+  "id": 1,
+  "prompt_sha256": "6391671c73911f1f6407e9d3aa4f3363c50a6908639358583042c9841fd54344",
+  "describes_company": false,
+  "reason": "The message asks for a task: write a changelog entry for Parchly 3.8.0 aimed at frontend engineers, using the repo parchly-example/parchly and the previous release 3.7.2. It names the product, a version, an audience label and a repo. It never says what Parchly is, what it does or what problem it solves, so there's nothing to build a product marketing context from without making things up. It also names no competitors.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:32:31.424Z"
+}

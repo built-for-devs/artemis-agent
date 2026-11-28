@@ -1,0 +1,10 @@
+{
+  "skill": "social-publish",
+  "id": 3,
+  "prompt_sha256": "89ca3559a267a80374fb548ef72b8ee9c91298797c667ad11c4b962b3b2eea71",
+  "describes_company": false,
+  "reason": "The message only names a task (pushing the social queue). It doesn't say what the person's company or product is, who it serves, or what it does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:40:15.238Z"
+}

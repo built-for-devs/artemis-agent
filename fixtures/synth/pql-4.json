@@ -1,0 +1,10 @@
+{
+  "skill": "pql",
+  "id": 4,
+  "prompt_sha256": "76e5d4f557784327df64ea45140fd5352f2fb345ee1fdee8325d7ea507a78cdd",
+  "describes_company": false,
+  "reason": "The message asks for a task (a PQL rule) and gives one fact about the business: only 4 accounts have ever paid. It doesn't say what the company or product is, who it's for, or what it does, so there isn't enough to build a product marketing context.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:37:50.893Z"
+}

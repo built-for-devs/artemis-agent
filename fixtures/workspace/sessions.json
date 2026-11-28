@@ -1,0 +1,61 @@
+[
+  {
+    "id": "ses_1",
+    "orgId": "org_relaywire",
+    "title": "Feedback: Northbeam onboarding call",
+    "mode": "feedback",
+    "messages": [
+      {
+        "role": "user",
+        "content": "Northbeam said the delivery log is the reason their support team stopped escalating. They also asked for a Terraform provider."
+      },
+      {
+        "role": "assistant",
+        "content": "Noted two signals: delivery log reduces escalations; Terraform provider request."
+      }
+    ],
+    "campaignId": null,
+    "contextVersionId": "ctx_v6",
+    "provider": "anthropic",
+    "model": "claude",
+    "createdBy": "user_tessa",
+    "createdAt": "2026-11-14T10:00:00.000Z",
+    "updatedAt": "2026-11-14T10:30:00.000Z",
+    "isArchived": false
+  },
+  {
+    "id": "ses_2",
+    "orgId": "org_relaywire",
+    "title": "Feedback: pricing page confusion",
+    "mode": "feedback",
+    "messages": [
+      {
+        "role": "user",
+        "content": "Two trial users thought the free tier was 100,000 events a day, not a month."
+      }
+    ],
+    "campaignId": null,
+    "contextVersionId": "ctx_v6",
+    "provider": "anthropic",
+    "model": "claude",
+    "createdBy": "user_marco",
+    "createdAt": "2026-11-21T10:00:00.000Z",
+    "updatedAt": "2026-11-21T10:10:00.000Z",
+    "isArchived": false
+  },
+  {
+    "id": "ses_3",
+    "orgId": "org_relaywire",
+    "title": "Strategy: H2 plan",
+    "mode": "strategy",
+    "messages": [],
+    "campaignId": "cmp_replay",
+    "contextVersionId": "ctx_v5",
+    "provider": "anthropic",
+    "model": "claude",
+    "createdBy": "user_tessa",
+    "createdAt": "2026-09-30T10:00:00.000Z",
+    "updatedAt": "2026-10-01T10:00:00.000Z",
+    "isArchived": false
+  }
+]

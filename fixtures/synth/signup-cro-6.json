@@ -1,0 +1,10 @@
+{
+  "skill": "signup-cro",
+  "id": 6,
+  "prompt_sha256": "8c8d51abe1dd3446a2fc70832767cef6893e24e1aa2b78bc47d34d4a0d149faa",
+  "describes_company": false,
+  "reason": "The message asks for help with a problem: users sign up but don't activate, and only 20% finish onboarding. It never says what the product is, who it's for or what it does. It suggests a self-serve product with signups and onboarding, but that isn't enough to build a company context. It names no competitors.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:39:53.261Z"
+}

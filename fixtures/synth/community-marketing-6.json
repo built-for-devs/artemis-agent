@@ -1,0 +1,10 @@
+{
+  "skill": "community-marketing",
+  "id": 6,
+  "prompt_sha256": "71f07dc1dc7f27b8d2909051cb00b36f2a401d1adae6b081eca0dc614ea3becd",
+  "describes_company": false,
+  "reason": "The message says how the person uses their community (mostly for support) and asks for help cutting ticket volume. It never says what their company or product is, who it's for, or what it does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:32:57.802Z"
+}

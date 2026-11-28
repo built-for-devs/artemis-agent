@@ -1,0 +1,10 @@
+{
+  "skill": "listening",
+  "id": 3,
+  "prompt_sha256": "9ab195a808a3b864b051bace2bd7eaee76549090e1900c1a8f9a9dd16009a398",
+  "describes_company": false,
+  "reason": "The message only asks for a task (run listening) and says which tools are connected (Treg is, a listening tool isn't). It doesn't say what the person's company or product is, who it's for, or what it does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:36:19.657Z"
+}

@@ -1,0 +1,10 @@
+{
+  "skill": "ads",
+  "id": 12,
+  "prompt_sha256": "f916e353f443086a863a1af4348d7743c283fa5f4334aafe2bb22472cf52c174",
+  "describes_company": false,
+  "reason": "The message asks for a task: write a note to a client about their Google Ads search terms. It doesn't say what the person's own company or product is. The campaign belongs to a client, a third party the person runs ads for. Search terms like 'free invoice template' suggest the client is in something invoice-related, but that describes the client, not the person's own offering. No competitors are named. Separately, the numbers don't support the planned message: the listed terms add up to 13 of 33 clicks, about 39%. Even if all of those are irrelevant, that isn't 'mostly' junk traffic.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:31:22.019Z"
+}

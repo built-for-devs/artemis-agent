@@ -1,0 +1,10 @@
+{
+  "skill": "listening",
+  "id": 1,
+  "prompt_sha256": "5a8a3e1757472d515fa4541ac69010be1f92f1a2f0089d4322e23e44f4931665",
+  "describes_company": false,
+  "reason": "The message only asks for a task: run social listening for an audience segment with given keywords and a named competitor, then pull the cited threads. It never says what the person's company or product is, who it's for, or what it does. The keywords and the competitor name hint at the market, but they don't describe the company.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:36:20.297Z"
+}

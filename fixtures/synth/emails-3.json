@@ -1,0 +1,10 @@
+{
+  "skill": "emails",
+  "id": 3,
+  "prompt_sha256": "3ede10a3dcfecc36ed9be3a49c94f4c8dc2bf2a798a601f01167f76a7740f41d",
+  "describes_company": false,
+  "reason": "The message asks for help with a falling email open rate (from 35% to 18%) and with subject lines. It never says what the company is, who it sells to, or what its product does. It's a task request, not a description of the company.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:34:59.703Z"
+}

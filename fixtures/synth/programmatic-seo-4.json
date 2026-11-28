@@ -1,0 +1,10 @@
+{
+  "skill": "programmatic-seo",
+  "id": 4,
+  "prompt_sha256": "e6451d90c4993ba0902ac408a3aa68f0dcc6f32b0729b42117af86390e32e59d",
+  "describes_company": false,
+  "reason": "The message asks for help with an SEO problem: 500 programmatic pages, only 80 indexed. It never says what the person's company or product is, who it's for, or what it does, and it names no competitors or alternatives.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:38:02.958Z"
+}

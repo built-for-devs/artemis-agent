@@ -1,0 +1,57 @@
+{
+  "skill": "copywriting",
+  "id": 2,
+  "prompt_sha256": "c1c36ab31f4195085cd45136176c637d88602270d64f263abc31c2ba062b2ff0",
+  "describes_company": true,
+  "reason": "The person wants a headline rewritten for the product they are marketing. They describe it as a B2B SaaS tool that helps small businesses manage invoicing and payments, which covers what it is, who it is for and what it does. No company name, competitors, numbers or voice guidance are given.",
+  "context": {
+    "positioningStatement": "",
+    "productCategory": "B2B SaaS invoicing and payments management",
+    "businessModel": "B2B SaaS",
+    "coreProblem": "Small businesses need to manage their invoicing and payments.",
+    "icpDefinition": {
+      "definition": "Small businesses",
+      "decisionMaker": "",
+      "primaryUseCase": "Managing invoicing and payments",
+      "jobsToBeDone": [
+        "Manage invoicing",
+        "Manage payments"
+      ]
+    },
+    "messagingPillars": [],
+    "keyDifferentiators": "",
+    "competitiveLandscape": [],
+    "whyAlternativesFallShort": "",
+    "customerLanguage": {
+      "verbatims": []
+    },
+    "proofPoints": [],
+    "activeHypotheses": [],
+    "brandVoice": "",
+    "wordsToUse": [],
+    "wordsToAvoid": [],
+    "audiences": [
+      {
+        "slug": "small-businesses",
+        "name": "Small businesses",
+        "whoTheyAre": "Small businesses that need to manage invoicing and payments",
+        "measuredOn": "",
+        "fears": "",
+        "words": ""
+      }
+    ],
+    "objections": [],
+    "switchingDynamics": {
+      "leaving": "",
+      "switchCost": "",
+      "trigger": ""
+    },
+    "learnings": {
+      "entries": [],
+      "changelog": []
+    },
+    "aiVisibility": null
+  },
+  "competitors": [],
+  "generated_at": "2026-11-28T02:34:00.221Z"
+}

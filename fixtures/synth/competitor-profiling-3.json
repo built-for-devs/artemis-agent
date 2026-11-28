@@ -1,0 +1,10 @@
+{
+  "skill": "competitor-profiling",
+  "id": 3,
+  "prompt_sha256": "498bb278ad634386cdd33d6ca889dc0a36bc2ee3949a06498d141c83ad68de91",
+  "describes_company": false,
+  "reason": "The message asks whether to update or replace an existing profile of Notion. Notion is a third party here, likely being profiled as a competitor or research subject. Nothing says the person sells Notion or describes their own company or product.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:33:04.100Z"
+}

@@ -1,0 +1,54 @@
+{
+  "skill": "community-marketing",
+  "id": 3,
+  "prompt_sha256": "3ff6c3666e89d9f7723278f5709078d8a3a9e62d233de30e64e038922ed9cc89",
+  "describes_company": true,
+  "reason": "The person says what they are building: a Discord community for indie game developers. That tells us what the offering is and who it is for, even though the request itself is to write guidelines.",
+  "context": {
+    "positioningStatement": "",
+    "productCategory": "Online community (Discord) for indie game developers",
+    "businessModel": "",
+    "coreProblem": "",
+    "icpDefinition": {
+      "definition": "Indie game developers",
+      "decisionMaker": "",
+      "primaryUseCase": "",
+      "jobsToBeDone": []
+    },
+    "messagingPillars": [],
+    "keyDifferentiators": "",
+    "competitiveLandscape": [],
+    "whyAlternativesFallShort": "",
+    "customerLanguage": {
+      "verbatims": []
+    },
+    "proofPoints": [],
+    "activeHypotheses": [],
+    "brandVoice": "",
+    "wordsToUse": [],
+    "wordsToAvoid": [],
+    "audiences": [
+      {
+        "slug": "indie-game-developers",
+        "name": "Indie game developers",
+        "whoTheyAre": "Independent game developers who are members of the Discord community",
+        "measuredOn": "",
+        "fears": "",
+        "words": ""
+      }
+    ],
+    "objections": [],
+    "switchingDynamics": {
+      "leaving": "",
+      "switchCost": "",
+      "trigger": ""
+    },
+    "learnings": {
+      "entries": [],
+      "changelog": []
+    },
+    "aiVisibility": null
+  },
+  "competitors": [],
+  "generated_at": "2026-11-28T02:33:00.433Z"
+}

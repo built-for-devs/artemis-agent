@@ -1,0 +1,10 @@
+{
+  "skill": "paywalls",
+  "id": 2,
+  "prompt_sha256": "36edccacf7acd2a12d77f8ea81a71058db3ff388ecf0e2d6e332a24905f2ee20",
+  "describes_company": false,
+  "reason": "The message asks for help with a conversion task: improving a 2% upgrade rate from a generic screen shown when the 14-day free trial expires. It mentions the trial and the screen, but it never says what the product is, who it's for, or what it does. There isn't enough to build a product marketing context without making things up.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:37:30.026Z"
+}

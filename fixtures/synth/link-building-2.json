@@ -1,0 +1,10 @@
+{
+  "skill": "link-building",
+  "id": 2,
+  "prompt_sha256": "14ba108f70de2e73d44327af4a574a12687b5aac1a03dd379ba21d9a292866e3",
+  "describes_company": false,
+  "reason": "The message asks whether an agency's link-building offer is a good deal (20 do-follow guest post links on DR 60+ sites for $3,000). It says nothing about what the person's company or product is, who it serves, or what it does. The agency is a third-party vendor, not something the person sells.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:36:14.671Z"
+}

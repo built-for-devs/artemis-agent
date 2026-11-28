@@ -1,0 +1,10 @@
+{
+  "skill": "sales-enablement",
+  "id": 6,
+  "prompt_sha256": "57d321158251aea8624da2c21fa102024a3eb1c57575e1861c8460d5ed3c8c75",
+  "describes_company": false,
+  "reason": "The message asks for a task (a public comparison page) and names Zendesk and Intercom as companies to compare against. It never says what the person's company or product is, who it is for, or what it does. Naming competitors only hints at a category, so it doesn't count as describing the company.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:39:23.686Z"
+}

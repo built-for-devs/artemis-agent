@@ -1,0 +1,10 @@
+{
+  "skill": "conversion-tracking",
+  "id": 7,
+  "prompt_sha256": "55741e083c428409ddee895b4eee4c71a19bef1c38598defa6d4991dc6b78549",
+  "describes_company": false,
+  "reason": "The message asks for help with a tracking problem: Meta purchase conversions dropped off after a WooCommerce checkout redesign, but orders kept coming in. It says the person runs a WooCommerce store, but not what they sell, who their customers are, or what the business does. That isn't enough to build a product marketing context, and no competitors or alternatives are named.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:33:39.517Z"
+}

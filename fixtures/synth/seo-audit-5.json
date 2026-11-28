@@ -1,0 +1,10 @@
+{
+  "skill": "seo-audit",
+  "id": 5,
+  "prompt_sha256": "4fc4ae3ccccd356d92aedf092da4c3052b97cecdedb5b8fdf1841c6266234d9e",
+  "describes_company": false,
+  "reason": "The message asks for a task (an on-page SEO audit of blog posts) and mentions how often they publish and that traffic is flat. It doesn't say what the company or product is, who it serves or what it does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:39:39.943Z"
+}

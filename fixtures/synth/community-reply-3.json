@@ -1,0 +1,10 @@
+{
+  "skill": "community-reply",
+  "id": 3,
+  "prompt_sha256": "7bcd1546f22811afc3c9cea00a2afeb362ec5d8c166072f235e75f9a765eebb2",
+  "describes_company": false,
+  "reason": "The message asks how to answer a Discord question about SSO support. It mentions that the person thinks they don't offer SSO, but it never says what the company or product is, who it's for, or what it does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:33:02.545Z"
+}

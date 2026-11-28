@@ -1,0 +1,10 @@
+{
+  "skill": "journey-audit",
+  "id": 2,
+  "prompt_sha256": "6aebac74edf6f35e070d404bf8857fe85a863d0e2d9a6c73b2a5eedf2b3bcd2d",
+  "describes_company": false,
+  "reason": "The message asks for a task: audit the new-developer journey. It says the person has a CLI used by developers, but not what the CLI does, what problem it solves or who it's for beyond developers in general. That isn't enough to build a product marketing context without making things up.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:35:55.157Z"
+}

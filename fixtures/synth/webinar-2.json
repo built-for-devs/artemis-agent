@@ -1,0 +1,10 @@
+{
+  "skill": "webinar",
+  "id": 2,
+  "prompt_sha256": "f70582a0858226480e363ecdb46a3a1dd90273ee015e7affaeabfcde158c10cb",
+  "describes_company": false,
+  "reason": "The message asks for a task (a webinar) and sets a goal (500 signups). It doesn't say what the company or product is, who it serves, or what it does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:40:42.867Z"
+}

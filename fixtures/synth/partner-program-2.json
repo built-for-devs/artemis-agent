@@ -1,0 +1,10 @@
+{
+  "skill": "partner-program",
+  "id": 2,
+  "prompt_sha256": "261413bf83a1be24136a82ef0a89cb1cbe63ec0817756ec8063b308e70e3b4b6",
+  "describes_company": false,
+  "reason": "The message asks for a task: write a partner program. It also says the person has one integration and that nobody has asked about partnerships. It never says what the company or product is, who it serves, or what it does, and it doesn't say what the integration is. That isn't enough to build product marketing context, so context is null and no competitors are listed.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:37:28.561Z"
+}

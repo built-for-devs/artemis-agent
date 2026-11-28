@@ -1,0 +1,45 @@
+{
+  "skill": "revops",
+  "id": 1,
+  "prompt_sha256": "7a14ce3a467cdfbc2f6436238033695cb192dc8a6bb4e82194f256729d2b0368",
+  "describes_company": true,
+  "reason": "The person says what their company is and who it sells to: a B2B SaaS company selling to mid-market businesses. They don't name the product or say what it does. HubSpot is their own CRM, not a competitor. The gap between marketing and sales on lead definitions is an internal operations problem, not a customer problem the product solves.",
+  "context": {
+    "positioningStatement": "",
+    "productCategory": "B2B SaaS",
+    "businessModel": "B2B SaaS sold to mid-market companies",
+    "coreProblem": "",
+    "icpDefinition": {
+      "definition": "Mid-market businesses",
+      "decisionMaker": "",
+      "primaryUseCase": "",
+      "jobsToBeDone": []
+    },
+    "messagingPillars": [],
+    "keyDifferentiators": "",
+    "competitiveLandscape": [],
+    "whyAlternativesFallShort": "",
+    "customerLanguage": {
+      "verbatims": []
+    },
+    "proofPoints": [],
+    "activeHypotheses": [],
+    "brandVoice": "",
+    "wordsToUse": [],
+    "wordsToAvoid": [],
+    "audiences": [],
+    "objections": [],
+    "switchingDynamics": {
+      "leaving": "",
+      "switchCost": "",
+      "trigger": ""
+    },
+    "learnings": {
+      "entries": [],
+      "changelog": []
+    },
+    "aiVisibility": null
+  },
+  "competitors": [],
+  "generated_at": "2026-11-28T02:39:09.826Z"
+}

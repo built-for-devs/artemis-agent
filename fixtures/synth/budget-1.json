@@ -1,0 +1,10 @@
+{
+  "skill": "budget",
+  "id": 1,
+  "prompt_sha256": "ce9f8a6da8aecd11f1d34d0a96c923f5fd437cc92eb7ff23adc9636373089066",
+  "describes_company": false,
+  "reason": "The message asks for a task: a Q4 budget report with spend by vendor and channel against plan, plus renewals due in the next 90 days. It names one third-party expense, a QueueConf sponsorship invoice. It never says what the person's company or product is, who it serves or what it does, so there is no product marketing context to write and no competitors are named.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:32:21.081Z"
+}

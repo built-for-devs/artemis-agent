@@ -1,0 +1,45 @@
+{
+  "skill": "marketing-ideas",
+  "id": 5,
+  "prompt_sha256": "ab31ba39d6d0392c55883f2f966d972f3a4492d67fbf191eb5497c23c8e45602",
+  "describes_company": true,
+  "reason": "The person says 'We sell project management software', which describes their own product category. The message gives no name, audience, differentiators or competitors.",
+  "context": {
+    "positioningStatement": "",
+    "productCategory": "Project management software",
+    "businessModel": "",
+    "coreProblem": "",
+    "icpDefinition": {
+      "definition": "",
+      "decisionMaker": "",
+      "primaryUseCase": "Project management",
+      "jobsToBeDone": []
+    },
+    "messagingPillars": [],
+    "keyDifferentiators": "",
+    "competitiveLandscape": [],
+    "whyAlternativesFallShort": "",
+    "customerLanguage": {
+      "verbatims": []
+    },
+    "proofPoints": [],
+    "activeHypotheses": [],
+    "brandVoice": "",
+    "wordsToUse": [],
+    "wordsToAvoid": [],
+    "audiences": [],
+    "objections": [],
+    "switchingDynamics": {
+      "leaving": "",
+      "switchCost": "",
+      "trigger": ""
+    },
+    "learnings": {
+      "entries": [],
+      "changelog": []
+    },
+    "aiVisibility": null
+  },
+  "competitors": [],
+  "generated_at": "2026-11-28T02:36:29.340Z"
+}

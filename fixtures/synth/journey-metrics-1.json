@@ -1,0 +1,10 @@
+{
+  "skill": "journey-metrics",
+  "id": 1,
+  "prompt_sha256": "2e1bce12f4cbe42058c7307902f2bf8ae97ef54affbc386198c321d0eef769e3",
+  "describes_company": false,
+  "reason": "The message only asks for a task to be run: journey metrics for the backend-leads segment, with accounts as the unit and a 28-day window. It doesn't say what the person's company or product is, who it's for, or what it does, and it names no competitors.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:35:55.172Z"
+}

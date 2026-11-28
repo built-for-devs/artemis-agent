@@ -1,0 +1,45 @@
+{
+  "skill": "influencer-marketing",
+  "id": 4,
+  "prompt_sha256": "addbeff5c62b4c5d5e1617bda2acce70f4670af148ad1c9ee75ecd9809a7d6f6",
+  "describes_company": true,
+  "reason": "The person calls it 'our DTC skincare brand', which says what their own company is: a direct-to-consumer skincare brand. The rest of the message is about a marketing task, a long-term brand ambassador program, and gives no other company details.",
+  "context": {
+    "positioningStatement": "",
+    "productCategory": "Skincare",
+    "businessModel": "Direct-to-consumer (DTC)",
+    "coreProblem": "",
+    "icpDefinition": {
+      "definition": "",
+      "decisionMaker": "",
+      "primaryUseCase": "",
+      "jobsToBeDone": []
+    },
+    "messagingPillars": [],
+    "keyDifferentiators": "",
+    "competitiveLandscape": [],
+    "whyAlternativesFallShort": "",
+    "customerLanguage": {
+      "verbatims": []
+    },
+    "proofPoints": [],
+    "activeHypotheses": [],
+    "brandVoice": "",
+    "wordsToUse": [],
+    "wordsToAvoid": [],
+    "audiences": [],
+    "objections": [],
+    "switchingDynamics": {
+      "leaving": "",
+      "switchCost": "",
+      "trigger": ""
+    },
+    "learnings": {
+      "entries": [],
+      "changelog": []
+    },
+    "aiVisibility": null
+  },
+  "competitors": [],
+  "generated_at": "2026-11-28T02:35:43.502Z"
+}

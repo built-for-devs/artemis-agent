@@ -1,0 +1,10 @@
+{
+  "skill": "copy-editing",
+  "id": 5,
+  "prompt_sha256": "1b42a2369ffdcc4eebe840921ca95ae46b4efe5029d2dedbc52bd61541be7e48",
+  "describes_company": false,
+  "reason": "The message asks for an editing task: apply the 'So What' and 'Zero Risk' sweeps to some pricing page copy. The copy says the Pro plan includes unlimited projects, advanced reporting, priority support and custom integrations, starting at $99/month. That is the text to be edited. It doesn't say what the company or product is, who it's for, what category it's in or what problem it solves, so it's treated as a request to review copy, not a description of the company. This is a close call: the features and price come from the person's own pricing page, but they're too generic to support a positioning context without guessing.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:33:53.506Z"
+}

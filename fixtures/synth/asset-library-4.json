@@ -1,0 +1,10 @@
+{
+  "skill": "asset-library",
+  "id": 4,
+  "prompt_sha256": "320588179e5b5f5f2dd9559d29ac85c5dab78ae7a0f127bce4111f8579ec5800",
+  "describes_company": false,
+  "reason": "The message asks for a task (an asset audit using data already in Quiver). It says nothing about what the person's company or product is, who it serves, or what it does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:31:59.969Z"
+}

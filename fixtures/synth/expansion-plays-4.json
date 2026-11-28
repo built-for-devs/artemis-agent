@@ -1,0 +1,10 @@
+{
+  "skill": "expansion-plays",
+  "id": 4,
+  "prompt_sha256": "c907b29c4fd8573694278425581fe3459e8995b945b43e876b61fb8138b92bc2",
+  "describes_company": false,
+  "reason": "The message only gives a task instruction (add a 20 percent discount to the notes). It doesn't say what the person's company or product is, who it serves, or what it does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:35:17.612Z"
+}

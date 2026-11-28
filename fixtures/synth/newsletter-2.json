@@ -1,0 +1,10 @@
+{
+  "skill": "newsletter",
+  "id": 2,
+  "prompt_sha256": "72d1982912eb5ed673f4e538c36601ce29c38868c42bcbae0bc6fbf27047bffd",
+  "describes_company": false,
+  "reason": "The message only names a task (putting together a newsletter). It doesn't say what the person's company or product is, who it's for, or what it does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:37:01.962Z"
+}

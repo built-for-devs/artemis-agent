@@ -1,0 +1,10 @@
+{
+  "skill": "reverse-engineer-marketing",
+  "id": 12,
+  "prompt_sha256": "38d66cfae50debaef815de7f0b2d0dfcc137333660f8684ee07e2807f8476b78",
+  "describes_company": false,
+  "reason": "The message asks for an analysis of a third-party business, BlueWave Plumbing, and doesn't say the person owns or sells it. It names a research task and doesn't describe the person's own company or product.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:38:58.315Z"
+}

@@ -1,0 +1,45 @@
+{
+  "skill": "marketing-psychology",
+  "id": 1,
+  "prompt_sha256": "c64b8ea4d50bc3d04555d9bce770e5dbcb3b7916ce5c8058be7a0232f488b09b",
+  "describes_company": true,
+  "reason": "The person describes their own product. It is a B2B SaaS tool sold in three tiers at $29, $79 and $199 per month. The message doesn't name the company or say what the tool does, so most fields are left empty.",
+  "context": {
+    "positioningStatement": "",
+    "productCategory": "B2B SaaS",
+    "businessModel": "B2B SaaS subscription with three pricing tiers: $29/month, $79/month and $199/month (stated by the person in the request; not yet verified)",
+    "coreProblem": "",
+    "icpDefinition": {
+      "definition": "Businesses (B2B)",
+      "decisionMaker": "",
+      "primaryUseCase": "",
+      "jobsToBeDone": []
+    },
+    "messagingPillars": [],
+    "keyDifferentiators": "",
+    "competitiveLandscape": [],
+    "whyAlternativesFallShort": "",
+    "customerLanguage": {
+      "verbatims": []
+    },
+    "proofPoints": [],
+    "activeHypotheses": [],
+    "brandVoice": "",
+    "wordsToUse": [],
+    "wordsToAvoid": [],
+    "audiences": [],
+    "objections": [],
+    "switchingDynamics": {
+      "leaving": "",
+      "switchCost": "",
+      "trigger": ""
+    },
+    "learnings": {
+      "entries": [],
+      "changelog": []
+    },
+    "aiVisibility": null
+  },
+  "competitors": [],
+  "generated_at": "2026-11-28T02:36:52.908Z"
+}

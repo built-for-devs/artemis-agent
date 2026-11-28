@@ -1,0 +1,10 @@
+{
+  "skill": "developer-survey",
+  "id": 2,
+  "prompt_sha256": "2d2b4088f20d3c3101780557f36e6e6e900967b56da8ec3a12a12683ba0e9f15",
+  "describes_company": false,
+  "reason": "The message only asks for a task: surveying 500 developers about what they use for something. It says nothing about the person's own company or product, such as what it is, who it's for or what it does, and it names no competitors.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:34:38.478Z"
+}

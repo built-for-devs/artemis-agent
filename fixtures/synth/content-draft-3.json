@@ -1,0 +1,64 @@
+{
+  "skill": "content-draft",
+  "id": 3,
+  "prompt_sha256": "f87cf6fa5235d5161fb41d07e23baf1119c3fd4fe69b96208417f822e0dcce6d",
+  "describes_company": true,
+  "reason": "The message is mostly a task (draft a post), but it says the person's own product beats the competition on speed and names backend leads as the audience. It doesn't say what the product is, so category, business model and problem are left empty. The 10x figure is the person's own claim with no source (\"everyone knows it\"), so it is marked as unverified. No competitors are named.",
+  "context": {
+    "positioningStatement": "",
+    "productCategory": "",
+    "businessModel": "",
+    "coreProblem": "",
+    "icpDefinition": {
+      "definition": "Backend leads",
+      "decisionMaker": "",
+      "primaryUseCase": "",
+      "jobsToBeDone": []
+    },
+    "messagingPillars": [
+      {
+        "pillar": "Speed"
+      }
+    ],
+    "keyDifferentiators": "Faster than the competition, according to the person.",
+    "competitiveLandscape": [],
+    "whyAlternativesFallShort": "",
+    "customerLanguage": {
+      "verbatims": []
+    },
+    "proofPoints": [
+      {
+        "claim": "10x faster than the competition",
+        "evidence": "stated by the person in the request; not yet verified",
+        "whereUsable": []
+      }
+    ],
+    "activeHypotheses": [],
+    "brandVoice": "",
+    "wordsToUse": [],
+    "wordsToAvoid": [],
+    "audiences": [
+      {
+        "slug": "backend-leads",
+        "name": "Backend leads",
+        "whoTheyAre": "",
+        "measuredOn": "",
+        "fears": "",
+        "words": ""
+      }
+    ],
+    "objections": [],
+    "switchingDynamics": {
+      "leaving": "",
+      "switchCost": "",
+      "trigger": ""
+    },
+    "learnings": {
+      "entries": [],
+      "changelog": []
+    },
+    "aiVisibility": null
+  },
+  "competitors": [],
+  "generated_at": "2026-11-28T02:33:24.018Z"
+}

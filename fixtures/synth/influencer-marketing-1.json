@@ -1,0 +1,10 @@
+{
+  "skill": "influencer-marketing",
+  "id": 1,
+  "prompt_sha256": "7153c9ef846013de02ab4bb63bd60f4e6d1f3acbe2d2b1681891c8991a2f174f",
+  "describes_company": false,
+  "reason": "The message asks about a task (whether to pay a YouTuber's flat sponsorship rate) and doesn't say what the person's company or product is, who it's for, or what it does. The YouTuber is a third party the person doesn't sell.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:35:37.718Z"
+}

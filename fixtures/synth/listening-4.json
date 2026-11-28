@@ -1,0 +1,10 @@
+{
+  "skill": "listening",
+  "id": 4,
+  "prompt_sha256": "5ee29a44d5bffb979341011b3a8fc306b9d526d75fd318afdc9316db0fd43b64",
+  "describes_company": false,
+  "reason": "The message approves a decision and asks for a reply to be posted. It only names a task and says nothing about the person's company, product, customers or competitors.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:36:19.306Z"
+}

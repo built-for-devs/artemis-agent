@@ -1,0 +1,10 @@
+{
+  "skill": "schema",
+  "id": 2,
+  "prompt_sha256": "27d34f2ddfdfb137170c9d29566461ee51ea59644fa8dc42808390a0385c57ff",
+  "describes_company": false,
+  "reason": "The message asks how to do one task: add FAQ schema to an existing FAQ page. It mentions 'our product' but never says what the product is, who it's for or what it does, so there's nothing to build a company context from.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:39:31.240Z"
+}

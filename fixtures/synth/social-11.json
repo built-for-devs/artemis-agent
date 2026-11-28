@@ -1,0 +1,10 @@
+{
+  "skill": "social",
+  "id": 11,
+  "prompt_sha256": "ba7b6897029bee909e2222d52cfec14f08f4464a3dc65e93f55a81f6879818a4",
+  "describes_company": false,
+  "reason": "The message is a task: turn a commit log into a tweet and a Reddit post. The commits mention invoice features (CSV export, a due-date timezone fix), so the person seems to build something that handles invoices. But the message never says what the product is, who it's for or what problem it solves, so it doesn't describe their company.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:40:11.518Z"
+}

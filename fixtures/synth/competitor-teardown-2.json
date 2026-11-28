@@ -1,0 +1,10 @@
+{
+  "skill": "competitor-teardown",
+  "id": 2,
+  "prompt_sha256": "7695cbe60ce8d281c3ad707914ee0f03eacd86487387e066e2ed82ce9574ff45",
+  "describes_company": false,
+  "reason": "The message asks for a teardown of Relaybox, a third party the person says they have no account with. It names a task and says nothing about what the person's own company or product is, who it serves or what it does. Relaybox is not named as a competitor of theirs, so no competitors are listed.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:33:07.748Z"
+}

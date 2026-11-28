@@ -1,0 +1,10 @@
+{
+  "skill": "community-health",
+  "id": 2,
+  "prompt_sha256": "56d2e49d0ea6cccdfb3defae3235a7e86f17d5fd1dc9240a29497ebe5524d8b5",
+  "describes_company": false,
+  "reason": "The message asks for a task: a summary of this week's Discord activity and any questions still unanswered. It says nothing about what the person's company or product is, who it's for, or what it does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:32:53.588Z"
+}

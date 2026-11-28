@@ -1,0 +1,10 @@
+{
+  "skill": "crm-sync",
+  "id": 4,
+  "prompt_sha256": "21a80f159ef02cbe7b8cb6a06d887222c8828f4d190988e032892b2466f84d09",
+  "describes_company": false,
+  "reason": "The message asks for a task (syncing the CRM) and mentions that the integrations config isn't set up yet. It doesn't say what the person's company or product is, who it serves or what it does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:34:12.443Z"
+}

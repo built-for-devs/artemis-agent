@@ -1,0 +1,10 @@
+{
+  "skill": "dashboards",
+  "id": 2,
+  "prompt_sha256": "8dc396357954a296fea155db04407e645316ed0937d95632faf992d2068037e1",
+  "describes_company": false,
+  "reason": "The message asks for a task: adding an industry-average signup conversion benchmark to a founder dashboard. It doesn't say what the person's company or product is, who it's for, or what it does. The 3 percent figure is a general industry benchmark, not a claim about the person's own company.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:34:29.015Z"
+}

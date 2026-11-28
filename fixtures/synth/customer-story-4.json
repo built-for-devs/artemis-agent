@@ -1,0 +1,10 @@
+{
+  "skill": "customer-story",
+  "id": 4,
+  "prompt_sha256": "43047e8bc008019283898c0887aa6e12b41b35a1ae2293c274ac8a20b50cf2c8",
+  "describes_company": false,
+  "reason": "The message only asks for a task: combining two quotes from Dara into one line. It doesn't say what the person's company or product is, who it's for, or what it does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:34:25.361Z"
+}

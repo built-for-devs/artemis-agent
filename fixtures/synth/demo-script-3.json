@@ -1,0 +1,10 @@
+{
+  "skill": "demo-script",
+  "id": 3,
+  "prompt_sha256": "fcbea321152537103965b71b741e91d8fa780112ce41e222d8143dacd3c03b24",
+  "describes_company": false,
+  "reason": "The message asks for a task: a 15-minute conference demo script for a dashboard feature. It mentions a dashboard feature and a staging site, but it never says what the company or product is, who it serves or what it does. Nothing here supports a product marketing context.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:34:34.446Z"
+}

@@ -1,0 +1,10 @@
+{
+  "skill": "site-architecture",
+  "id": 3,
+  "prompt_sha256": "9d9c9772c8787b37b45f8ae2965458dbc6165698abf7989e0a1eb525903a95da",
+  "describes_company": false,
+  "reason": "The message asks about a website task: choosing a URL structure for blog posts and feature pages. It doesn't say what the company is, who it serves, or what its product does, and it names no competitors.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:39:53.234Z"
+}

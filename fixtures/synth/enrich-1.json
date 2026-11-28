@@ -1,0 +1,10 @@
+{
+  "skill": "enrich",
+  "id": 1,
+  "prompt_sha256": "a046fc7910ea4e0f728847616baf8d0f859c4e96147e8f5dde3ee0e9ebf8d4eb",
+  "describes_company": false,
+  "reason": "The message asks for a task: enrich five signups against an audience segment. It names an audience slug (\"security-minded-backend-engineers\") and lists signup emails, but it never says what the person's company or product is, who it serves, or what it does. The signup domains belong to third parties, not to the person's own company.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:35:04.156Z"
+}

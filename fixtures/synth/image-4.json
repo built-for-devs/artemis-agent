@@ -1,0 +1,10 @@
+{
+  "skill": "image",
+  "id": 4,
+  "prompt_sha256": "57c3248d1a7de0de5c8bd1c39188f6c05eeab5587a152527ebcf2db84dcbace1",
+  "describes_company": false,
+  "reason": "The message only asks for a task: resizing one hero image for five social platforms. It says nothing about the person's own company or product, what it does or who it is for.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:35:34.550Z"
+}

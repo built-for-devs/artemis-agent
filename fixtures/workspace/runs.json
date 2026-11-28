@@ -1,0 +1,86 @@
+[
+  {
+    "id": "run_901",
+    "job": "weekly-report",
+    "status": "done",
+    "started_at": "2026-11-23T08:00:00.000Z",
+    "finished_at": "2026-11-23T08:06:00.000Z",
+    "lock_until": "2026-11-23T08:15:00.000Z",
+    "summary": {
+      "headline": "2 measures outside usual range",
+      "line": "Search clicks 1,180 (usual 1,020 to 1,140); sign-ups 31 (usual 18 to 27). Report: https://app.quivergtm.dev/artifacts/art_301",
+      "noted": 2,
+      "produced": 1,
+      "delivered": 1,
+      "cost_usd": 0.41,
+      "failed_step": null
+    },
+    "cost": 0.41,
+    "failed_step": null,
+    "error": null,
+    "decisions_created": 0
+  },
+  {
+    "id": "run_902",
+    "job": "daily-review",
+    "status": "done",
+    "started_at": "2026-11-26T07:00:00.000Z",
+    "finished_at": "2026-11-26T07:03:00.000Z",
+    "lock_until": "2026-11-26T07:15:00.000Z",
+    "summary": {
+      "headline": "0 unusual moves",
+      "line": "Every measure inside its usual range.",
+      "noted": 0,
+      "produced": 0,
+      "delivered": 0,
+      "cost_usd": 0.07,
+      "failed_step": null
+    },
+    "cost": 0.07,
+    "failed_step": null,
+    "error": null,
+    "decisions_created": 0
+  },
+  {
+    "id": "run_903",
+    "job": "competitor-watch",
+    "status": "failed",
+    "started_at": "2026-11-25T06:00:00.000Z",
+    "finished_at": "2026-11-25T06:02:00.000Z",
+    "lock_until": "2026-11-25T06:15:00.000Z",
+    "summary": {
+      "headline": "competitor-watch failed",
+      "line": "Tabstack fetch of eventgate.example/pricing timed out.",
+      "noted": 0,
+      "produced": 0,
+      "delivered": 0,
+      "cost_usd": 0.02,
+      "failed_step": "fetch eventgate pricing"
+    },
+    "cost": 0.02,
+    "failed_step": "fetch eventgate pricing",
+    "error": "Timed out after 30s",
+    "decisions_created": 0
+  },
+  {
+    "id": "run_904",
+    "job": "support-digest",
+    "status": "done",
+    "started_at": "2026-11-26T12:00:00.000Z",
+    "finished_at": "2026-11-26T12:04:00.000Z",
+    "lock_until": "2026-11-26T12:15:00.000Z",
+    "summary": {
+      "headline": "3 tickets on 'real-time' wording",
+      "line": "Three November tickets say 'real-time delivery' is misleading (research entry r_7).",
+      "noted": 3,
+      "produced": 1,
+      "delivered": 0,
+      "cost_usd": 0.12,
+      "failed_step": null
+    },
+    "cost": 0.12,
+    "failed_step": null,
+    "error": null,
+    "decisions_created": 0
+  }
+]

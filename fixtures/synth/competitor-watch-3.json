@@ -1,0 +1,10 @@
+{
+  "skill": "competitor-watch",
+  "id": 3,
+  "prompt_sha256": "f93060ffc10f36e5175d0eab2bb6c42691a6c82c856c29d5ad7f351aa9f2a148",
+  "describes_company": false,
+  "reason": "The message asks for an update on competitors. It doesn't say what the person's company or product is, who it's for, or what it does, and it doesn't name any competitors.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:33:08.621Z"
+}

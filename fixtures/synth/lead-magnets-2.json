@@ -1,0 +1,10 @@
+{
+  "skill": "lead-magnets",
+  "id": 2,
+  "prompt_sha256": "132effe2c9a743f81928bb4838baf73508294c3efd7490e4444174179d4bdc41",
+  "describes_company": false,
+  "reason": "The message is about how a marketing asset is performing: a 50-page ebook whose landing page converts at 4%. It asks whether to keep iterating. It never says what the company sells, who it sells to, or what problem it solves, so it gives no basis for a product marketing context.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:36:05.696Z"
+}

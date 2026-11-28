@@ -1,0 +1,10 @@
+{
+  "skill": "distribution",
+  "id": 2,
+  "prompt_sha256": "945c01fc3a2e32b7e9dd9ae29e6a312c6b1cf0b9dfbcbf8b0dd4179f32d84e1a",
+  "describes_company": false,
+  "reason": "The message asks for a distribution task: where to share a blog post they published (\"the grep post\") and what to say about it. It doesn't say what the company or product is, who it's for, or what it does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:34:46.347Z"
+}

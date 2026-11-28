@@ -1,0 +1,54 @@
+{
+  "skill": "sales-enablement",
+  "id": 4,
+  "prompt_sha256": "7ed94730207e6d37e77fad39104d2c15d431592a7aa35c4de8cc2106f15a1fc5",
+  "describes_company": true,
+  "reason": "The person calls it \"our analytics dashboard product,\" which says what they sell. The typical demo audience, a VP of Marketing, suggests who the buyer is. Everything else is left empty because the message doesn't give it.",
+  "context": {
+    "positioningStatement": "",
+    "productCategory": "Analytics dashboard",
+    "businessModel": "",
+    "coreProblem": "",
+    "icpDefinition": {
+      "definition": "Marketing organizations led by a VP of Marketing",
+      "decisionMaker": "VP of Marketing",
+      "primaryUseCase": "",
+      "jobsToBeDone": []
+    },
+    "messagingPillars": [],
+    "keyDifferentiators": "",
+    "competitiveLandscape": [],
+    "whyAlternativesFallShort": "",
+    "customerLanguage": {
+      "verbatims": []
+    },
+    "proofPoints": [],
+    "activeHypotheses": [],
+    "brandVoice": "",
+    "wordsToUse": [],
+    "wordsToAvoid": [],
+    "audiences": [
+      {
+        "slug": "vp-of-marketing",
+        "name": "VP of Marketing",
+        "whoTheyAre": "Marketing leader who usually attends the 30-minute product demo",
+        "measuredOn": "",
+        "fears": "",
+        "words": ""
+      }
+    ],
+    "objections": [],
+    "switchingDynamics": {
+      "leaving": "",
+      "switchCost": "",
+      "trigger": ""
+    },
+    "learnings": {
+      "entries": [],
+      "changelog": []
+    },
+    "aiVisibility": null
+  },
+  "competitors": [],
+  "generated_at": "2026-11-28T02:39:23.388Z"
+}

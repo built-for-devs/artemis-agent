@@ -149,7 +149,7 @@ describe("carry-out cycle", () => {
     const no = await client.createDecision({ type: "yes_no", question: "Send?", idempotency_key: "a", created_by: "artemis:x", action: { skill: "s", params: sealPayload({ connector: "email", op: "send", to: ["a@b.dev"], subject: "s" }) } });
     const resume = await client.createDecision({ type: "answer", question: "Fixed?", idempotency_key: "b", created_by: "artemis:x", action: { skill: RESUME_SKILL, params: { job: "weekly-report" } } });
     const rerun = await client.createDecision({ type: "yes_with_changes", question: "Edit?", idempotency_key: "c", created_by: "artemis:content-draft", action: { skill: "content-draft", params: {} } });
-    const broken = await client.createDecision({ type: "pick_one", question: "Which?", idempotency_key: "d", created_by: "artemis:positioning-memo", action: { skill: "positioning-memo", params: {} } });
+    const broken = await client.createDecision({ type: "pick_one", question: "Which?", options: ["A", "B"], idempotency_key: "d", created_by: "artemis:positioning-memo", action: { skill: "positioning-memo", params: {} } });
     const late = await client.createDecision({ type: "yes_no", question: "Late?", idempotency_key: "e", created_by: "artemis:x", action: { skill: "s", params: sealPayload({ connector: "github", op: "pull_request", repo: "o/r", title: "t", body: "", files: [{ path: "a.md", content: "x" }] }) } });
     fake.paused.set("weekly-report", "auth treg");
     fake.answer(no, { choice: "no" }, "2026-11-27T08:00:00Z");

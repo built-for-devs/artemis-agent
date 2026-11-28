@@ -1,0 +1,10 @@
+{
+  "skill": "content-performance",
+  "id": 1,
+  "prompt_sha256": "1363e4d709e4ad2c74a3c522f527ecaad7070bc2421af16df4e1a7ae86c6260f",
+  "describes_company": false,
+  "reason": "The message asks for a task: record per-channel content performance for October 26 to November 22 and suggest pieces to recycle. It never says what the person's company or product is, who it serves or what it does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:33:18.775Z"
+}

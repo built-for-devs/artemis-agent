@@ -1,0 +1,10 @@
+{
+  "skill": "marketing-loops",
+  "id": 2,
+  "prompt_sha256": "a21ea5120f3c5cb9c26700b3d587ee44a61bf427b3061b396b3723770cea181b",
+  "describes_company": false,
+  "reason": "The message asks how to automate marketing. It never says what the company or product is, who it serves or what it does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:36:32.788Z"
+}

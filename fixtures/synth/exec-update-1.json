@@ -1,0 +1,10 @@
+{
+  "skill": "exec-update",
+  "id": 1,
+  "prompt_sha256": "432e67c5ac88974a7bd6047edd89f12f286a59034ea72ee0c1785334eb858dda",
+  "describes_company": false,
+  "reason": "The message only asks for a task: write a November update for the CEO using the weekly reports and the Q4 budget report. It names the CEO but doesn't say what the company is, what it sells, who it sells to or what it does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:35:13.598Z"
+}

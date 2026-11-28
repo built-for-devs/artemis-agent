@@ -1,0 +1,10 @@
+{
+  "skill": "roadmap-comms",
+  "id": 2,
+  "prompt_sha256": "aa40ad55251092496efadf00fba101161f6b068d8f00d09b74ab92de0c3b041a",
+  "describes_company": false,
+  "reason": "The message only asks for a task (updating a roadmap page from a tracker). It doesn't say what the person's company or product is, who it's for, or what it does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:39:13.707Z"
+}

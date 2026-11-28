@@ -1,0 +1,10 @@
+{
+  "skill": "ad-creative",
+  "id": 9,
+  "prompt_sha256": "12c94f154550b8df555fbe33e08fa29ae120fc1bb34a7154910ab43a8e9abe2f",
+  "describes_company": false,
+  "reason": "The message asks for a task: a creative plan for next month for a Meta ad account that has stalled after 30 tests over two months. It never says what the company sells, who it sells to, or what the product does. Mentioning exported reviews and ad account data doesn't describe the company either.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:31:01.956Z"
+}

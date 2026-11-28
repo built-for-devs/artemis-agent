@@ -1,0 +1,46 @@
+{
+  "skill": "ai-seo",
+  "id": 1,
+  "prompt_sha256": "3c5344ee1648598b6507c2f14e3860b1b65eaf232ad7c8a5d90ffbc1767a9dee",
+  "describes_company": true,
+  "reason": "The person describes their own product: 'our SaaS product... We're a project management tool.' ChatGPT and Perplexity are named as AI search channels where they want to appear, not as competitors, so no competitors are listed.",
+  "context": {
+    "positioningStatement": "",
+    "productCategory": "Project management software (SaaS)",
+    "businessModel": "SaaS",
+    "coreProblem": "",
+    "icpDefinition": {
+      "definition": "",
+      "decisionMaker": "",
+      "primaryUseCase": "Project management",
+      "jobsToBeDone": []
+    },
+    "messagingPillars": [],
+    "keyDifferentiators": "",
+    "competitiveLandscape": [],
+    "whyAlternativesFallShort": "",
+    "customerLanguage": {
+      "verbatims": []
+    },
+    "proofPoints": [],
+    "activeHypotheses": [],
+    "brandVoice": "",
+    "wordsToUse": [],
+    "wordsToAvoid": [],
+    "audiences": [],
+    "objections": [],
+    "switchingDynamics": {
+      "leaving": "",
+      "switchCost": "",
+      "trigger": ""
+    },
+    "learnings": {
+      "entries": [],
+      "changelog": []
+    },
+    "aiVisibility": null,
+    "name": "the company"
+  },
+  "competitors": [],
+  "generated_at": "2026-11-28T02:31:35.209Z"
+}

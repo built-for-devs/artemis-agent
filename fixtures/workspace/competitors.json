@@ -1,4 +1,283 @@
 [
-  { "id": "c_1", "name": "Hookstack", "url": "https://hookstack.example", "positioning": "Webhook retries as a service", "pricing": "Per endpoint" },
-  { "id": "c_2", "name": "In-house SQS queue", "url": null, "positioning": "Build it yourself on AWS", "pricing": "Engineer time" }
+  {
+    "id": "c_1",
+    "name": "Hookstack",
+    "homepageUrl": "https://hookstack.example",
+    "isActive": true,
+    "watchedPages": [
+      {
+        "surface": "homepage",
+        "url": "https://hookstack.example"
+      },
+      {
+        "surface": "pricing",
+        "url": "https://hookstack.example/pricing"
+      },
+      {
+        "surface": "changelog",
+        "url": "https://hookstack.example/changelog"
+      }
+    ],
+    "lastScanAt": "2026-11-23T06:00:00.000Z",
+    "watchList": [
+      {
+        "text": "ordering"
+      },
+      {
+        "text": "replay"
+      }
+    ],
+    "positioning": "Webhook retries as a service",
+    "pricing": "Per endpoint, from $49 a month",
+    "latest": {
+      "capturedAt": "2026-11-23T06:00:00.000Z",
+      "status": "done",
+      "isBaseline": false,
+      "threatLevel": "medium",
+      "score": 6,
+      "changeCount": 1,
+      "changeSummary": "Pricing page added a Team plan at $199 a month",
+      "briefArtifactId": null,
+      "proposalCount": 0,
+      "surfaces": [
+        {
+          "surface": "pricing",
+          "changed": true,
+          "note": "Pricing page added a Team plan at $199 a month",
+          "coverage": "full"
+        }
+      ]
+    },
+    "changes": [
+      {
+        "surface": "pricing",
+        "field": "headline",
+        "before": null,
+        "after": "Pricing page added a Team plan at $199 a month",
+        "capturedAt": "2026-11-23T06:00:00.000Z"
+      }
+    ],
+    "scoreHistory": [
+      {
+        "capturedAt": "2026-11-23T06:00:00.000Z",
+        "score": 6
+      }
+    ]
+  },
+  {
+    "id": "c_3",
+    "name": "Pipewell",
+    "homepageUrl": "https://pipewell.example",
+    "isActive": true,
+    "watchedPages": [
+      {
+        "surface": "homepage",
+        "url": "https://pipewell.example"
+      },
+      {
+        "surface": "pricing",
+        "url": "https://pipewell.example/pricing"
+      },
+      {
+        "surface": "changelog",
+        "url": "https://pipewell.example/changelog"
+      }
+    ],
+    "lastScanAt": "2026-11-23T06:00:00.000Z",
+    "watchList": [
+      {
+        "text": "replay"
+      }
+    ],
+    "positioning": "Event pipelines with outbound webhooks",
+    "pricing": "Usage-based, per million events",
+    "latest": {
+      "capturedAt": "2026-11-23T06:00:00.000Z",
+      "status": "done",
+      "isBaseline": false,
+      "threatLevel": "medium",
+      "score": 6,
+      "changeCount": 0,
+      "changeSummary": "No change",
+      "briefArtifactId": null,
+      "proposalCount": 0,
+      "surfaces": [
+        {
+          "surface": "pricing",
+          "changed": false,
+          "note": null,
+          "coverage": "full"
+        }
+      ]
+    },
+    "changes": [],
+    "scoreHistory": [
+      {
+        "capturedAt": "2026-11-23T06:00:00.000Z",
+        "score": 6
+      }
+    ]
+  },
+  {
+    "id": "c_4",
+    "name": "Eventgate",
+    "homepageUrl": "https://eventgate.example",
+    "isActive": true,
+    "watchedPages": [
+      {
+        "surface": "homepage",
+        "url": "https://eventgate.example"
+      },
+      {
+        "surface": "pricing",
+        "url": "https://eventgate.example/pricing"
+      },
+      {
+        "surface": "changelog",
+        "url": "https://eventgate.example/changelog"
+      }
+    ],
+    "lastScanAt": "2026-11-16T06:00:00.000Z",
+    "watchList": [
+      {
+        "text": "ordering"
+      }
+    ],
+    "positioning": "Open-source webhook gateway with a hosted tier",
+    "pricing": "Free self-hosted; hosted from $99 a month",
+    "latest": {
+      "capturedAt": "2026-11-16T06:00:00.000Z",
+      "status": "done",
+      "isBaseline": false,
+      "threatLevel": "high",
+      "score": 6,
+      "changeCount": 1,
+      "changeSummary": "Changelog: added per-endpoint ordering (beta)",
+      "briefArtifactId": null,
+      "proposalCount": 0,
+      "surfaces": [
+        {
+          "surface": "pricing",
+          "changed": true,
+          "note": "Changelog: added per-endpoint ordering (beta)",
+          "coverage": "full"
+        }
+      ]
+    },
+    "changes": [
+      {
+        "surface": "pricing",
+        "field": "headline",
+        "before": null,
+        "after": "Changelog: added per-endpoint ordering (beta)",
+        "capturedAt": "2026-11-16T06:00:00.000Z"
+      }
+    ],
+    "scoreHistory": [
+      {
+        "capturedAt": "2026-11-16T06:00:00.000Z",
+        "score": 6
+      }
+    ]
+  },
+  {
+    "id": "c_5",
+    "name": "Convoyer",
+    "homepageUrl": "https://convoyer.example",
+    "isActive": true,
+    "watchedPages": [
+      {
+        "surface": "homepage",
+        "url": "https://convoyer.example"
+      },
+      {
+        "surface": "pricing",
+        "url": "https://convoyer.example/pricing"
+      },
+      {
+        "surface": "changelog",
+        "url": "https://convoyer.example/changelog"
+      }
+    ],
+    "lastScanAt": "2026-11-16T06:00:00.000Z",
+    "watchList": [],
+    "positioning": "Webhooks gateway for fintech",
+    "pricing": "Annual contracts",
+    "latest": {
+      "capturedAt": "2026-11-16T06:00:00.000Z",
+      "status": "done",
+      "isBaseline": false,
+      "threatLevel": "low",
+      "score": 6,
+      "changeCount": 0,
+      "changeSummary": "No change",
+      "briefArtifactId": null,
+      "proposalCount": 0,
+      "surfaces": [
+        {
+          "surface": "pricing",
+          "changed": false,
+          "note": null,
+          "coverage": "full"
+        }
+      ]
+    },
+    "changes": [],
+    "scoreHistory": [
+      {
+        "capturedAt": "2026-11-16T06:00:00.000Z",
+        "score": 6
+      }
+    ]
+  },
+  {
+    "id": "c_6",
+    "name": "Signalbox",
+    "homepageUrl": "https://signalbox.example",
+    "isActive": true,
+    "watchedPages": [
+      {
+        "surface": "homepage",
+        "url": "https://signalbox.example"
+      },
+      {
+        "surface": "pricing",
+        "url": "https://signalbox.example/pricing"
+      },
+      {
+        "surface": "changelog",
+        "url": "https://signalbox.example/changelog"
+      }
+    ],
+    "lastScanAt": "2026-11-09T06:00:00.000Z",
+    "watchList": [],
+    "positioning": "Event notifications API (webhooks, email, SMS)",
+    "pricing": "Per message",
+    "latest": {
+      "capturedAt": "2026-11-09T06:00:00.000Z",
+      "status": "done",
+      "isBaseline": false,
+      "threatLevel": "low",
+      "score": 6,
+      "changeCount": 0,
+      "changeSummary": "No change",
+      "briefArtifactId": null,
+      "proposalCount": 0,
+      "surfaces": [
+        {
+          "surface": "pricing",
+          "changed": false,
+          "note": null,
+          "coverage": "full"
+        }
+      ]
+    },
+    "changes": [],
+    "scoreHistory": [
+      {
+        "capturedAt": "2026-11-09T06:00:00.000Z",
+        "score": 6
+      }
+    ]
+  }
 ]

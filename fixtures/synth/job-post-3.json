@@ -1,0 +1,10 @@
+{
+  "skill": "job-post",
+  "id": 3,
+  "prompt_sha256": "bac16e329f03285b42477fd20e9d5f2afa75593e98263c47e9cebd7625f30f19",
+  "describes_company": false,
+  "reason": "The message only asks for a task (writing up a new role, probably a job description). It doesn't say what the person's company or product is, who it serves, or what it does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:35:50.832Z"
+}

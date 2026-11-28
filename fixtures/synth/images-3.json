@@ -1,0 +1,59 @@
+{
+  "skill": "images",
+  "id": 3,
+  "prompt_sha256": "5b9173a9a887d36690bc6722c2c49530756c3ccd99799fc92be5d646675047b1",
+  "describes_company": true,
+  "reason": "The message asks for a cover for the person's own changelog entry, which suggests Tidemark is their product. It also says what the product does: it cuts migration time, with a stated figure of 60 percent. It doesn't say who the product is for, how it's sold, what kind of migration it handles or who the competitors are, so those fields are left empty.",
+  "context": {
+    "positioningStatement": "",
+    "productCategory": "",
+    "businessModel": "",
+    "coreProblem": "Migrations take too long.",
+    "icpDefinition": {
+      "definition": "",
+      "decisionMaker": "",
+      "primaryUseCase": "Cutting migration time",
+      "jobsToBeDone": [
+        "Spend less time on migrations"
+      ]
+    },
+    "messagingPillars": [
+      {
+        "pillar": "Faster migrations"
+      }
+    ],
+    "keyDifferentiators": "",
+    "competitiveLandscape": [],
+    "whyAlternativesFallShort": "",
+    "customerLanguage": {
+      "verbatims": []
+    },
+    "proofPoints": [
+      {
+        "claim": "Tidemark cuts migration time by 60 percent",
+        "evidence": "stated by the person in the request; not yet verified",
+        "whereUsable": [
+          "changelog"
+        ]
+      }
+    ],
+    "activeHypotheses": [],
+    "brandVoice": "",
+    "wordsToUse": [],
+    "wordsToAvoid": [],
+    "audiences": [],
+    "objections": [],
+    "switchingDynamics": {
+      "leaving": "",
+      "switchCost": "",
+      "trigger": ""
+    },
+    "learnings": {
+      "entries": [],
+      "changelog": []
+    },
+    "aiVisibility": null
+  },
+  "competitors": [],
+  "generated_at": "2026-11-28T02:35:42.075Z"
+}

@@ -1,0 +1,10 @@
+{
+  "skill": "audiences",
+  "id": 1,
+  "prompt_sha256": "0ef55e878fce477a469644da4732178e7aded006ab20c7f2b5844e9f911e14d7",
+  "describes_company": false,
+  "reason": "The message asks for a task: look at the research, decide whether to split an existing audience, and draft an audience block. It mentions an existing 'platform-engineers' audience and a 'security-minded' subgroup, but never says what the company is, what the product does or what problem it solves. That isn't enough to build a product marketing context without making things up. No competitors are named.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:32:12.217Z"
+}

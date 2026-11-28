@@ -1,0 +1,10 @@
+{
+  "skill": "social-pipeline",
+  "id": 1,
+  "prompt_sha256": "4260a7fe657d3b98cbd6fa61f2d887a13cdac3602278e1e07a8b23235eed67ef",
+  "describes_company": false,
+  "reason": "The message only names a task: drafting LinkedIn and X posts for the ci-owners audience from a calendar. It doesn't say what the company or product is, who it's for, or what it does. The audience slug 'ci-owners' is the only hint, and it isn't enough to build a company description from.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:40:11.751Z"
+}

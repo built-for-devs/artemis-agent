@@ -1,0 +1,10 @@
+{
+  "skill": "support-insights",
+  "id": 1,
+  "prompt_sha256": "ea4aff87de97a7a92549efd179f385c3e84ce503de05950fdf2c028a0a4e18eb",
+  "describes_company": false,
+  "reason": "The message only names a task: analyze last month's support tickets for tier recommendations, product feedback and docs or community gaps. It doesn't say what the company or product is, who it's for, or what it does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:40:22.230Z"
+}

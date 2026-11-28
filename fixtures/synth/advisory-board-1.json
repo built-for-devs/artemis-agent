@@ -1,0 +1,55 @@
+{
+  "skill": "advisory-board",
+  "id": 1,
+  "prompt_sha256": "db90f081e06dce0ae8d4b0e1d508a1194bfd88a170ee0eaf71d727bac966fa92",
+  "describes_company": true,
+  "reason": "The message mostly asks for a task, but it also says what the product is. It has an open-source core and an SDK, which points to an open-core model. Audit logs are a feature under consideration. The customers are platform engineers. The company isn't named, so the context uses a placeholder name. Anything the message doesn't support is left empty.",
+  "context": {
+    "name": "the company",
+    "positioningStatement": "",
+    "productCategory": "Platform engineering tooling with an open-source core and an SDK",
+    "businessModel": "Open-core (open-source core product, with features such as audit logs possibly held outside the core)",
+    "coreProblem": "",
+    "icpDefinition": {
+      "definition": "Platform engineers",
+      "decisionMaker": "",
+      "primaryUseCase": "",
+      "jobsToBeDone": []
+    },
+    "messagingPillars": [],
+    "keyDifferentiators": "",
+    "competitiveLandscape": [],
+    "whyAlternativesFallShort": "",
+    "customerLanguage": {
+      "verbatims": []
+    },
+    "proofPoints": [],
+    "activeHypotheses": [],
+    "brandVoice": "",
+    "wordsToUse": [],
+    "wordsToAvoid": [],
+    "audiences": [
+      {
+        "slug": "platform-engineers",
+        "name": "Platform engineers",
+        "whoTheyAre": "Platform engineers who use the product and are the intended members of the customer advisory board",
+        "measuredOn": "",
+        "fears": "",
+        "words": ""
+      }
+    ],
+    "objections": [],
+    "switchingDynamics": {
+      "leaving": "",
+      "switchCost": "",
+      "trigger": ""
+    },
+    "learnings": {
+      "entries": [],
+      "changelog": []
+    },
+    "aiVisibility": null
+  },
+  "competitors": [],
+  "generated_at": "2026-11-28T02:31:32.343Z"
+}

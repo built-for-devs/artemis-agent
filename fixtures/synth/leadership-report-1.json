@@ -1,0 +1,10 @@
+{
+  "skill": "leadership-report",
+  "id": 1,
+  "prompt_sha256": "2c13e831226f1339bd19e8fb6b989d8dce713a3f78e087e3c7ffdb319da43102",
+  "describes_company": false,
+  "reason": "The message only names a task (write and send the October leadership report) and names people (Naledi, Idris, Hana). It doesn't say what the person's company or product is, who it's for, or what it does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:36:09.915Z"
+}

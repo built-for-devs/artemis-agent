@@ -1,0 +1,10 @@
+{
+  "skill": "os-health",
+  "id": 1,
+  "prompt_sha256": "238197f227a5f731e261e178d9681b623565a62dca07d493c87dda5b91904498",
+  "describes_company": false,
+  "reason": "The message is only a task request: an OS health check covering failed jobs, noisy decision sources and unused skills over the last 28 days. It doesn't say what the person's company or product is, who it's for, or what it does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:37:18.397Z"
+}

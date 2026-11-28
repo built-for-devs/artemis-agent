@@ -1,0 +1,10 @@
+{
+  "skill": "signal-mining",
+  "id": 4,
+  "prompt_sha256": "0b5af9e304c2b1ef871f7d73956bfe081769a3a191b905e86d53875d38ba8754",
+  "describes_company": false,
+  "reason": "The message only asks for a task (mining Reddit for opinions about 'our brand'). It doesn't say what the company is, who it serves or what it does, so there is no product marketing context to build.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:39:47.262Z"
+}

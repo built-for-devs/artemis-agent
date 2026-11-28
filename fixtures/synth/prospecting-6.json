@@ -1,0 +1,10 @@
+{
+  "skill": "prospecting",
+  "id": 6,
+  "prompt_sha256": "877f660cd536bf925b4a259400ae2ad6ccd905796a00ccd13d08a0d9274550bd",
+  "describes_company": false,
+  "reason": "The message asks how to check whether 200 prospect emails from Apollo are deliverable before outreach. It describes a task. It says nothing about what the person's own company or product is, who it's for, or what it does. Apollo is a tool they use, not something they sell, and it isn't named as a competitor.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:38:16.600Z"
+}

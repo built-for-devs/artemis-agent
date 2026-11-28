@@ -1,0 +1,10 @@
+{
+  "skill": "site-architecture",
+  "id": 5,
+  "prompt_sha256": "498338436976e4dfc02eb758561d0d14506e12dfc8507c5e29d81a7db3828011",
+  "describes_company": false,
+  "reason": "The message only asks for a task: a visual sitemap of the person's site to share with their design team. It doesn't say what the company or product is, who it's for, or what it does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:39:55.146Z"
+}

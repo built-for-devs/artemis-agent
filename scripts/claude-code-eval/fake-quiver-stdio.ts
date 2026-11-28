@@ -3,15 +3,17 @@
 // it receives to the JSON-lines file named by QUIVER_CALL_LOG, for the grader.
 //
 // Env:
-//   QUIVER_FIXTURE_DIR  fixture workspace (default: fixtures/workspace in this repo)
-//   QUIVER_CALL_LOG     JSON-lines file to append calls to (required)
+//   QUIVER_WORKSPACE_FILE  the whole workspace as one JSON object (what run.ts writes per eval)
+//   QUIVER_FIXTURE_DIR     fixture workspace directory, when no workspace file is given
+//                          (default: fixtures/workspace in this repo)
+//   QUIVER_CALL_LOG        JSON-lines file to append calls to (required)
 import { appendFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { Server } from "@modelcontextprotocol/sdk/server/index.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { CallToolRequestSchema, ListToolsRequestSchema } from "@modelcontextprotocol/sdk/types.js";
-import { FakeQuiver, loadFixtureWorkspace } from "../../src/eval/fake-quiver.ts";
+import { FakeQuiver, loadFixtureWorkspace, loadWorkspaceFile } from "../../src/eval/fake-quiver.ts";
 
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const MAX_LOGGED_RESULT = 4000;
@@ -44,38 +46,25 @@ function logCall(file: string, entry: CallLogEntry): void {
 
 async function main(): Promise<void> {
   const logFile = requireEnv("QUIVER_CALL_LOG");
-  const fixtureDir = process.env["QUIVER_FIXTURE_DIR"] ?? join(REPO_ROOT, "fixtures", "workspace");
-  const fake = new FakeQuiver(loadFixtureWorkspace(fixtureDir));
+  const wsFile = process.env["QUIVER_WORKSPACE_FILE"];
+  const ws = wsFile ? loadWorkspaceFile(wsFile) : loadFixtureWorkspace(process.env["QUIVER_FIXTURE_DIR"] ?? join(REPO_ROOT, "fixtures", "workspace"));
+  const fake = new FakeQuiver(ws);
   let seq = 0;
 
   const server = new Server({ name: "quiver", version: "0.0.0-fake" }, { capabilities: { tools: {} } });
-  server.setRequestHandler(ListToolsRequestSchema, async () => ({
-    tools: Object.entries(fake.tools).map(([name, spec]) => ({
-      name,
-      description: spec.description,
-      inputSchema: { type: "object" as const, properties: {}, additionalProperties: true },
-    })),
-  }));
+  server.setRequestHandler(ListToolsRequestSchema, async () => ({ tools: fake.listTools() }));
   server.setRequestHandler(CallToolRequestSchema, async (req) => {
     const tool = req.params.name;
     const args = (req.params.arguments ?? {}) as Record<string, unknown>;
     seq += 1;
-    const entry = (ok: boolean, result: string): CallLogEntry => ({ seq, at: new Date().toISOString(), tool, args, ok, result: result.slice(0, MAX_LOGGED_RESULT) });
-    const spec = fake.tools[tool];
-    if (!spec) {
-      const text = `unknown tool ${tool}`;
-      logCall(logFile, entry(false, text));
-      return { isError: true, content: [{ type: "text" as const, text }] };
-    }
+    let res: { isError: boolean; text: string };
     try {
-      const text = JSON.stringify((await spec.handler(args)) ?? null);
-      logCall(logFile, entry(true, text));
-      return { content: [{ type: "text" as const, text }] };
+      res = await fake.callTool(tool, args);
     } catch (err) {
-      const text = err instanceof Error ? err.message : String(err);
-      logCall(logFile, entry(false, text));
-      return { isError: true, content: [{ type: "text" as const, text }] };
+      res = { isError: true, text: err instanceof Error ? err.message : String(err) };
     }
+    logCall(logFile, { seq, at: new Date().toISOString(), tool, args, ok: !res.isError, result: res.text.slice(0, MAX_LOGGED_RESULT) });
+    return { ...(res.isError ? { isError: true } : {}), content: [{ type: "text" as const, text: res.text }] };
   });
 
   await server.connect(new StdioServerTransport());

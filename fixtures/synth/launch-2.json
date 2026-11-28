@@ -1,0 +1,10 @@
+{
+  "skill": "launch",
+  "id": 2,
+  "prompt_sha256": "d703bcd3b7fafcc9d10a2185f621a8f726cb79a62ec8503b3dd1e4682bf4d48c",
+  "describes_company": false,
+  "reason": "The message asks for a task (tips for a Product Hunt launch) and says nothing about what the company or product is, who it serves or what it does.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:36:01.334Z"
+}

@@ -1,0 +1,46 @@
+{
+  "skill": "customer-research",
+  "id": 7,
+  "prompt_sha256": "f75f864f0edabd1a1040131de0cc559be4ab630db287c34022f8822acd4fe7d5",
+  "describes_company": true,
+  "reason": "The message only barely describes the person's own product: 'a new SaaS in the HR space'. That gives a product category (HR software) and a business model (SaaS) and nothing more. It doesn't say who the product is for, what problem it solves, or who it competes with, so the other fields are left empty. No company name is given, so a placeholder name is used.",
+  "context": {
+    "name": "the company",
+    "positioningStatement": "",
+    "productCategory": "HR software (SaaS)",
+    "businessModel": "SaaS",
+    "coreProblem": "",
+    "icpDefinition": {
+      "definition": "",
+      "decisionMaker": "",
+      "primaryUseCase": "",
+      "jobsToBeDone": []
+    },
+    "messagingPillars": [],
+    "keyDifferentiators": "",
+    "competitiveLandscape": [],
+    "whyAlternativesFallShort": "",
+    "customerLanguage": {
+      "verbatims": []
+    },
+    "proofPoints": [],
+    "activeHypotheses": [],
+    "brandVoice": "",
+    "wordsToUse": [],
+    "wordsToAvoid": [],
+    "audiences": [],
+    "objections": [],
+    "switchingDynamics": {
+      "leaving": "",
+      "switchCost": "",
+      "trigger": ""
+    },
+    "learnings": {
+      "entries": [],
+      "changelog": []
+    },
+    "aiVisibility": null
+  },
+  "competitors": [],
+  "generated_at": "2026-11-28T02:34:24.628Z"
+}

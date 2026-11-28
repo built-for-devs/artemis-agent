@@ -1,0 +1,10 @@
+{
+  "skill": "conversion-tracking",
+  "id": 19,
+  "prompt_sha256": "69b2f1f6fdb8d01242340af8ad571a951646adfecb17b4b9c1c80851c0808aca",
+  "describes_company": false,
+  "reason": "The message asks which conversion tracking tool is best. It says nothing about the person's own company or product: not what it is, who it's for, or what it does. It names no competitors or alternatives.",
+  "context": null,
+  "competitors": [],
+  "generated_at": "2026-11-28T02:33:45.530Z"
+}
