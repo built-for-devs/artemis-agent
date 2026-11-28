@@ -1,48 +1,148 @@
-# Artemis agent
+<h1 align="center">Artemis agent</h1>
 
-The Artemis agent runs the Artemis plugin's skills unattended against a compatible Quiver Hosted workspace, and carries out the decisions people answer in Quiver. It runs scheduled jobs, reacts to merges and deploys, carries out answered decisions, and posts a summary to the workspace webhook when decisions are created or a job fails.
+<p align="center">
+  Runs Artemis skills unattended against Quiver, and carries out the decisions your team answers there.
+</p>
 
-It holds no marketing state, memory or run state. Context, research, artifacts, decisions, memory, locks, dedupe keys and spend all live in Quiver. The agent writes to disk only its own run logs, plus the scheduler config that `artemis schedule install` is named for.
+<p align="center">
+  <a href="#jobs">11 shipped jobs</a> ·
+  <a href="https://github.com/built-for-devs/artemis">The Artemis plugin</a> ·
+  <a href="https://www.quivergtm.dev/docs/quiver/artemis-agent">Agent guide</a> ·
+  <a href="LICENSE">MIT</a>
+</p>
 
-- TypeScript, ESM, Node.js 22.15.0 or later. MIT.
-- Skills come from the plugin package (`artemis-plugin`, an npm git dependency on `tessak22/artemis#main`), so each skill has one copy. A job file is a thin pointer to a skill plus a schedule, tools and limits.
-- One code path on every host: the agent loop runs in-process through the gateway. It never shells out to a CLI agent.
+---
 
-## Rules the code enforces
+The Artemis agent is the unattended half of Artemis. It runs the plugin's skills on a schedule and when a deploy lands, scores each output against your workspace's rubric, and saves the results and decisions to Quiver. When a person answers a decision yes, the agent carries out the action.
 
-- **Context is read-only.** The Quiver client hides and refuses `apply_context_update`, `propose_context_update` and `action_proposal`, and never calls `answer_decision`. When a skill finds a reason to change context, it saves a research entry with the proposed wording and raises a `yes_no` decision; a person proposes it in a plugin session with their own key.
-- **Nothing publishes without a completed decision.** Runs draft, save to Quiver and raise decisions. Only carry-out calls outbound connectors (LinkedIn, X, email, GitHub pull requests), only for a decision answered yes, and the connector layer throws without a decision id.
-- **Score, don't gate.** Every scored output goes to the judge tier against the workspace rubric. At or above `high` it proceeds; below `low` it gets one redraft, then a decision; between, a decision. A sure-no hit is an automatic low. Public results always become decisions. A workspace with no rubric for the output type gets an `answer` decision asking for one; the agent never scores against a rubric it wrote.
-- **One failure, one decision.** A 401 or 403 from Quiver, a model provider, Treg or a connector fails the run with `failed: auth <service>`, opens one `answer` decision naming the service, and pauses the job. Paused jobs are refused by Quiver at `run_started`; `artemis doctor` resumes a job once the service it was paused for passes, and answering the decision resumes it through carry-out.
+It is for the team that runs Artemis on its own host (a laptop, Vercel, Netlify or Railway) with its own model keys. For interactive work, use the [Artemis plugin](https://github.com/built-for-devs/artemis).
 
-## Install
+Five rules hold in the code:
 
-Follow the [Artemis agent guide in the Quiver docs](https://www.quivergtm.dev/docs/quiver/artemis-agent) to check compatibility, run one job, and preview the schedule. For interactive work, use the [Artemis plugin](https://github.com/built-for-devs/artemis) instead.
+- **Context is read-only.** The Quiver client hides and refuses `apply_context_update`, `propose_context_update`, `action_proposal` and `restore_context_version`, and it never calls `answer_decision`. When a skill finds a reason to change context, it saves a research entry with the proposed wording and raises a `yes_no` decision. A person makes the change in a plugin session.
+- **Nothing leaves the workspace without a yes.** Runs draft, save to Quiver and raise decisions. Only carry-out calls outbound connectors (LinkedIn, X, email, GitHub pull requests), and only for a decision answered yes. The connector layer throws without a decision id.
+- **Score, don't gate.** Every scored output goes to the judge tier against the workspace rubric. At or above `high` it proceeds. Below `low` it gets one redraft, then a decision. Between the two lines it raises a decision. A sure-no hit is an automatic low. Public results always become decisions. A workspace with no rubric for an output type gets an `answer` decision asking for one, and the agent never scores against a rubric it wrote.
+- **One failure, one decision.** A 401 or 403 from Quiver, a model provider, Treg or a connector fails the run with `failed: auth <service>`, opens one `answer` decision naming the service, and pauses the job. `artemis doctor` resumes the job once the service passes its checks. Answering the decision resumes it through carry-out.
+- **It holds no state of its own.** Context, research, artifacts, decisions, memory, run locks, dedupe keys and spend all live in Quiver. The agent writes only its own run logs and the scheduler config that `artemis schedule install` writes.
 
-> [!IMPORTANT]
-> Standard Quiver Hosted and self-hosted Quiver do not currently expose all the tools the runner needs, including `get_rubric` and `list_decisions`. A regular token from **Settings → API tokens** is not an agent key. Use an agent-enabled endpoint and a workspace-scoped agent credential, and don't run jobs or install a schedule until `artemis doctor` passes.
+## Quick start
+
+1. **Check the prerequisites.** You need Node.js 22.15.0 or later and git. `npm install` fetches the Artemis plugin over SSH (the lockfile pins `git+ssh://git@github.com/tessak22/artemis.git`), so your machine needs a GitHub SSH key.
+
+2. **Clone and install.**
+
+   ```sh
+   git clone https://github.com/built-for-devs/artemis-agent.git
+   cd artemis-agent
+   npm install
+   ```
+
+3. **Create your config and set the keys.** The config reads every secret from the environment.
+
+   ```sh
+   cp artemis.config.example.ts artemis.config.ts
+   export QUIVER_AGENT_KEY=...       # the workspace's agent key
+   export ANTHROPIC_API_KEY=...      # or the key for your models.provider, see Config
+   ```
+
+   Use the workspace's agent key, not an ordinary API token. The [agent guide](https://www.quivergtm.dev/docs/quiver/artemis-agent) covers getting one.
+
+4. **Build and run the checks.**
+
+   ```sh
+   npm run build
+   node dist/src/cli.js doctor
+   ```
+
+   `doctor` exits 1 until every check passes. Don't run a job or install a schedule before it exits 0. The checks cover the Quiver connection and the 22 tools the runner depends on, your model keys, Treg routing, the GitHub token and the host.
+
+5. **Run one job by hand.** This calls the model and writes artifacts and decisions to your workspace.
+
+   ```sh
+   node dist/src/cli.js run daily-review
+   ```
+
+6. **Preview, then install the schedule.**
+
+   ```sh
+   node dist/src/cli.js schedule install --dry-run
+   node dist/src/cli.js schedule install
+   ```
+
+   On macOS this writes LaunchAgents and loads them with `launchctl`. Other hosts are covered under [Hosts](#hosts).
+
+## What a run looks like
+
+`node dist/src/cli.js run daily-review` runs these steps. Each one is a span in the run's trace.
+
+1. **Start.** The agent calls `run_started`. Quiver refuses the run if the job already finished today and its schedule is daily or weekly (`--force` or `FORCE=1` overrides this), if another run holds an unexpired lock (never overridden), or if the job is paused.
+2. **Load.** It reads only what the skill declares: the context fields in `artemis-reads`, the lists in `artemis-pulls`, the audience entry and the rubric.
+3. **Prompt.** It builds the prompt from the agent rules, the conventions, the skill, the rubric, then the context, the `pre()` facts and the inputs.
+4. **Work.** It runs the agent loop through the gateway with the job's tools, within `timeoutSec`.
+5. **Score and decide.** It scores the output, redrafts once if the score is low, runs an independent review, and creates decisions with `create_decision`. Each decision carries the idempotency key `<run_id>:<artifact_id>:<n>`.
+6. **Finish.** It calls `run_finished` with the status, cost and finding.
+
+The finding is written to `agent_runs.summary`. For example:
+
+```json
+{
+  "headline": "0 unusual moves",
+  "line": "The numbers held in their usual range, with 13 search clicks over 28 days.",
+  "noted": [{ "metric": "search impressions, 28d", "value": 1596, "delta": 21, "range": "usual" }],
+  "produced": [{ "kind": "artifact", "id": "art_81" }, { "kind": "decision", "id": "dec_12" }],
+  "delivered": ["webhook"],
+  "cost_usd": 0.42,
+  "failed_step": null
+}
+```
+
+`delta` and `range` are computed from Quiver's metric history (`get_metrics`), not by the model: the range is the middle four of the metric's last eight points, and `"not established"` with fewer than eight.
+
+When a decision is answered, `artemis carryout` handles it:
+
+| Answer | Action |
+|---|---|
+| `yes_no` yes with `action.params.connector` | The outbound action (`linkedin` or `x` `post`, `email` `send`, `github` `pull_request`), then `complete_decision` with the result URL. |
+| `yes_no` yes without a connector | The named skill runs with the params. |
+| `yes_no` no | `complete_decision` with no result. |
+| `pick_one` | The originating skill runs with the chosen option. |
+| `answer` | The originating skill runs with the text. An auth-failure decision resumes its job. |
+| `yes_with_changes` | The originating skill runs with the note and raises a new decision. |
+
+An outbound action runs only as the approver saw it. When a run raises it, the agent checks the action against the job's tools and the config (email recipients from `connectors.emailLists` or Quiver; pull requests only to `watch.repos` or `watch.siteRepos`, never under `.github/`). It writes the full payload into the decision summary and seals it with `params.payload_sha256`. Carry-out refuses a missing or changed hash. Every outbound call carries `decision:<id>` as its idempotency key (Resend `Idempotency-Key`; the GitHub branch `artemis/decision-<id>`, whose existing PR is returned). A post already carried out is skipped. Once a connector call succeeds, only `complete_decision` is retried.
+
+Carry-out runs one decision at a time, in the order they were answered. On a connector 401 or 403 it pauses `carryout-<connector>` with one decision. On a 429 it waits one minute, then five, then stops that connector until the next cycle. Any other failure completes the decision with the error and opens a new `answer` decision that describes it.
 
 ## Config
 
-`artemis.config.ts` (gitignored) is validated with zod when any command starts. Every secret comes from the environment through `env()`. A hosted deploy without a committed `artemis.config.ts` builds and uses `artemis.config.example.ts`, which reads everything from the environment.
+`artemis.config.ts` is gitignored. It is validated with zod when any command starts. A hosted deploy that does not commit it builds and uses `artemis.config.example.ts`, which reads everything from the environment. The example file is:
 
 ```ts
+// Copy to artemis.config.ts and edit. Every secret comes from the host's environment.
+// Hosted deploys that do not commit artemis.config.ts use this file as it is.
 import { defineConfig, env } from "./src/index.ts";
 
+const list = (value: string | undefined): string[] => (value ? value.split(",").map((s) => s.trim()).filter(Boolean) : []);
+
 export default defineConfig({
-  quiver: { url: env("QUIVER_MCP_URL") ?? "", key: env("QUIVER_AGENT_KEY") ?? "" },
+  quiver: { url: env("QUIVER_MCP_URL") ?? "https://www.quivergtm.dev/api/mcp", key: env("QUIVER_AGENT_KEY") ?? "" },
   models: {
     provider: "anthropic",
     design: "claude-opus-5-5",
     draft: "claude-sonnet-5-5",
     judge: "claude-haiku-5-5",
-    keys: { anthropic: env("ANTHROPIC_API_KEY"), openai: env("OPENAI_API_KEY") },
+    keys: {
+      anthropic: env("ANTHROPIC_API_KEY"),
+      openai: env("OPENAI_API_KEY"),
+      google: env("GEMINI_API_KEY"),
+      openrouter: env("OPENROUTER_API_KEY"),
+    },
     spend: { perJobUsd: 2, perDayUsd: 20 },
   },
-  host: "local",
+  host: (env("ARTEMIS_HOST") as "local" | "vercel" | "netlify" | "railway" | undefined) ?? "local",
   scoring: { high: 8, low: 5 },
   carryout: { everyMinutes: 30 },
-  watch: { repos: ["acme/product"], branch: "main", deployHookSecret: env("DEPLOY_HOOK_SECRET") },
+  watch: { repos: list(env("ARTEMIS_WATCH_REPOS")), branch: "main", deployHookSecret: env("DEPLOY_HOOK_SECRET") },
   connectors: {
     github: env("GITHUB_TOKEN"),
     linkedin: env("LINKEDIN_TOKEN"),
@@ -53,25 +153,54 @@ export default defineConfig({
   },
   treg: { token: env("TREG_TOKEN"), org: env("TREG_ORG") },
   notify: { webhook: env("ARTEMIS_NOTIFY_WEBHOOK") },
-  timezone: "Europe/Dublin",
+  timezone: env("ARTEMIS_TIMEZONE") ?? "Europe/Dublin",
 });
 ```
+
+The config file is searched in this order: `--config`, `ARTEMIS_CONFIG`, `./artemis.config.ts`, the package's `artemis.config.ts`, then the example.
 
 | Key | Meaning |
 |---|---|
 | `quiver` | MCP endpoint (Streamable HTTP) and the agent's workspace-scoped key, sent as `Authorization: Bearer`. |
-| `models` | Provider (`anthropic`, `openai`, `google`, `openrouter`), the model per tier, keys, spend caps. `review` (optional) names the reviewer `{ provider, model }`; `prices` adds or overrides USD per million tokens. A model with no price is refused, so the caps always hold. |
+| `models` | Provider (`anthropic`, `openai`, `google` or `openrouter`), the model for each tier (`design`, `draft`, `judge`), keys and spend caps. `review` (optional) names the reviewer `{ provider, model }`. `prices` adds or overrides USD per million tokens. A model with no price is refused, so the caps always hold. |
 | `host` | `local`, `vercel`, `netlify` or `railway`. |
-| `scoring` | Default `high` and `low` lines; a workspace rubric's own lines win. |
+| `scoring` | Default `high` and `low` lines. A workspace rubric's own lines win. |
 | `carryout.everyMinutes` | How often carry-out runs. |
-| `watch` | Repos (`owner/name`) and branch for the deploy webhook and the poll fallback; `deployHookSecret` (16+ characters) verifies `X-Hub-Signature-256`. |
-| `connectors` | Outbound connectors used by carry-out. LinkedIn needs `linkedinAuthor` (`urn:li:person:<id>` or `urn:li:organization:<id>`); `linkedinVersion` defaults to `202611`. Email needs `emailFrom`; `emailLists` names the recipient lists the agent may email (besides addresses already in Quiver context or integrations). `governance` is below. |
+| `watch` | Repos (`owner/name`) and branch for the deploy webhook and the poll fallback. `deployHookSecret` (16 or more characters) verifies `X-Hub-Signature-256`. |
+| `connectors` | Outbound connectors used by carry-out. LinkedIn needs `linkedinAuthor` (`urn:li:person:<id>` or `urn:li:organization:<id>`); `linkedinVersion` defaults to `202611`. Email needs `emailFrom`; `emailLists` names the recipient lists the agent may email, besides addresses already in Quiver context or integrations. `governance` is below. |
 | `treg` | Optional. Unlocks the data adapter. |
-| `notify.webhook` | Slack-compatible incoming webhook (`{ "text": ... }`). |
+| `notify.webhook` | Slack-compatible incoming webhook, sent as `{ "text": ... }`. |
 | `logs` | `dir` (default `runs`), `retentionDays` (default 30) and `content` (default `false`: model calls are logged as sizes and sha256 hashes; `true` logs prompts and output). |
 | `http.timeoutMs` | Timeout for every outbound HTTP call: connectors, Treg, notify, governance and Quiver (default 30000). |
 | `vercel.plan` | `hobby` (default) or `pro`. |
 | `timezone` | IANA zone for every schedule. |
+
+### Environment variables
+
+Every variable the config and code read. Secrets come only from the environment.
+
+| Variable | Used by | Purpose |
+|---|---|---|
+| `QUIVER_AGENT_KEY` | `quiver.key` | Required. The workspace's agent key. |
+| `QUIVER_MCP_URL` | `quiver.url` | Optional. Defaults to `https://www.quivergtm.dev/api/mcp`. |
+| `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `GEMINI_API_KEY`, `OPENROUTER_API_KEY` | `models.keys` | Model provider keys. The key for `models.provider` is required. |
+| `ARTEMIS_HOST` | `host` | `local` (default), `vercel`, `netlify` or `railway`. |
+| `ARTEMIS_TIMEZONE` | `timezone` | Default `Europe/Dublin`. |
+| `ARTEMIS_WATCH_REPOS` | `watch.repos` | Comma-separated `owner/name` list. |
+| `DEPLOY_HOOK_SECRET` | `watch.deployHookSecret` | Webhook signing secret, 16 or more characters. |
+| `GITHUB_TOKEN` | `connectors.github` | Pull request carry-out and GitHub reads. |
+| `LINKEDIN_TOKEN`, `LINKEDIN_AUTHOR_URN` | `connectors.linkedin*` | LinkedIn posts. |
+| `X_TOKEN` | `connectors.x` | X posts. |
+| `RESEND_API_KEY`, `ARTEMIS_EMAIL_FROM` | `connectors.email*` | Email sends. |
+| `TREG_TOKEN`, `TREG_ORG` | `treg` | Treg data adapter. `TREG_ORG` is for a personal sign-in token. |
+| `ARTEMIS_NOTIFY_WEBHOOK` | `notify.webhook` | Summary webhook. |
+| `SWYTCHCODE_MCP_URL`, `SWYTCHCODE_TOKEN` | `connectors.governance` | Optional outbound checks, see [Governance](#governance-adapter-optional). |
+| `ARTEMIS_CONFIG` | config lookup | Path to a config file. |
+| `ARTEMIS_SKILLS_DIR` | skill loader | Use a local plugin checkout instead of the installed `artemis-plugin`. |
+| `FORCE` | `run` | `FORCE=1` is the same as `--force`. |
+| `CRON_SECRET` | Vercel | Cron calls are rejected without `Authorization: Bearer $CRON_SECRET`. |
+| `PORT` | Railway | Webhook server port (default 3000). |
+| `OTEL_EXPORTER_OTLP_ENDPOINT`, `OTEL_EXPORTER_OTLP_HEADERS` | telemetry | Export spans and logs over OTLP/HTTP. Read by the OpenTelemetry SDK. |
 
 ### Jobs
 
@@ -93,89 +222,67 @@ export default defineJob({
 });
 ```
 
-Schedules: `weekly <0-7> HH:MM` (1 is Monday, 0 and 7 are Sunday), `daily HH:MM`, `every <n>m` (n divides 60), `every <n>h` (n divides 24). `hosted: false` keeps a long job off Vercel and Netlify. `pre()` returns facts for the prompt; it may return `skip` (the run ends with `<skill>: nothing new`) and `markSeen` (dedupe keys written to Quiver only after the run succeeds).
+Schedules are `weekly <0-7> HH:MM` (1 is Monday, 0 and 7 are Sunday), `daily HH:MM`, `every <n>m` (n divides 60) and `every <n>h` (n divides 24). `hosted: false` keeps a long job off Vercel and Netlify. `pre()` returns facts for the prompt. It may return `skip` (the run ends as `<skill>: nothing new`) and `markSeen` (dedupe keys, written to Quiver only after the run succeeds).
 
-Tool scopes: `quiver.read`, `quiver.saveArtifact`, `quiver.saveContent`, `quiver.logPerformance`, `quiver.research`, `quiver.tasks`, `quiver.campaigns`, `quiver.metrics`, `quiver.visibility`, `quiver.memory`; `treg.read` (and `analytics.read`, `searchConsole.read`, `social.read`, `listening.read`, `enrichment.read`, which route through Treg); `repo.read` (GitHub commits and compares); `browser.read` (plain GET of public pages, as an AI crawler sees them). Quiver tools are offered with the server's own schemas. Code-only tools (`create_decision`, `complete_decision`, `run_started`, `run_finished`, `pause_job`, `mark_seen`, `spend` and the rest) are never offered to the model.
+Tool scopes a job can request:
 
-Shipped jobs: `weekly-report`, `daily-review`, `ai-visibility`, `agent-readiness`, `competitor-watch`, `listening`, `social-pipeline`, `content-performance`, `os-health`, `context-health`, and `change-pipeline` (deploy webhook, with an `every 30m` poll on hosts that keep it).
+| Scope | Gives the model |
+|---|---|
+| `quiver.read` | The read tools in `READ_TOOLS` (`src/quiver/tools.ts`). |
+| `quiver.saveArtifact`, `quiver.saveContent`, `quiver.logPerformance`, `quiver.research`, `quiver.tasks`, `quiver.campaigns`, `quiver.metrics`, `quiver.visibility`, `quiver.memory` | Write tools for that record type. |
+| `treg.read` | Paid data through Treg. `analytics.read`, `searchConsole.read`, `social.read`, `listening.read` and `enrichment.read` route through Treg too. |
+| `repo.read` | GitHub commits and compares. |
+| `browser.read` | Plain GET of public pages, as an AI crawler sees them. |
+
+Quiver tools are offered with the server's own schemas. Code-only tools (`create_decision`, `complete_decision`, `run_started`, `run_finished`, `pause_job`, `mark_seen`, `spend` and the rest) are never offered to the model.
+
+Shipped jobs, one file each in `jobs/`:
+
+| Job | Skill | Schedule |
+|---|---|---|
+| `daily-review` | `daily-review` | `daily 07:30` |
+| `competitor-watch` | `competitor-watch` | `daily 08:00` |
+| `listening` | `listening` | `daily 09:00` |
+| `weekly-report` | `weekly-report` | `weekly 1 09:45` |
+| `content-performance` | `content-performance` | `weekly 1 08:30` |
+| `ai-visibility` | `ai-visibility` | `weekly 2 06:00` |
+| `agent-readiness` | `agent-readiness` | `weekly 3 06:30` |
+| `social-pipeline` | `social-pipeline` | `weekly 4 10:00` |
+| `context-health` | `context-health` | `weekly 5 15:00` |
+| `os-health` | `os-health` | `weekly 5 16:00` |
+| `change-pipeline` | `change-pipeline` | `every 30m` poll, plus the deploy webhook (`hosted: false`) |
+
+The skills come from the `artemis-plugin` package, so each skill has one copy. `doctor` checks that every job's skill exists in the plugin.
 
 ## Commands
 
-Run from a built checkout as `node dist/src/cli.js <command>` (or `npm run artemis -- <command>`).
+Run from a built checkout as `node dist/src/cli.js <command>`, `npm run artemis -- <command>`, or `npx artemis <command>`.
 
-### `artemis doctor`
-
-Checks the config, that Quiver answers with the agent key and lists the tools the agent needs (it names any Part 1 tool the server does not list), that context write tools are hidden, that each tier's model has a price, which provider keys are present, that each written-in Treg path is routed, that the GitHub token is accepted, that every job's skill is in the plugin, that the host's tooling is on `PATH`, and the telemetry mode. In OTLP mode it sends one test span and reports whether the endpoint accepted it. A job paused for `auth <service>` is resumed when every check for that service passes. Exit code 1 on any failure.
-
-### `artemis run <job> [--force] [--audience <slug>]`
-
-Runs one job now:
-
-1. `run_started(job, timeout_sec, force)`. Quiver refuses when this job already finished today and its schedule is daily or weekly (`--force` or `FORCE=1` overrides), when another run of the job is `running` with an unexpired lock (never overridden), or when the job is paused. A run whose lock expired is marked `failed: lock expired` by Quiver; the agent opens an `answer` decision about it and starts fresh.
-2. Loads only what the skill declares: the context fields in `artemis-reads`, the lists in `artemis-pulls`, the audience entry, and the rubric (`get_rubric`).
-3. Builds the prompt: agent rules, conventions, the skill, the rubric, then context, `pre()` facts and inputs.
-4. Runs the agent loop through the gateway with the job's tools, within `timeoutSec`.
-5. Scores, redrafts once if low, runs the independent review, and creates decisions with `create_decision`. Each decision carries the idempotency key `<run_id>:<artifact_id>:<n>`.
-6. `run_finished` with status, cost and the finding.
-
-The finding, written to `agent_runs.summary`:
-
-```json
-{
-  "headline": "0 unusual moves",
-  "line": "The numbers held in their usual range, with 13 search clicks over 28 days.",
-  "noted": [{ "metric": "search impressions, 28d", "value": 1596, "delta": 21, "range": "usual" }],
-  "produced": [{ "kind": "artifact", "id": "art_81" }, { "kind": "decision", "id": "dec_12" }],
-  "delivered": ["webhook"],
-  "cost_usd": 0.42,
-  "failed_step": null
-}
-```
-
-`delta` and `range` are computed from Quiver's metric history (`get_metrics`): the range is the middle four of the metric's last eight points, `"not established"` with fewer.
-
-### `artemis carryout`
-
-Lists answered decisions and handles them one at a time, in the order they were answered, never in parallel:
-
-| Answer | Action |
+| Command | What it does |
 |---|---|
-| `yes_no` yes with `action.params.connector` | The outbound action (`linkedin`/`x` `post`, `email` `send`, `github` `pull_request`), then `complete_decision` with the result URL. |
-| `yes_no` yes without a connector | The named skill runs with the params. |
-| `yes_no` no | `complete_decision` with no result. |
-| `pick_one` | The originating skill runs with the chosen option. |
-| `answer` | The originating skill runs with the text. An auth-failure decision resumes its job. |
-| `yes_with_changes` | The originating skill runs with the note and raises a new decision. |
+| `doctor` | Checks the config, the Quiver connection and agent key, the Part 1 tools, that context write tools are hidden, each tier's model price, provider keys, Treg routing, the GitHub token, every job's skill, the host's tooling and the telemetry mode. In OTLP mode it sends one test span. Resumes a job paused for `auth <service>` when that service passes. Exits 1 on any failure. |
+| `run <job> [--force] [--audience <slug>]` | Runs one job now. `--audience` uses another audience entry than the job's. |
+| `carryout` | Handles answered decisions, one at a time, in the order they were answered. |
+| `schedule install [--dry-run \| --uninstall]` | Writes the host's scheduler config for every scheduled job and for carry-out. `--dry-run` prints each file and command and writes nothing. This is the only command that writes outside `runs/`. |
+| `report` | Per skill: how often answers matched the recommendation, the average score, the five lowest-scoring skills, and spend today and this month. |
+| `logs <run_id> [--follow]` | Prints a run log from the local `runs/` folder. `--follow` tails a running job and stops when the job's root span is written. |
+| `eval <skill> \| --all` | Runs a skill's evals against the fixture workspace and grades each assertion. Needs a model key. |
 
-An outbound action runs only as the approver saw it: when a run raises it, the agent checks it against the job's tools and the config (email recipients from `connectors.emailLists` or Quiver; pull requests only to `watch.repos`/`watch.siteRepos`, never under `.github/`), writes the full payload into the decision summary and seals it with `params.payload_sha256`; carry-out refuses a missing or changed hash. Every outbound call carries `decision:<id>` (Resend `Idempotency-Key`, the GitHub branch `artemis/decision-<id>`, whose existing PR is returned), posts are skipped when the decision was already carried out, and once a connector call succeeds only `complete_decision` is retried. A cycle stops picking up decisions when the next one's worst case no longer fits before its deadline (the host's function limit), stops at a spend cap (one decision a day explains it), and on a connector 401/403 pauses `carryout-<connector>` with one decision until `artemis doctor` verifies that key or the decision is answered.
-
-Any other failure completes the decision with the error and opens a new `answer` decision describing it. On a 429 carry-out waits one minute, then five, then stops that connector and leaves its remaining decisions `answered` for the next cycle. Per-connector ceilings (`src/adapters/<name>/limits.ts`, counted from decisions completed in Quiver inside the window) spread a burst of yeses across the day. A decision carried out more than 24 hours after it was answered gets a note saying so. Each cycle runs under its own run (`carryout`), so two cycles never overlap.
-
-### `artemis schedule install [--dry-run | --uninstall]`
-
-Writes the host's scheduler config for every scheduled job and carry-out. `--dry-run` prints every file and command instead. This is the only command that writes outside `runs/`:
+`schedule install` writes these targets by host:
 
 | Host | Writes |
 |---|---|
 | local, macOS | `~/Library/LaunchAgents/dev.artemis.<job>.plist`, loaded with `launchctl bootstrap` |
 | local, other | one managed block in the crontab, through `crontab -` |
 | vercel | `vercel.json` `crons` and `functions`, `api/cron/[job].js`, `api/hooks/deploy.js` |
-| netlify | `netlify.toml` block, `netlify/functions/artemis-*.mjs` |
-| railway | nothing (in-process scheduler) |
+| netlify | a `netlify.toml` block and `netlify/functions/artemis-*.mjs` |
+| railway | nothing; Railway runs an in-process scheduler |
 
-### `artemis report`
+### Eval
 
-Per skill: how often people's answers matched the recommendation, the average score, the lowest-scoring skills, and spend today and this month.
+`artemis eval <skill>` runs every prompt in the skill's `evals/evals.json`. It applies `evals/quiver-overrides.json` when present (`replace`, then `add`, then `new` evals appended). It runs them through the gateway against `fixtures/workspace/`, served by an in-process fake Quiver MCP server. The fixture holds five audiences, nine research entries, one rubric and five competitors. The judge tier grades each assertion from the tool calls, the Quiver writes and the final output. It prints pass or fail per assertion and the cost, and exits non-zero on any failure.
 
-### `artemis logs <run_id> [--follow]`
-
-Prints a run log from the local `runs/` folder; `--follow` tails a running job and stops when its root span is written.
-
-### `artemis eval <skill> [--all]`
-
-Runs every prompt in the skill's `evals/evals.json`, with `evals/quiver-overrides.json` applied when present (`replace`, then `add`, then `new` evals appended), through the gateway against `fixtures/workspace/` served by an in-process fake Quiver MCP server (context with two audiences, three research entries, one rubric, two competitors). The judge tier grades each assertion from the tool calls, the Quiver writes and the final output. Prints pass or fail per assertion and the cost; exits non-zero on any failure.
-
-A workflow for the plugin repo, to copy into `.github/workflows/artemis-eval.yml` there:
+To run evals on every pull request in the plugin repo, copy this into `.github/workflows/artemis-eval.yml` there:
 
 ```yaml
 name: artemis eval
@@ -191,7 +298,7 @@ jobs:
           path: plugin
       - uses: actions/checkout@v4
         with:
-          repository: tessak22/artemis-agent
+          repository: built-for-devs/artemis-agent
           path: agent
       - uses: actions/setup-node@v4
         with:
@@ -211,34 +318,34 @@ jobs:
 
 ## Hosts
 
-Per-host detail lives in `src/hosts/<name>/README.md`.
+Each host has its own README with the detail.
 
-- **Local** (`src/hosts/local`): launchd or cron on the operator's machine, same job files. Logs in `runs/`.
-- **Vercel** (`src/hosts/vercel`): Hobby runs daily crons only (once per day, anywhere in the hour) and caps functions at 300 seconds; Pro gives per-minute cron and 800 seconds. Long jobs stay `hosted: false`. Cron calls carry `Authorization: Bearer $CRON_SECRET`.
-- **Netlify** (`src/hosts/netlify`): a scheduled function per job enqueues (30-second limit), a background function runs it (15-minute ceiling). Works on Free.
-- **Railway** (`src/hosts/railway`): one persistent process with the webhook server and an in-process scheduler. No function limits.
+- **Local** ([src/hosts/local/README.md](src/hosts/local/README.md)): launchd or cron on your machine, using the same job files. Logs go to `runs/`.
+- **Vercel** ([src/hosts/vercel/README.md](src/hosts/vercel/README.md)): Hobby runs daily crons only, once a day at any minute in the hour, and caps functions at 300 seconds. Pro gives per-minute cron and 800 seconds. Keep long jobs `hosted: false`.
+- **Netlify** ([src/hosts/netlify/README.md](src/hosts/netlify/README.md)): a scheduled function per job enqueues the run (30-second limit), and a background function runs it (15-minute ceiling). Works on the Free plan.
+- **Railway** ([src/hosts/railway/README.md](src/hosts/railway/README.md)): one persistent process with the webhook server and an in-process scheduler. No function limits. Railway caps the body at 1 MB.
 
-The deploy webhook is `POST /api/hooks/deploy` on every hosted target. It accepts GitHub `push` (to `watch.branch`), merged `pull_request` and successful `deployment_status` events, or any body `{ "repo": "owner/name", "sha": "..." }` signed the same way; verifies `X-Hub-Signature-256` (`sha256=` + HMAC-SHA256 of the raw body); dedupes by SHA with `last_seen` and `mark_seen` (marked only after the run succeeds); answers `202`; and then runs `change-pipeline` with the event (`waitUntil` on Vercel, the background function on Netlify, an in-process queue on Railway and local). A run refused because the job's lock is held leaves the SHA unseen, so the next delivery or poll retries it. Railway caps the body at 1 MB.
+The deploy webhook is `POST /api/hooks/deploy` on every hosted target. It accepts GitHub `push` (to `watch.branch`), merged `pull_request` and successful `deployment_status` events, or any body `{ "repo": "owner/name", "sha": "..." }` signed the same way. It verifies `X-Hub-Signature-256` (`sha256=` plus the HMAC-SHA256 of the raw body), dedupes by SHA with `last_seen` and `mark_seen`, answers `202`, and runs `change-pipeline` with the event. A run refused because the job's lock is held leaves the SHA unseen, so the next delivery or poll retries it.
 
 ## Gateway
 
-`src/gateway/` is the only module that imports a provider SDK (`@anthropic-ai/sdk`, `openai` for OpenAI and OpenRouter through its OpenAI-compatible base URL, `@google/genai`). `complete({ tier, system, messages, tools })` picks the model from config, refuses a call once the run's spend reaches `perJobUsd` or the day's (Quiver `spend("day")` plus this run) reaches `perDayUsd`, and fails the job when a call crosses either cap, which raises a decision. Every call is priced from `src/gateway/prices.ts` (or `models.prices`) and traced with tokens, cost, model and duration. The reviewer is a fresh call with only the output and the rubric, on a second provider when the workspace has two keys.
+`src/gateway/` is the only module that imports a provider SDK: `@anthropic-ai/sdk`, `openai` (also used for OpenRouter through its OpenAI-compatible base URL) and `@google/genai`. `complete({ tier, system, messages, tools })` picks the model from config. It refuses a call once the run's spend reaches `perJobUsd`, or the day's spend (Quiver's `spend("day")` plus this run) reaches `perDayUsd`, and a call that crosses either cap fails the job and raises a decision. Every call is priced from `src/gateway/prices.ts` (or `models.prices`) and traced with tokens, cost, model and duration. The reviewer is a fresh call that sees only the output and the rubric, on a second provider when the workspace has two keys.
 
 ## Treg data adapter
 
-`src/adapters/treg/` calls `https://treg.to/call/<provider>/<path>` with `X-Treg-Token` (and `X-Treg-Org` for a personal sign-in token); method, query and body pass through to the provider. The paths written in are DataForSEO's `serp/google/organic/live/advanced` (with `load_async_ai_overview: true` for AI Overviews) and `serp/google/ai_mode/live/advanced`; `artemis doctor` checks each is routed. A 402 (no Treg credit) is treated like an auth failure: one decision, job paused. Without Treg, skills that need paid data stop at that step and say what Treg would unlock; the Google engines in `ai-visibility` are skipped and the run says so.
+`src/adapters/treg/` calls `https://treg.to/call/<provider>/<path>` with `X-Treg-Token` (and `X-Treg-Org` for a personal sign-in token). Method, query and body pass through to the provider. The paths the agent uses are DataForSEO's `serp/google/organic/live/advanced` (with `load_async_ai_overview: true` for AI Overviews) and `serp/google/ai_mode/live/advanced`. `artemis doctor` checks that each one is routed. A 402 (no Treg credit) is handled like an auth failure: one decision, and the job pauses. Without Treg, skills that need paid data stop at that step and say what Treg would unlock. The Google engines in `ai-visibility` are skipped, and the run says so.
 
 ## Observability
 
-Every run emits one trace: a root span per job, a child span per step (start, pre, context, prompt, agent, each gateway call, score, review, each decision, finish, each carry-out action) with tokens, cost, model and Quiver ids as attributes. Logs are JSON lines carrying the run id.
+Every run emits one trace: a root span for the job, and a child span for each step (start, pre, context, prompt, agent, each gateway call, score, review, each decision, finish and each carry-out action). Spans carry tokens, cost, model and Quiver ids as attributes. Logs are JSON lines that carry the run id.
 
-- **Nothing configured:** on local and Railway each run writes `runs/<job>/<run_id>.jsonl`, pruned after 30 days; on Vercel and Netlify the same lines go to stdout and the host's log stream. Nothing is sent anywhere and Quiver holds no log bytes; `run_finished` writes the finding, status, cost and, on failure, the failed step and error.
-- **What is logged:** prompts, model output, timings, tool names and Quiver ids. Keys and tokens are redacted before anything is written. Connector data is logged as ids and counts, never payloads.
-- **OpenTelemetry:** with `OTEL_EXPORTER_OTLP_ENDPOINT` (and `OTEL_EXPORTER_OTLP_HEADERS` when the backend wants auth), the same spans and logs also export over OTLP/HTTP to Axiom, Datadog, Honeycomb, Langfuse, Grafana or anything else that speaks OTLP. Only the OpenTelemetry SDK is used.
+- **Nothing configured.** On local and Railway, each run writes `runs/<job>/<run_id>.jsonl`, pruned after 30 days. On Vercel and Netlify the same lines go to stdout and the host's log stream. Nothing is sent elsewhere. `run_finished` writes the finding, status, cost and, on failure, the failed step and error.
+- **What is logged.** Timings, tool names and Quiver ids, plus prompts and model output when `logs.content` is `true`. Keys and tokens are redacted before anything is written. Connector data is logged as ids and counts, never as payloads.
+- **OpenTelemetry.** With `OTEL_EXPORTER_OTLP_ENDPOINT` set, the same spans and logs also export over OTLP/HTTP to any OTLP backend. Only the OpenTelemetry SDK is used.
 
 ## Governance adapter (optional)
 
-Outbound calls in carry-out can be checked by Swytchcode when the team runs it:
+Outbound calls in carry-out can be checked by Swytchcode when your team runs it:
 
 ```ts
 connectors: {
@@ -246,18 +353,38 @@ connectors: {
 },
 ```
 
-Before every outbound action the agent calls the named tool on the team's Swytchcode MCP server (`swy mcp serve --bind`) with the decision id, connector, operation and a target summary (ids and counts only). An error result refuses the action, and the decision is completed with the refusal and a new `answer` decision. `tool` is whatever tool name the team's Swytchcode policy defines. Without governance, the agent's run log and the decision record in Quiver are the audit trail.
+Before each outbound action, the agent calls the named tool on your Swytchcode MCP server (`swy mcp serve --bind`). It sends the decision id, connector, operation and a target summary of ids and counts only. An error result refuses the action, and the decision is completed with the refusal and a new `answer` decision. `tool` is whatever tool name your Swytchcode policy defines. Without governance, the run log and the decision record in Quiver are the audit trail.
 
 ## Development
 
+Requires Node.js 22.15.0 or later. The code was tested on 22.15.0 and 24.2.0. Running the TypeScript sources directly (`node src/cli.ts`) needs Node.js 22.18.0 or later. The build emits runnable JavaScript for older versions.
+
 ```sh
+npm ci
 npm run lint    # tsc --noEmit over src, jobs and tests
-npm test        # vitest with v8 coverage (80% threshold on src/, host entry points excluded)
+npm test        # vitest with v8 coverage
 npm run build   # tsc to dist/
 ```
 
-Source uses `.ts` import specifiers with `rewriteRelativeImportExtensions`, so Node runs the TypeScript directly (`node src/cli.ts doctor` on Node 22.18 or newer) and `tsc` emits runnable `.js`.
+`npm test` enforces coverage thresholds of 80% for lines, statements and functions, and 70% for branches. The entry points `src/cli.ts`, `src/hosts/vercel/handler.ts`, `src/hosts/netlify/functions.ts` and `src/hosts/railway/server.ts` are excluded from coverage.
+
+```
+src/           runtime: cli, config, runner, gateway, quiver client, carry-out, connectors, hosts, telemetry
+jobs/          one job definition per file
+fixtures/      workspace fixture for eval, and synthetic data
+tests/         vitest suites
+scripts/       claude-code-eval harness
+artemis.config.example.ts   the environment-driven config
+```
+
+## Contributing
+
+Read [CONTRIBUTING.md](CONTRIBUTING.md) first. Skills live in the [Artemis plugin](https://github.com/built-for-devs/artemis), not here, so changes to what a skill does go there.
+
+## Security
+
+Report security issues privately. See [SECURITY.md](SECURITY.md).
 
 ## License
 
-MIT. See `LICENSE`.
+MIT. See [LICENSE](LICENSE).
