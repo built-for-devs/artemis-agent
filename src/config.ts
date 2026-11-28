@@ -116,6 +116,8 @@ export const ConfigSchema = z.object({
     .prefault({}),
   treg: z.object({ token: z.string().min(1).optional(), org: z.string().min(1).optional() }).prefault({}),
   notify: z.object({ webhook: z.url().optional() }).prefault({}),
+  /** Every outbound HTTP call (connectors, Treg, notify, Quiver) gives up after this long. */
+  http: z.object({ timeoutMs: z.number().int().min(10).max(600_000).default(30_000) }).prefault({}),
   logs: z
     .object({
       dir: z.string().min(1).default("runs"),

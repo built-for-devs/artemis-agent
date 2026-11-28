@@ -184,7 +184,7 @@ export async function renderPayload(action: OutboundAction, hash: string, deps: 
       break;
     case "github": {
       const token = deps.config.connectors.github;
-      const gh = token ? new GitHubConnector({ token, ...(deps.fetch ? { fetch: deps.fetch } : {}) }) : null;
+      const gh = token ? new GitHubConnector({ token, timeoutMs: deps.config.http.timeoutMs, ...(deps.fetch ? { fetch: deps.fetch } : {}) }) : null;
       const diffs: string[] = [];
       for (const f of action.files) diffs.push(`- ${await diffLine(gh, action.repo, action.base, f)}`);
       lines.push(

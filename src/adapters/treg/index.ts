@@ -5,7 +5,7 @@
 // payment challenge (treated as an auth failure: the team's billing needs fixing).
 // https://treg.to/llms.txt
 import { AuthError, RateLimitError } from "../../errors.ts";
-import type { FetchLike } from "../../connectors/http.ts";
+import { DEFAULT_TIMEOUT_MS, timedFetch, type FetchLike } from "../../connectors/http.ts";
 
 export const TREG_BASE = "https://treg.to/call";
 
@@ -32,10 +32,10 @@ export class TregClient {
   private readonly token: string;
   private readonly org: string | undefined;
   private readonly f: FetchLike;
-  constructor(opts: { token: string; org?: string; fetch?: FetchLike }) {
+  constructor(opts: { token: string; org?: string; fetch?: FetchLike; timeoutMs?: number }) {
     this.token = opts.token;
     this.org = opts.org;
-    this.f = opts.fetch ?? fetch;
+    this.f = timedFetch(opts.fetch ?? fetch, opts.timeoutMs ?? DEFAULT_TIMEOUT_MS, "treg");
   }
 
   url(path: string, query?: Record<string, string>): string {

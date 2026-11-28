@@ -1,7 +1,7 @@
 // Posts a summary to the workspace webhook when decisions are created or a job fails.
 // Slack-compatible body ({ text }); Slack incoming webhooks and most email bridges accept it.
 // https://api.slack.com/messaging/webhooks
-import type { FetchLike } from "../connectors/http.ts";
+import { DEFAULT_TIMEOUT_MS, timedFetch, type FetchLike } from "../connectors/http.ts";
 import type { Finding } from "../runner/finding.ts";
 
 export function formatRunNotification(job: string, status: "done" | "failed", finding: Finding): string {
@@ -14,10 +14,10 @@ export function formatRunNotification(job: string, status: "done" | "failed", fi
 }
 
 /** Returns true when the webhook accepted the post. Never throws: a notification failure never fails a run. */
-export async function postWebhook(url: string | undefined, text: string, f: FetchLike = fetch): Promise<boolean> {
+export async function postWebhook(url: string | undefined, text: string, f: FetchLike = fetch, timeoutMs = DEFAULT_TIMEOUT_MS): Promise<boolean> {
   if (!url) return false;
   try {
-    const res = await f(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text }) });
+    const res = await timedFetch(f, timeoutMs, "notify")(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text }) });
     return res.ok;
   } catch {
     return false;

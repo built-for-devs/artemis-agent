@@ -7,6 +7,7 @@ const API = "https://api.github.com";
 export interface GitHubOptions {
   token: string;
   fetch?: FetchLike;
+  timeoutMs?: number;
 }
 
 export interface FileChange {
@@ -26,9 +27,11 @@ export interface PullRequestInput {
 export class GitHubConnector {
   private readonly token: string;
   private readonly f: FetchLike | undefined;
+  private readonly timeoutMs: number | undefined;
   constructor(opts: GitHubOptions) {
     this.token = opts.token;
     this.f = opts.fetch;
+    this.timeoutMs = opts.timeoutMs;
   }
 
   private headers(): Record<string, string> {
@@ -48,6 +51,7 @@ export class GitHubConnector {
       headers: this.headers(),
       ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
       ...(this.f ? { fetch: this.f } : {}),
+      ...(this.timeoutMs ? { timeoutMs: this.timeoutMs } : {}),
     });
     return res.body;
   }

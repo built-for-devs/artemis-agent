@@ -6,9 +6,11 @@ import { requestJson, type FetchLike } from "./http.ts";
 export class XConnector {
   private readonly token: string;
   private readonly f: FetchLike | undefined;
-  constructor(opts: { token: string; fetch?: FetchLike }) {
+  private readonly timeoutMs: number | undefined;
+  constructor(opts: { token: string; fetch?: FetchLike; timeoutMs?: number }) {
     this.token = opts.token;
     this.f = opts.fetch;
+    this.timeoutMs = opts.timeoutMs;
   }
 
   async post(text: string): Promise<{ id: string; url: string }> {
@@ -17,6 +19,7 @@ export class XConnector {
       headers: { Authorization: `Bearer ${this.token}`, "Content-Type": "application/json" },
       body: JSON.stringify({ text }),
       ...(this.f ? { fetch: this.f } : {}),
+      ...(this.timeoutMs ? { timeoutMs: this.timeoutMs } : {}),
     });
     const id = res.body.data.id;
     return { id, url: `https://x.com/i/web/status/${id}` };

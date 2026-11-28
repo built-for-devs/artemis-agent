@@ -15,9 +15,11 @@ export interface EmailInput {
 export class ResendConnector {
   private readonly key: string;
   private readonly f: FetchLike | undefined;
-  constructor(opts: { key: string; fetch?: FetchLike }) {
+  private readonly timeoutMs: number | undefined;
+  constructor(opts: { key: string; fetch?: FetchLike; timeoutMs?: number }) {
     this.key = opts.key;
     this.f = opts.fetch;
+    this.timeoutMs = opts.timeoutMs;
   }
 
   async send(input: EmailInput): Promise<{ id: string }> {
@@ -36,6 +38,7 @@ export class ResendConnector {
         ...(input.text ? { text: input.text } : {}),
       }),
       ...(this.f ? { fetch: this.f } : {}),
+      ...(this.timeoutMs ? { timeoutMs: this.timeoutMs } : {}),
     });
     return { id: res.body.id };
   }

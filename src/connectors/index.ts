@@ -69,9 +69,9 @@ export type GovernanceCheck = (record: AuditRecord) => Promise<void>;
  * (`swy mcp serve --bind`) and runtime SDKs (https://docs.swytchcode.com/llms.txt), so the
  * agent calls the configured MCP tool with the audit record; an error result is a refusal.
  */
-export function swytchcodeGovernance(gov: NonNullable<ArtemisConfig["connectors"]["governance"]>): GovernanceCheck {
+export function swytchcodeGovernance(gov: NonNullable<ArtemisConfig["connectors"]["governance"]>, timeoutMs?: number): GovernanceCheck {
   return async (record) => {
-    const conn = await connectHttp(gov.url, gov.token);
+    const conn = await connectHttp(gov.url, gov.token, timeoutMs);
     try {
       const res = await conn.callTool(gov.tool, {
         decision_id: record.decisionId,
@@ -104,7 +104,7 @@ export class Outbound {
     this.config = opts.config;
     this.f = opts.fetch;
     const gov = opts.config.connectors.governance;
-    this.governance = opts.governance ?? (gov ? swytchcodeGovernance(gov) : undefined);
+    this.governance = opts.governance ?? (gov ? swytchcodeGovernance(gov, opts.config.http.timeoutMs) : undefined);
     this.now = opts.now ?? (() => new Date());
   }
 
@@ -136,7 +136,7 @@ export class Outbound {
       at: this.now().toISOString(),
     });
     const c = this.config.connectors;
-    const f = this.f ? { fetch: this.f } : {};
+    const f = { ...(this.f ? { fetch: this.f } : {}), timeoutMs: this.config.http.timeoutMs };
     switch (parsed.connector) {
       case "linkedin":
         return new LinkedInConnector({ token: c.linkedin!, author: c.linkedinAuthor!, version: c.linkedinVersion, ...f }).post(parsed.text);

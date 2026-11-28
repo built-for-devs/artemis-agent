@@ -3,6 +3,7 @@
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import type { Transport } from "@modelcontextprotocol/sdk/shared/transport.js";
+import { DEFAULT_TIMEOUT_MS } from "../connectors/http.ts";
 
 export interface ToolInfo {
   name: string;
@@ -25,15 +26,17 @@ export interface McpConnection {
 
 const CLIENT_INFO = { name: "artemis-agent", version: "0.1.0" };
 
-export async function connectTransport(transport: Transport): Promise<McpConnection> {
+/** Each MCP request (connect, list, call) gives up after timeoutMs (the SDK raises RequestTimeout). */
+export async function connectTransport(transport: Transport, timeoutMs = DEFAULT_TIMEOUT_MS): Promise<McpConnection> {
   const client = new Client(CLIENT_INFO);
-  await client.connect(transport);
+  const opts = { timeout: timeoutMs };
+  await client.connect(transport, opts);
   return {
     async listTools() {
       const out: ToolInfo[] = [];
       let cursor: string | undefined;
       do {
-        const page = await client.listTools(cursor ? { cursor } : undefined);
+        const page = await client.listTools(cursor ? { cursor } : undefined, opts);
         for (const t of page.tools) {
           out.push({ name: t.name, description: t.description ?? "", inputSchema: t.inputSchema as Record<string, unknown> });
         }
@@ -42,7 +45,7 @@ export async function connectTransport(transport: Transport): Promise<McpConnect
       return out;
     },
     async callTool(name, args) {
-      const res = await client.callTool({ name, arguments: args });
+      const res = await client.callTool({ name, arguments: args }, undefined, opts);
       const content = Array.isArray(res.content) ? (res.content as { type: string; text?: string }[]) : [];
       const text = content
         .filter((c) => c.type === "text" && typeof c.text === "string")
@@ -56,9 +59,14 @@ export async function connectTransport(transport: Transport): Promise<McpConnect
   };
 }
 
-export async function connectHttp(url: string, key: string): Promise<McpConnection> {
+export async function connectHttp(url: string, key: string, timeoutMs = DEFAULT_TIMEOUT_MS): Promise<McpConnection> {
   const transport = new StreamableHTTPClientTransport(new URL(url), {
     requestInit: { headers: { Authorization: `Bearer ${key}` } },
   });
-  return connectTransport(transport);
+  try {
+    return await connectTransport(transport, timeoutMs);
+  } catch (err) {
+    await transport.close().catch(() => undefined);
+    throw err;
+  }
 }

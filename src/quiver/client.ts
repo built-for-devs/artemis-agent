@@ -2,7 +2,7 @@
 // metrics, and a guarded generic call for the model's tools. Context is read-only: the
 // forbidden tools are filtered from every list and refused on every call.
 import { z } from "zod";
-import { AuthError, ForbiddenToolError, QuiverToolError, QuiverUnreachableError, statusOf } from "../errors.ts";
+import { AuthError, ForbiddenToolError, QuiverToolError, QuiverUnreachableError, statusOf, TimeoutError } from "../errors.ts";
 import { isForbidden } from "./tools.ts";
 import { connectHttp, type McpConnection, type ToolInfo } from "./transport.ts";
 
@@ -92,7 +92,7 @@ export function unwrapList(value: unknown, key: string): unknown[] {
 }
 
 const AUTH_TEXT = /\b(401|403|unauthori[sz]ed|forbidden|invalid api key|invalid token)\b/i;
-const NETWORK = /(ECONNREFUSED|ENOTFOUND|ETIMEDOUT|EAI_AGAIN|fetch failed|network|socket hang up)/i;
+const NETWORK = /(ECONNREFUSED|ENOTFOUND|ETIMEDOUT|EAI_AGAIN|fetch failed|network|socket hang up|request timed out|timed out after)/i;
 
 export class QuiverClient {
   private readonly conn: McpConnection;
@@ -104,9 +104,9 @@ export class QuiverClient {
     this.conn = conn;
   }
 
-  static async connect(url: string, key: string): Promise<QuiverClient> {
+  static async connect(url: string, key: string, timeoutMs?: number): Promise<QuiverClient> {
     try {
-      return new QuiverClient(await connectHttp(url, key));
+      return new QuiverClient(await connectHttp(url, key, timeoutMs));
     } catch (err) {
       throw QuiverClient.mapError(err);
     }
@@ -114,6 +114,7 @@ export class QuiverClient {
 
   static mapError(err: unknown): Error {
     if (err instanceof AuthError || err instanceof QuiverUnreachableError) return err;
+    if (err instanceof TimeoutError) return new QuiverUnreachableError(`Quiver unreachable: ${err.message}`, { cause: err });
     const status = statusOf(err);
     const message = err instanceof Error ? err.message : String(err);
     if (status === 401 || status === 403) return new AuthError("quiver", status, `auth quiver: ${message}`, { cause: err });

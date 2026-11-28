@@ -197,7 +197,7 @@ export async function buildRegistry(opts: RegistryOptions): Promise<ToolRegistry
     async (input) => (await loadAdapter(String(input["name"] ?? ""), opts.plugin)).body,
   );
 
-  const f = opts.fetch ? { fetch: opts.fetch } : {};
+  const f = { ...(opts.fetch ? { fetch: opts.fetch } : {}), timeoutMs: opts.config.http.timeoutMs };
   if (opts.scopes.some((s) => TREG_SCOPES.includes(s)) && opts.config.treg.token) {
     const treg = new TregClient({ token: opts.config.treg.token, ...(opts.config.treg.org ? { org: opts.config.treg.org } : {}), ...f });
     reg.add(

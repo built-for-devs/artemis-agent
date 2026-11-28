@@ -37,7 +37,7 @@ export interface RuntimeDeps {
 }
 
 export async function connectQuiver(config: ArtemisConfig, deps: RuntimeDeps = {}): Promise<QuiverClient> {
-  return deps.quiver ?? QuiverClient.connect(config.quiver.url, config.quiver.key);
+  return deps.quiver ?? QuiverClient.connect(config.quiver.url, config.quiver.key, config.http.timeoutMs);
 }
 
 function passDeps(deps: RuntimeDeps) {
@@ -171,7 +171,7 @@ export async function runCarryoutCycle(config: ArtemisConfig, deps: RuntimeDeps 
         costUsd: gateway.costUsd,
       });
       if (summary.failed.length > 0) {
-        const ok = await postWebhook(config.notify.webhook, formatRunNotification(CARRYOUT_JOB, "done", finding), deps.fetch);
+        const ok = await postWebhook(config.notify.webhook, formatRunNotification(CARRYOUT_JOB, "done", finding), deps.fetch, config.http.timeoutMs);
         if (ok) finding.delivered.push("webhook");
       }
       await quiver.runFinished({ runId: started.runId, status: "done", costUsd: gateway.costUsd, summary: finding, decisionsCreated: summary.newDecisions.length });

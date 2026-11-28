@@ -1,8 +1,27 @@
 // Small fetch wrapper for connector REST calls: JSON in and out, and status mapping
 // (401/403 → AuthError, 429 → RateLimitError with Retry-After).
-import { AuthError, RateLimitError } from "../errors.ts";
+import { AuthError, RateLimitError, TimeoutError } from "../errors.ts";
 
 export type FetchLike = (input: string, init?: RequestInit) => Promise<Response>;
+
+export const DEFAULT_TIMEOUT_MS = 30_000;
+
+/** fetch with a deadline covering the response and its body; an expired one throws TimeoutError. */
+export function timedFetch(f: FetchLike, timeoutMs: number, service: string): FetchLike {
+  return async (input, init = {}) => {
+    const timer = AbortSignal.timeout(timeoutMs);
+    const signal = init.signal ? AbortSignal.any([init.signal, timer]) : timer;
+    try {
+      const res = await f(input, { ...init, signal });
+      // Read the body under the same deadline.
+      const body = await res.arrayBuffer();
+      return new Response(body.byteLength > 0 ? body : null, { status: res.status, statusText: res.statusText, headers: res.headers });
+    } catch (err) {
+      if (timer.aborted) throw new TimeoutError(`${service} timed out after ${timeoutMs} ms`);
+      throw err;
+    }
+  };
+}
 
 export interface HttpResult<T> {
   status: number;
@@ -24,10 +43,10 @@ export class HttpError extends Error {
 export async function requestJson<T = unknown>(
   service: string,
   url: string,
-  init: RequestInit & { fetch?: FetchLike; authStatuses?: number[] } = {},
+  init: RequestInit & { fetch?: FetchLike; authStatuses?: number[]; timeoutMs?: number } = {},
 ): Promise<HttpResult<T>> {
-  const { fetch: f = fetch, authStatuses = [401, 403], ...rest } = init;
-  const res = await f(url, rest);
+  const { fetch: f = fetch, authStatuses = [401, 403], timeoutMs = DEFAULT_TIMEOUT_MS, ...rest } = init;
+  const res = await timedFetch(f, timeoutMs, service)(url, rest);
   const text = await res.text();
   let body: unknown = text;
   if (text && (res.headers.get("content-type") ?? "").includes("json")) {

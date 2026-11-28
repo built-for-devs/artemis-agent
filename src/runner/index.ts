@@ -163,7 +163,7 @@ export async function runJob(req: RunRequest, deps: RunDeps): Promise<RunOutcome
 
   async function deliver(finding: Finding, status: "done" | "failed"): Promise<void> {
     if (!shouldNotify(status, finding)) return;
-    const ok = await postWebhook(config.notify.webhook, formatRunNotification(job.name, status, finding), deps.fetch);
+    const ok = await postWebhook(config.notify.webhook, formatRunNotification(job.name, status, finding), deps.fetch, config.http.timeoutMs);
     if (ok) finding.delivered.push("webhook");
   }
 

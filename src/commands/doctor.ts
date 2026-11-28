@@ -73,7 +73,7 @@ export async function doctor(config: ArtemisConfig, jobs: JobDefinition[], deps:
 
   // Treg
   if (config.treg.token) {
-    const treg = new TregClient({ token: config.treg.token, ...(config.treg.org ? { org: config.treg.org } : {}), ...(deps.fetch ? { fetch: deps.fetch } : {}) });
+    const treg = new TregClient({ token: config.treg.token, timeoutMs: config.http.timeoutMs, ...(config.treg.org ? { org: config.treg.org } : {}), ...(deps.fetch ? { fetch: deps.fetch } : {}) });
     for (const r of await treg.checkPaths()) add("treg", `path ${r.path}`, r.ok, r.detail);
   } else {
     add("treg", "configured", true, "not configured: Google AI Overviews, AI Mode and paid data are skipped");
@@ -83,6 +83,7 @@ export async function doctor(config: ArtemisConfig, jobs: JobDefinition[], deps:
   if (config.connectors.github) {
     try {
       await requestJson("github", "https://api.github.com/user", {
+        timeoutMs: config.http.timeoutMs,
         headers: { Authorization: `Bearer ${config.connectors.github}`, Accept: "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28", "User-Agent": "artemis-agent" },
         ...(deps.fetch ? { fetch: deps.fetch } : {}),
       });
@@ -94,7 +95,7 @@ export async function doctor(config: ArtemisConfig, jobs: JobDefinition[], deps:
   if (config.connectors.x) {
     try {
       // GET /2/users/me needs users.read, which posting already requires: https://docs.x.com/x-api/users/user-lookup-me
-      await requestJson("x", "https://api.x.com/2/users/me", { headers: { Authorization: `Bearer ${config.connectors.x}` }, ...(deps.fetch ? { fetch: deps.fetch } : {}) });
+      await requestJson("x", "https://api.x.com/2/users/me", { timeoutMs: config.http.timeoutMs, headers: { Authorization: `Bearer ${config.connectors.x}` }, ...(deps.fetch ? { fetch: deps.fetch } : {}) });
       add("x", "token accepted", true, "GET /2/users/me ok");
     } catch (err) {
       add("x", "token accepted", false, errorMessage(err));

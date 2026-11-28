@@ -9,7 +9,9 @@ export class LinkedInConnector {
   private readonly author: string;
   private readonly version: string;
   private readonly f: FetchLike | undefined;
-  constructor(opts: { token: string; author: string; version: string; fetch?: FetchLike }) {
+  private readonly timeoutMs: number | undefined;
+  constructor(opts: { token: string; author: string; version: string; fetch?: FetchLike; timeoutMs?: number }) {
+    this.timeoutMs = opts.timeoutMs;
     this.token = opts.token;
     this.author = opts.author;
     this.version = opts.version;
@@ -34,6 +36,7 @@ export class LinkedInConnector {
         isReshareDisabledByAuthor: false,
       }),
       ...(this.f ? { fetch: this.f } : {}),
+      ...(this.timeoutMs ? { timeoutMs: this.timeoutMs } : {}),
     });
     const id = res.headers.get("x-restli-id") ?? "";
     return { id, url: `https://www.linkedin.com/feed/update/${id}/` };
