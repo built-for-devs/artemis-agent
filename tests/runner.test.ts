@@ -131,7 +131,7 @@ describe("runner: lock and crash recovery", () => {
     now = new Date("2026-11-27T10:05:00Z");
     const out = await runJob({ job: postJob, force: true }, deps(client, new ScriptedAdapter([]), new MemorySink(), () => now));
     expect(out.status).toBe("refused");
-    expect(out.reason).toMatch(/running/);
+    expect(out.reason).toBe("locked");
     expect(fake.decisions).toHaveLength(0);
   });
 

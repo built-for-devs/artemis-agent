@@ -8,6 +8,7 @@ import { createRedactor } from "../gateway/redact.ts";
 import type { JobDefinition, PreResult } from "../job.ts";
 import { formatRunNotification, postWebhook, shouldNotify } from "../notify/index.ts";
 import type { QuiverClient } from "../quiver/client.ts";
+import { cadenceOf } from "../quiver/client.ts";
 import type { PluginPaths } from "../skills/loader.ts";
 import { startTelemetry, type Telemetry } from "../telemetry/index.ts";
 import type { LogSink } from "../telemetry/logger.ts";
@@ -102,15 +103,15 @@ export async function runJob(req: RunRequest, deps: RunDeps): Promise<RunOutcome
   // Step 1: run_started. Refusals and an expired lock are decided by Quiver.
   let runId: string;
   try {
-    const started = await tel.span("step start", { "artemis.force": Boolean(req.force) }, () => quiver.runStarted(job.name, job.timeoutSec, Boolean(req.force)));
-    if (started.expiredRunId) {
-      tel.log.event("lock.expired", { expired_run_id: started.expiredRunId }, "warn");
+    const started = await tel.span("step start", { "artemis.force": Boolean(req.force) }, () => quiver.runStarted(job.name, job.timeoutSec, Boolean(req.force), cadenceOf(job.schedule)));
+    for (const expiredRunId of started.expiredRunIds) {
+      tel.log.event("lock.expired", { expired_run_id: expiredRunId }, "warn");
       await quiver
         .createDecision({
           type: "answer",
-          question: `${job.name} run ${started.expiredRunId} stopped before it finished (lock expired; host timeout, killed process or a deploy during the run). A fresh run starts now. Anything to change?`,
+          question: `${job.name} run ${expiredRunId} stopped before it finished (lock expired; host timeout, killed process or a deploy during the run). A fresh run starts now. Anything to change?`,
           reason: "failed: lock expired",
-          idempotency_key: `${started.expiredRunId}:lock-expired`,
+          idempotency_key: `${expiredRunId}:lock-expired`,
           created_by: `artemis:${job.skill}`,
           action: { skill: job.skill, params: { job: job.name } },
         })

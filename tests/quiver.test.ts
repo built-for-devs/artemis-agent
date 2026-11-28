@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { AuthError, ForbiddenToolError, QuiverToolError, QuiverUnreachableError } from "../src/errors.ts";
-import { QuiverClient, unwrapList } from "../src/quiver/client.ts";
+import { cadenceOf, QuiverClient, unwrapList } from "../src/quiver/client.ts";
 import { CODE_ONLY_TOOLS, FORBIDDEN_TOOLS, QUIVER_SCOPES, quiverToolsForScopes } from "../src/quiver/tools.ts";
 import { buildRegistry } from "../src/runner/tools.ts";
 import { loadSkill } from "../src/skills/loader.ts";
@@ -48,6 +48,24 @@ describe("Quiver client", () => {
     expect(QuiverClient.mapError(new Error("plain"))).not.toBeInstanceOf(AuthError);
   });
 
+  it("sends the job's cadence to run_started and applies Quiver's already-ran-today refusal", async () => {
+    const { client, fake } = await fakeQuiver();
+    const first = await client.runStarted("weekly-job", 60, false, "weekly");
+    expect(first.status).toBe("started");
+    if (first.status !== "started") throw new Error("not started");
+    fake.tools["run_finished"]!.handler({ run_id: first.runId, status: "done", cost: 0 });
+    expect(await client.runStarted("weekly-job", 60, false, "weekly")).toEqual({ status: "refused", reason: "already_ran_today", expiredRunIds: [] });
+    expect((await client.runStarted("weekly-job", 60, true, "weekly")).status).toBe("started");
+    expect((await client.runStarted("weekly-job-other", 60, false, "other")).status).toBe("started");
+  });
+
+  it("maps a job schedule to its cadence", () => {
+    expect(cadenceOf("daily 07:30")).toBe("daily");
+    expect(cadenceOf("weekly 1 09:45")).toBe("weekly");
+    expect(cadenceOf("every 30m")).toBe("other");
+    expect(cadenceOf(undefined)).toBe("other");
+  });
+
   it("reads typed results", async () => {
     const { client, fake } = await fakeQuiver();
     expect((await client.getContext())["productCategory"]).toBe("Webhook infrastructure");
@@ -56,7 +74,7 @@ describe("Quiver client", () => {
     const started = await client.runStarted("j", 60, false);
     expect(started.status).toBe("started");
     fake.paused.set("p", "auth treg");
-    expect(await client.runStarted("p", 60, false)).toEqual({ status: "refused", reason: "paused: auth treg" });
+    expect(await client.runStarted("p", 60, false)).toEqual({ status: "refused", reason: "paused", expiredRunIds: [] });
     await client.markSeen("s", []);
     await client.markSeen("s", ["a"]);
     expect(await client.lastSeen("s")).toEqual(["a"]);
@@ -85,5 +103,18 @@ describe("Quiver client", () => {
     const { client, fake } = await fakeQuiver();
     fake.failures.set("run_started", "refused: already running");
     expect((await client.runStarted("j", 60, false)).status).toBe("refused");
+  });
+});
+
+describe("create_decision arguments", () => {
+  it("sends skill and { key, label } options the way Quiver Hosted takes them", async () => {
+    const { client, fake } = await fakeQuiver();
+    await client.createDecision({ type: "pick_one", question: "Which?", options: ["Delivery you can see", "The webhook layer"], idempotency_key: "k1", created_by: "artemis:positioning-memo" });
+    const sent = fake.decisions[0];
+    expect(sent?.["skill"]).toBe("artemis:positioning-memo");
+    expect(sent?.["options"]).toEqual([
+      { key: "delivery-you-can-see", label: "Delivery you can see" },
+      { key: "the-webhook-layer", label: "The webhook layer" },
+    ]);
   });
 });

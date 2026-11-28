@@ -13,6 +13,7 @@ export const DecisionSchema = z
     question: z.string().default(""),
     status: z.enum(["pending", "answered", "done", "failed"]),
     created_by: z.string().nullish(),
+    skill: z.string().nullish(),
     recommend: z.string().nullish(),
     score: z.number().nullish(),
     options: z.array(z.unknown()).nullish(),
@@ -45,9 +46,24 @@ export interface NewDecision {
   created_by: string;
 }
 
+/** A pick_one option's key: a lowercase slug of its label. */
+export function optionKey(label: string): string {
+  const slug = label.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 60);
+  return slug || "option";
+}
+
 export type RunStarted =
-  | { status: "started"; runId: string; expiredRunId?: string }
-  | { status: "refused"; reason: string; expiredRunId?: string };
+  | { status: "started"; runId: string; expiredRunIds: string[] }
+  | { status: "refused"; reason: string; expiredRunIds: string[] };
+
+/** The job's cadence, which Quiver uses for the already-ran-today refusal. */
+export type RunCadence = "daily" | "weekly" | "other";
+
+export function cadenceOf(schedule: string | undefined): RunCadence {
+  if (!schedule) return "other";
+  const head = schedule.trim().split(/\s+/)[0]?.toLowerCase();
+  return head === "daily" || head === "weekly" ? head : "other";
+}
 
 export interface MetricPoint {
   value: number;
@@ -163,24 +179,26 @@ export class QuiverClient {
 
   // ---- Run state -------------------------------------------------------------
 
-  async runStarted(job: string, timeoutSec: number, force: boolean): Promise<RunStarted> {
+  async runStarted(job: string, timeoutSec: number, force: boolean, schedule: RunCadence = "other"): Promise<RunStarted> {
     let raw: unknown;
     try {
-      raw = await this.call("run_started", { job, timeout_sec: timeoutSec, force });
+      raw = await this.call("run_started", { job, timeout_sec: timeoutSec, schedule, force });
     } catch (err) {
       if (err instanceof QuiverToolError && /refus|already|running|paused|locked/i.test(err.message)) {
-        return { status: "refused", reason: err.message };
+        return { status: "refused", reason: err.message, expiredRunIds: [] };
       }
       throw err;
     }
     const r = (raw ?? {}) as Record<string, unknown>;
-    const expired = (r["expired_run_id"] ?? (r["expired"] as Record<string, unknown> | undefined)?.["run_id"]) as string | undefined;
+    const listed = Array.isArray(r["expired_run_ids"]) ? (r["expired_run_ids"] as unknown[]).map(String) : [];
+    const single = r["expired_run_id"];
+    const expiredRunIds = typeof single === "string" && !listed.includes(single) ? [...listed, single] : listed;
     if (r["refused"] === true || r["status"] === "refused") {
-      return { status: "refused", reason: String(r["reason"] ?? "refused"), ...(expired ? { expiredRunId: expired } : {}) };
+      return { status: "refused", reason: String(r["reason"] ?? "refused"), expiredRunIds };
     }
     const runId = (r["run_id"] ?? r["id"]) as string | undefined;
     if (!runId) throw new QuiverToolError("run_started", `no run_id in response: ${JSON.stringify(raw)}`);
-    return { status: "started", runId, ...(expired ? { expiredRunId: expired } : {}) };
+    return { status: "started", runId, expiredRunIds };
   }
 
   async runFinished(input: {
@@ -245,7 +263,12 @@ export class QuiverClient {
   // ---- Decisions -------------------------------------------------------------
 
   async createDecision(d: NewDecision): Promise<string> {
-    const raw = (await this.call("create_decision", { ...d })) as Record<string, unknown> | null;
+    // Quiver Hosted's create_decision names the raising skill `skill` and takes
+    // pick_one options as { key, label }.
+    const { created_by, options, ...rest } = d;
+    const args: Record<string, unknown> = { ...rest, skill: created_by };
+    if (options) args["options"] = options.map((label) => ({ key: optionKey(label), label }));
+    const raw = (await this.call("create_decision", args)) as Record<string, unknown> | null;
     const id = (raw?.["id"] ?? (raw?.["decision"] as Record<string, unknown> | undefined)?.["id"]) as string | undefined;
     if (!id) throw new QuiverToolError("create_decision", `no id in response: ${JSON.stringify(raw)}`);
     return id;

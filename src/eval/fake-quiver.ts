@@ -188,7 +188,7 @@ export class FakeQuiver {
         },
       },
       // Run state
-      run_started: { description: "Start a run.", handler: (a) => this.runStarted(String(a["job"]), Number(a["timeout_sec"] ?? 600), Boolean(a["force"])) },
+      run_started: { description: "Start a run.", handler: (a) => this.runStarted(String(a["job"]), Number(a["timeout_sec"] ?? 600), Boolean(a["force"]), typeof a["schedule"] === "string" ? a["schedule"] : undefined) },
       run_finished: {
         description: "Finish a run.",
         handler: (a) => {
@@ -225,21 +225,25 @@ export class FakeQuiver {
     return t;
   }
 
-  runStarted(job: string, timeoutSec: number, force: boolean): Record<string, unknown> {
+  // Mirrors Quiver Hosted's run_started: { run_id, expired_run_ids } or
+  // { refused: true, reason: "paused" | "locked" | "already_ran_today", expired_run_ids }.
+  runStarted(job: string, timeoutSec: number, force: boolean, schedule?: string): Record<string, unknown> {
     const now = this.now();
-    if (this.paused.has(job)) return { refused: true, reason: `paused: ${this.paused.get(job)}` };
+    if (this.paused.has(job)) return { refused: true, reason: "paused", paused_reason: this.paused.get(job), expired_run_ids: [] };
     let expired: string | undefined;
     const running = this.runs.find((r) => r.job === job && r.status === "running");
     if (running) {
-      if (Date.parse(running.lock_until) > now.getTime()) return { refused: true, reason: `run ${running.id} is running; lock expires ${running.lock_until}` };
+      if (Date.parse(running.lock_until) > now.getTime()) return { refused: true, reason: "locked", running_run_id: running.id, lock_until: running.lock_until, expired_run_ids: [] };
       running.status = "failed";
       running.error = "lock expired";
       running.finished_at = now.toISOString();
       expired = running.id;
     }
     const today = now.toISOString().slice(0, 10);
-    if (!force && this.dailyJobs.has(job) && this.runs.some((r) => r.job === job && r.status === "done" && (r.finished_at ?? "").startsWith(today))) {
-      return { refused: true, reason: "already finished today", ...(expired ? { expired_run_id: expired } : {}) };
+    const cadenced = schedule === "daily" || schedule === "weekly" || this.dailyJobs.has(job);
+    const expiredIds = expired ? [expired] : [];
+    if (!force && cadenced && this.runs.some((r) => r.job === job && r.status === "done" && (r.finished_at ?? "").startsWith(today))) {
+      return { refused: true, reason: "already_ran_today", expired_run_ids: expiredIds };
     }
     const run: FakeRun = {
       id: this.id("run"),
@@ -249,7 +253,7 @@ export class FakeQuiver {
       lock_until: new Date(now.getTime() + (timeoutSec + 300) * 1000).toISOString(),
     };
     this.runs.push(run);
-    return { run_id: run.id, ...(expired ? { expired_run_id: expired } : {}) };
+    return { run_id: run.id, expired_run_ids: expiredIds };
   }
 
   /** Answers a decision the way a person does in Quiver's UI (test helper). */

@@ -22,10 +22,21 @@ function stripPrefix(skill: string): string {
   return skill.replace(/^artemis:/, "");
 }
 
+/** Quiver answers a pick_one with { choice: "pick", text: <option key> }; map the key back to its label. */
+export function chosenOption(d: Decision): string | null {
+  const a = d.answer;
+  if (!a) return null;
+  const key = a.choice === "pick" ? a.text : typeof a.choice === "string" ? a.choice : a.text;
+  if (!key) return null;
+  const opts = (d.options ?? []) as { key?: string; label?: string }[];
+  const hit = opts.find((o) => o && typeof o === "object" && o.key === key);
+  return hit?.label ?? key;
+}
+
 export function planFor(d: Decision): CarryPlan {
   const action = d.action ?? null;
   const params = action?.params ?? {};
-  const originating = stripPrefix(action?.skill ?? d.created_by ?? "");
+  const originating = stripPrefix(action?.skill ?? d.skill ?? d.created_by ?? "");
   const base = { decision_id: d.id, artifact_id: params["artifact_id"] ?? null };
 
   if (action?.skill === RESUME_SKILL) {
@@ -47,7 +58,7 @@ export function planFor(d: Decision): CarryPlan {
     }
     case "pick_one": {
       if (!originating) return { kind: "invalid", reason: "no originating skill" };
-      return { kind: "rerun", skill: originating, inputs: { ...params, ...base, chosen: d.answer?.choice ?? d.answer?.text ?? null } };
+      return { kind: "rerun", skill: originating, inputs: { ...params, ...base, chosen: chosenOption(d) } };
     }
     case "answer": {
       if (!originating) return { kind: "invalid", reason: "no originating skill" };

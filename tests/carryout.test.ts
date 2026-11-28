@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { BACKOFF_MS, RateLimitStop, withBackoff } from "../src/carryout/backoff.ts";
 import { runCarryout, waitNote } from "../src/carryout/index.ts";
-import { isYes, planFor, RESUME_SKILL } from "../src/carryout/route.ts";
+import { chosenOption, isYes, planFor, RESUME_SKILL } from "../src/carryout/route.ts";
 import { Outbound } from "../src/connectors/index.ts";
 import { AuthError, RateLimitError } from "../src/errors.ts";
 import type { Decision } from "../src/quiver/client.ts";
@@ -201,5 +201,29 @@ describe("carry-out cycle", () => {
     const summary = await runCarryout({ quiver: client, outbound, rerunSkill: async () => ({}), sleep: async () => undefined, now: fixedNow() });
     expect(summary.failed).toEqual([id]);
     expect(String(fake.decisions.find((x) => x.id === id)!["error"])).toMatch(/not configured/);
+  });
+});
+
+describe("Quiver Hosted decision shapes", () => {
+  it("maps a pick answer's option key back to its label", () => {
+    const d = {
+      id: "d1",
+      type: "pick_one",
+      question: "Which positioning?",
+      status: "answered",
+      skill: "artemis:positioning-memo",
+      options: [
+        { key: "the-webhook-layer", label: "The webhook layer" },
+        { key: "delivery-you-can-see", label: "Delivery you can see" },
+      ],
+      answer: { choice: "pick", text: "delivery-you-can-see" },
+    } as unknown as Decision;
+    expect(chosenOption(d)).toBe("Delivery you can see");
+    expect(planFor(d)).toMatchObject({ kind: "rerun", skill: "positioning-memo", inputs: { chosen: "Delivery you can see" } });
+  });
+
+  it("finds the originating skill from the decision's skill field when the action names none", () => {
+    const d = { id: "d2", type: "answer", question: "Q?", status: "answered", skill: "artemis:weekly-report", answer: { choice: "text", text: "skip the paid channel" } } as unknown as Decision;
+    expect(planFor(d)).toMatchObject({ kind: "rerun", skill: "weekly-report", inputs: { answer: "skip the paid channel" } });
   });
 });

@@ -164,7 +164,7 @@ export async function runSkill(input: SkillRunInput, deps: SkillRunDeps): Promis
       routed = route(score, thresholds, { isPublic: skill.contract.public, redrafted: true });
     }
     tel.log.event("score", { score: score.score, total: score.total, max: score.max, auto_low: score.autoLow, route: routed });
-    await logScoreOnArtifact(quiver, finish.artifact_id, score, tel);
+    await logScoreOnArtifact(quiver, finish.artifact_id, score, (skill.contract.outputType ?? "none").split(",")[0]!.trim(), tel);
   } else if (skill.contract.public && finish.output.trim()) {
     routed = "decision";
   }
@@ -271,12 +271,19 @@ async function findTodaysArtifact(quiver: QuiverClient, skill: string, audience:
   }
 }
 
-async function logScoreOnArtifact(quiver: QuiverClient, artifactId: string | undefined, score: ScoreResult, tel: Telemetry): Promise<void> {
+// Quiver Hosted's update_artifact takes score: { value, max, rubric_output_type, reason, sure_no_hits[] }.
+async function logScoreOnArtifact(quiver: QuiverClient, artifactId: string | undefined, score: ScoreResult, outputType: string, tel: Telemetry): Promise<void> {
   if (!artifactId) return;
   try {
     await quiver.call("update_artifact", {
-      id: artifactId,
-      metadata: { artemis_score: score.score, artemis_score_total: `${score.total}/${score.max}`, artemis_score_reason: score.biggestReason },
+      artifact_id: artifactId,
+      score: {
+        value: score.score,
+        max: 10,
+        rubric_output_type: outputType,
+        reason: score.biggestReason,
+        sure_no_hits: score.sureNo.filter((s) => s.hit).map((s) => s.line),
+      },
     });
   } catch (err) {
     tel.log.event("score.log_failed", { artifact_id: artifactId, error: err instanceof Error ? err.message : String(err) }, "warn");
