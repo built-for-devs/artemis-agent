@@ -248,7 +248,7 @@ async function main(): Promise<void> {
   if (jobs.length === 0) usage("no evals selected");
   mkdirSync(RESULTS_DIR, { recursive: true });
   const startedAt = new Date().toISOString();
-  const file = join(RESULTS_DIR, `${startedAt.replace(/[:.]/g, "-")}.json`);
+  const file = join(RESULTS_DIR, `${startedAt.replace(/[:.]/g, "-")}-${process.pid}.json`);
   const meta = { startedAt, pluginDir: opts.pluginDir, pluginCommit: pluginCommit(opts.pluginDir), fixtureDir: opts.fixtureDir, model: opts.model ?? "default", graderModel: opts.graderModel ?? "default", maxTurns: opts.maxTurns };
   process.stdout.write(`Running ${jobs.length} evals across ${opts.skills.length} skills, ${opts.concurrency} at a time. Results: ${file}\n`);
   const done: EvalRecord[] = [];

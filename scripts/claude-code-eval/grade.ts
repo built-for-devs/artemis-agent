@@ -42,11 +42,13 @@ const GRADER_SYSTEM = [
   "Return one result per assertion, in the order given, with the assertion text copied exactly and a one-line reason.",
 ].join(" ");
 
-const MAX_LOG_CHARS = 30_000;
+const MAX_LOG_CHARS = 60_000;
+// Large enough to show a whole get_context result, so assertions about reading context fields can be judged.
+const MAX_RESULT_CHARS = 3000;
 
 function formatCalls(calls: QuiverCall[]): string {
   if (calls.length === 0) return "(no Quiver calls)";
-  const text = calls.map((c) => `${c.seq}. ${c.tool}(${JSON.stringify(c.args)}) -> ${c.ok ? "ok" : "ERROR"}: ${c.result.slice(0, 600)}`).join("\n");
+  const text = calls.map((c) => `${c.seq}. ${c.tool}(${JSON.stringify(c.args)}) -> ${c.ok ? "ok" : "ERROR"}: ${c.result.slice(0, MAX_RESULT_CHARS)}`).join("\n");
   return text.length > MAX_LOG_CHARS ? `${text.slice(0, MAX_LOG_CHARS)}\n...(truncated)` : text;
 }
 
