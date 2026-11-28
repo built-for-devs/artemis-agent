@@ -253,7 +253,9 @@ describe("fake analytics and search-console sources", () => {
     const q = body(answerSource("search-console", "get_queries", { site: "sc-domain:relaywire.dev", from: "2026-11-17", to: "2026-11-23" }, w));
     const clicks = w.metrics.find((m) => m["metric"] === "search_clicks_7d" && String(m["captured_at"]).startsWith("2026-11-23"))?.["value"] as number;
     const listed = q.rows.reduce((a: number, r: { clicks: number }) => a + r.clicks, 0);
-    expect(listed).toBe(Math.round(clicks * 0.7));
+    expect(listed).toBe(clicks);
+    const pageTotal = body(answerSource("search-console", "get_pages", { from: "2026-11-17", to: "2026-11-23" }, w)).rows.reduce((a: number, r: { clicks: number }) => a + r.clicks, 0);
+    expect(pageTotal).toBe(clicks);
     expect(q.rows[0]).toMatchObject({ query: "relaywire" });
     expect(q.rows.every((r: { ctr: number; position: number }) => r.ctr > 0 && r.ctr < 1 && r.position >= 1)).toBe(true);
     const pages = body(answerSource("search-console", "get_pages", { from: "2026-11-17", to: "2026-11-23", limit: 2 }, w));

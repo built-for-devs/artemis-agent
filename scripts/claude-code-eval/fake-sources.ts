@@ -247,21 +247,20 @@ function limitOf(args: Row): number {
   return n;
 }
 
-/** Average position for a query on a day: stable per query, drifting a little week to week. */
-function position(query: string, i: number, days: number[]): number {
-  const base = i === 0 ? 1.2 : 2 + unit(query) * 9;
-  const drift = (unit(`${query}|${isoDay(days[0]!).slice(0, 8)}`) - 0.5) * 0.8;
-  return Number(Math.max(1, base + drift).toFixed(1));
+/** Average position for a query: stable per query, so a position moves only when the fixture's numbers do. */
+function position(query: string, i: number): number {
+  return Number((i === 0 ? 1.2 : 2 + unit(query) * 9).toFixed(1));
 }
 
 function queryRows(ws: Workspace, days: number[]) {
   const qs = searchQueries(ws);
   const t = searchTotals(ws, days);
-  // The listed queries carry 70% of the property's clicks; the rest is the long tail.
-  const clicks = split(Math.round(t.clicks * 0.7), qs.map((q) => q.w));
-  const impressions = split(Math.round(t.impressions * 0.55), qs.map((q, i) => q.w * (i === 0 ? 0.5 : 1.4)));
+  // The listed queries carry all of the property's clicks and impressions, so query and page
+  // totals equal the search_clicks_7d and search_impressions_7d snapshots for the same days.
+  const clicks = split(t.clicks, qs.map((q) => q.w));
+  const impressions = split(t.impressions, qs.map((q, i) => q.w * (i === 0 ? 0.5 : 1.4)));
   return qs
-    .map((q, i) => ({ query: q.query, page: q.page, clicks: clicks[i]!, impressions: impressions[i]!, ctr: impressions[i] ? Number((clicks[i]! / impressions[i]!).toFixed(4)) : 0, position: position(q.query, i, days) }))
+    .map((q, i) => ({ query: q.query, page: q.page, clicks: clicks[i]!, impressions: impressions[i]!, ctr: impressions[i] ? Number((clicks[i]! / impressions[i]!).toFixed(4)) : 0, position: position(q.query, i) }))
     .filter((r) => r.impressions > 0);
 }
 
