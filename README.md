@@ -5,7 +5,7 @@ The Artemis agent runs the Artemis plugin's skills unattended against a Quiver H
 It holds no marketing state, memory or run state. Context, research, artifacts, decisions, memory, locks, dedupe keys and spend all live in Quiver. The agent writes to disk only its own run logs, plus the scheduler config that `artemis schedule install` is named for.
 
 - TypeScript, ESM, Node 22 or newer. MIT.
-- Skills come from the plugin package (`artemis-plugin`, an npm git dependency on `tessak22/artemis#build`), so each skill has one copy. A job file is a thin pointer to a skill plus a schedule, tools and limits.
+- Skills come from the plugin package (`artemis-plugin`, an npm git dependency on `tessak22/artemis#main`), so each skill has one copy. A job file is a thin pointer to a skill plus a schedule, tools and limits.
 - One code path on every host: the agent loop runs in-process through the gateway. It never shells out to a CLI agent.
 
 ## Rules the code enforces
@@ -26,7 +26,7 @@ npm run build
 node dist/src/cli.js doctor
 ```
 
-`npm install` fetches the plugin from `github:tessak22/artemis#build`. To run against a local plugin checkout instead, set `ARTEMIS_SKILLS_DIR` to the checkout's root (the folder holding `skills/` and `adapters/`).
+`npm install` fetches the plugin from `github:tessak22/artemis#main`. To run against a local plugin checkout instead, set `ARTEMIS_SKILLS_DIR` to the checkout's root (the folder holding `skills/` and `adapters/`).
 
 ## Config
 
