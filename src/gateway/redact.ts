@@ -1,4 +1,5 @@
 // Removes keys and tokens from anything before it is logged or exported.
+import type { Message } from "./types.ts";
 
 const PATTERNS: RegExp[] = [
   /sk-ant-[A-Za-z0-9_-]{8,}/g,
@@ -34,4 +35,17 @@ export function createRedactor(secrets: string[]): Redactor {
     return out;
   };
   return (value) => walk(value, 0);
+}
+
+/** Tools whose results are connector data (patches): never written to a log, whatever logs.content says. */
+export const UNLOGGED_TOOL_RESULTS: readonly string[] = Object.freeze(["github_commit", "github_compare"]);
+
+/** Messages as they may be logged: connector tool results replaced by their size. */
+export function loggableMessages(messages: Message[]): Message[] {
+  return messages.map((m) => ({
+    ...m,
+    content: m.content.map((p) =>
+      p.type === "tool_result" && UNLOGGED_TOOL_RESULTS.includes(p.name) ? { ...p, output: `[${p.name} result omitted: ${p.output.length} chars]` } : p,
+    ),
+  }));
 }

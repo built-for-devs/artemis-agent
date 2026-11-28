@@ -70,6 +70,11 @@ const ModelsSchema = z
     path: ["spend"],
   });
 
+const RepoSchema = z
+  .string()
+  .regex(/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/, "repos are owner/name")
+  .refine((r) => !r.includes(".."), "repos must not contain ..");
+
 const GovernanceSchema = z.object({
   kind: z.literal("swytchcode"),
   url: z.url(),
@@ -88,7 +93,9 @@ export const ConfigSchema = z.object({
   carryout: z.object({ everyMinutes: z.number().int().min(1).max(1440).default(30) }).prefault({}),
   watch: z
     .object({
-      repos: z.array(z.string().regex(/^[\w.-]+\/[\w.-]+$/, "repos are owner/name")).default([]),
+      repos: z.array(RepoSchema).default([]),
+      /** Site repos the agent may open pull requests against, besides the watched repos. */
+      siteRepos: z.array(RepoSchema).default([]),
       branch: z.string().min(1).default("main"),
       deployHookSecret: z.string().min(16, "deployHookSecret must be at least 16 characters").optional(),
     })
@@ -108,7 +115,12 @@ export const ConfigSchema = z.object({
   treg: z.object({ token: z.string().min(1).optional(), org: z.string().min(1).optional() }).prefault({}),
   notify: z.object({ webhook: z.url().optional() }).prefault({}),
   logs: z
-    .object({ dir: z.string().min(1).default("runs"), retentionDays: z.number().int().positive().default(30) })
+    .object({
+      dir: z.string().min(1).default("runs"),
+      retentionDays: z.number().int().positive().default(30),
+      /** Log prompts and model output. Off by default: logs carry sizes, hashes and ids. */
+      content: z.boolean().default(false),
+    })
     .prefault({}),
   vercel: z.object({ plan: z.enum(["hobby", "pro"]).default("hobby") }).prefault({}),
   timezone: z.string().refine(isTimeZone, "timezone must be an IANA zone such as Europe/Dublin").default("UTC"),

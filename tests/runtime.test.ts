@@ -98,7 +98,7 @@ describe("agent loop and tools", () => {
       if (url.includes("api.github.com")) return Response.json({ sha: "s", commit: { message: "m" }, files: [], total_commits: 1 });
       return new Response("<html>hi</html>", { headers: { "content-type": "text/html" } });
     };
-    const config = makeConfig({ treg: { token: "tt_123" }, connectors: { github: "ghp_123456789012345678901234" } });
+    const config = makeConfig({ treg: { token: "tt_123" }, connectors: { github: "ghp_123456789012345678901234" }, watch: { repos: ["o/r"] } });
     const page = {
       resolve: async () => [{ address: "93.184.216.34", family: 4 as const }],
       transport: async () => ({ status: 200, headers: { "content-type": "text/html" }, body: (async function* () { yield new TextEncoder().encode("<html>hi</html>"); })() }),

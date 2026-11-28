@@ -4,6 +4,7 @@ import type { ArtemisConfig, Provider } from "../config.ts";
 import { ConfigError, SpendCapError } from "../errors.ts";
 import type { Telemetry } from "../telemetry/index.ts";
 import { costOf, priceFor } from "./prices.ts";
+import { loggableMessages } from "./redact.ts";
 import { AnthropicAdapter } from "./providers/anthropic.ts";
 import { GoogleAdapter } from "./providers/google.ts";
 import { OPENROUTER_BASE_URL, OpenAIAdapter } from "./providers/openai.ts";
@@ -108,7 +109,7 @@ export class Gateway {
       this.telemetry?.log.event("gateway.call", {
         ...traceRow,
         system: req.system,
-        messages: req.messages,
+        messages: loggableMessages(req.messages),
         output: res.text,
         tool_calls: res.toolCalls.map((c) => c.name),
       });

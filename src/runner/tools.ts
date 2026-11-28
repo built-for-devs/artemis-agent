@@ -5,6 +5,7 @@ import { z } from "zod";
 import { TregClient } from "../adapters/treg/index.ts";
 import type { ArtemisConfig } from "../config.ts";
 import { GitHubConnector } from "../connectors/github.ts";
+import { assertAllowedRepo, assertRef } from "../connectors/repos.ts";
 import type { FetchLike } from "../connectors/http.ts";
 import { errorMessage } from "../errors.ts";
 import type { ToolCall, ToolDef } from "../gateway/types.ts";
@@ -226,25 +227,34 @@ export async function buildRegistry(opts: RegistryOptions): Promise<ToolRegistry
 
   if (opts.scopes.includes("repo.read") && opts.config.connectors.github) {
     const gh = new GitHubConnector({ token: opts.config.connectors.github, ...f });
+    const config = opts.config;
     reg.add(
       {
         name: "github_commit",
-        description: "Read one commit of a watched repo: message and changed files with patches.",
+        description: "Read one commit of a watched repo: message and changed files with patches (long patches are cut).",
         inputSchema: { type: "object", properties: { repo: { type: "string" }, sha: { type: "string" } }, required: ["repo", "sha"] },
       },
-      async (input) => gh.getCommit(String(input["repo"]), String(input["sha"])),
+      async (input) => {
+        const repo = assertAllowedRepo(config, String(input["repo"] ?? ""));
+        const commit = await gh.getCommit(repo, assertRef(String(input["sha"] ?? "")));
+        return { ...commit, files: commit.files.map(cutPatch) };
+      },
     );
     reg.add(
       {
         name: "github_compare",
-        description: "Compare two refs of a watched repo: changed files with patches.",
+        description: "Compare two refs of a watched repo: changed files with patches (long patches are cut).",
         inputSchema: {
           type: "object",
           properties: { repo: { type: "string" }, base: { type: "string" }, head: { type: "string" } },
           required: ["repo", "base", "head"],
         },
       },
-      async (input) => gh.compare(String(input["repo"]), String(input["base"]), String(input["head"])),
+      async (input) => {
+        const repo = assertAllowedRepo(config, String(input["repo"] ?? ""));
+        const cmp = await gh.compare(repo, assertRef(String(input["base"] ?? "")), assertRef(String(input["head"] ?? "")));
+        return { ...cmp, files: cmp.files.map(cutPatch) };
+      },
     );
   }
 
@@ -275,6 +285,14 @@ export async function fetchPage(url: string, userAgent?: string, deps: SafeFetch
 }
 
 const PAGE_BODY_CHARS = 60_000;
+
+/** Longest patch per file the model sees. */
+export const PATCH_PROMPT_CHARS = 4_000;
+
+function cutPatch<T extends { patch?: string }>(file: T): T & { patch_truncated?: boolean } {
+  if (!file.patch || file.patch.length <= PATCH_PROMPT_CHARS) return file;
+  return { ...file, patch: `${file.patch.slice(0, PATCH_PROMPT_CHARS)}\n[patch cut at ${PATCH_PROMPT_CHARS} characters]`, patch_truncated: true };
+}
 
 function stripSchema(schema: Record<string, unknown>): Record<string, unknown> {
   const { $schema: _schema, ...rest } = schema;
