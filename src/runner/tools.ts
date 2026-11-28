@@ -284,7 +284,7 @@ export async function buildRegistry(opts: RegistryOptions): Promise<ToolRegistry
 
 /** GET a public page for the model, through the SSRF guard in safe-fetch.ts. */
 export async function fetchPage(url: string, userAgent?: string, deps: SafeFetchDeps = {}): Promise<unknown> {
-  const res = await safeFetch(url, { headers: { "User-Agent": userAgent ?? "artemis-agent (+https://github.com/tessak22/artemis-agent)" } }, deps);
+  const res = await safeFetch(url, { headers: { "User-Agent": userAgent ?? "artemis-agent (+https://github.com/built-for-devs/artemis-agent)" } }, deps);
   return {
     url: res.url,
     status: res.status,

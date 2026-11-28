@@ -27,7 +27,7 @@ Five rules hold in the code:
 
 ## Quick start
 
-1. **Check the prerequisites.** You need Node.js 22.15.0 or later and git. `npm install` fetches the Artemis plugin over SSH (the lockfile pins `git+ssh://git@github.com/tessak22/artemis.git`), so your machine needs a GitHub SSH key.
+1. **Check the prerequisites.** You need Node.js 22.15.0 or later and git. `npm install` fetches the Artemis plugin over SSH (the lockfile pins `git+ssh://git@github.com/built-for-devs/artemis.git`), so your machine needs a GitHub SSH key.
 
 2. **Clone and install.**
 
