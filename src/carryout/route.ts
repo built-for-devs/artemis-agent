@@ -1,0 +1,61 @@
+// Answered decision → what carry-out does with it. Pure; every outcome is listed.
+import { OutboundActionSchema, type OutboundAction } from "../connectors/index.ts";
+import type { Decision } from "../quiver/client.ts";
+
+export type CarryPlan =
+  | { kind: "outbound"; action: OutboundAction }
+  | { kind: "complete_no" }
+  | { kind: "resume_job"; job: string }
+  | { kind: "rerun"; skill: string; inputs: Record<string, unknown> }
+  | { kind: "invalid"; reason: string };
+
+export const RESUME_SKILL = "artemis:resume-job";
+
+export function isYes(answer: Decision["answer"]): boolean {
+  const choice = answer?.choice;
+  if (choice === true) return true;
+  if (typeof choice === "string") return /^(yes|y|approve|approved|ok)$/i.test(choice.trim());
+  return false;
+}
+
+function stripPrefix(skill: string): string {
+  return skill.replace(/^artemis:/, "");
+}
+
+export function planFor(d: Decision): CarryPlan {
+  const action = d.action ?? null;
+  const params = action?.params ?? {};
+  const originating = stripPrefix(action?.skill ?? d.created_by ?? "");
+  const base = { decision_id: d.id, artifact_id: params["artifact_id"] ?? null };
+
+  if (action?.skill === RESUME_SKILL) {
+    if (d.type === "yes_no" && !isYes(d.answer)) return { kind: "complete_no" };
+    const job = params["job"];
+    return typeof job === "string" ? { kind: "resume_job", job } : { kind: "invalid", reason: "resume-job action without a job" };
+  }
+
+  switch (d.type) {
+    case "yes_no": {
+      if (!isYes(d.answer)) return { kind: "complete_no" };
+      if (typeof params["connector"] === "string") {
+        const parsed = OutboundActionSchema.safeParse(params);
+        if (!parsed.success) return { kind: "invalid", reason: `outbound action params are invalid: ${parsed.error.issues.map((i) => i.path.join(".") + " " + i.message).join("; ")}` };
+        return { kind: "outbound", action: parsed.data };
+      }
+      if (!originating) return { kind: "invalid", reason: "no skill named in the action" };
+      return { kind: "rerun", skill: originating, inputs: { ...params, ...base, approved: true } };
+    }
+    case "pick_one": {
+      if (!originating) return { kind: "invalid", reason: "no originating skill" };
+      return { kind: "rerun", skill: originating, inputs: { ...params, ...base, chosen: d.answer?.choice ?? d.answer?.text ?? null } };
+    }
+    case "answer": {
+      if (!originating) return { kind: "invalid", reason: "no originating skill" };
+      return { kind: "rerun", skill: originating, inputs: { ...params, ...base, answer: d.answer?.text ?? d.answer?.choice ?? "" } };
+    }
+    case "yes_with_changes": {
+      if (!originating) return { kind: "invalid", reason: "no originating skill" };
+      return { kind: "rerun", skill: originating, inputs: { ...params, ...base, changes: d.answer?.note ?? d.answer?.text ?? "" } };
+    }
+  }
+}
