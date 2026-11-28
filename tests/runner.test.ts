@@ -93,6 +93,9 @@ describe("runner: a full run", () => {
 
   it("computes noted deltas and ranges from metric history and marks seen after success", async () => {
     const { fake, client } = await fakeQuiver();
+    // This test's own history replaces the fixture's search_clicks_28d series.
+    const others = fake.metrics.filter((m) => m["metric"] !== "search_clicks_28d");
+    fake.metrics.splice(0, fake.metrics.length, ...others);
     for (let i = 0; i < 8; i += 1) fake.metrics.push({ source: "search_console", metric: "search_clicks_28d", value: 10 + i, captured_at: `2026-11-1${i}` });
     const job = defineJob({ ...reportJob, pre: async () => ({ markSeen: [{ source: "listening", keys: ["m1", "m2"] }] }) });
     const adapter = new ScriptedAdapter([

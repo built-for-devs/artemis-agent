@@ -72,9 +72,9 @@ describe("fake Quiver tools in Quiver Hosted's shapes", () => {
     expect((await call(f, "create_decision", { type: "pick_one", question: "Which?", options: [{ key: "a", label: "A" }] })).text).toMatch(/at least two options/);
   });
 
-  it("keeps eight weekly visibility runs and computes the trend", async () => {
+  it("keeps ten weekly visibility runs and computes the trend", async () => {
     const hist = (await call(fake(), "get_visibility_history", { set: "webhook-delivery" })).body;
-    expect(hist.runs).toHaveLength(8);
+    expect(hist.runs).toHaveLength(10);
     expect(hist.trend).toMatchObject({ score: 37.5, vsPrevious: -0.7 });
     const res = await call(fake(), "record_visibility_run", { set: "nope", answers: [{ prompt: "p", group: "branded", engine: "chatgpt" }] });
     expect(res.text).toMatch(/No prompt set 'nope'/);
@@ -219,7 +219,7 @@ describe("fake analytics and search-console sources", () => {
     expect(eventKind(w, "$pageview")).toBe("sessions");
     expect(eventKind(w, "checkout")).toBeNull();
     const daily = body(answerSource("analytics", "query_events", { event: "user_signed_up", from: "2026-11-24", to: "2026-11-27", interval: "day" }, w));
-    const snap = (d: string) => w.metrics.find((m) => m["metric"] === "signups_day" && String(m["captured_at"]).startsWith(d))?.["value"];
+    const snap = (d: string) => w.metrics.find((m) => m["metric"] === "signups_1d" && String(m["captured_at"]).startsWith(d))?.["value"];
     expect(daily.rows.map((r: { period: string; events: number }) => [r.period, r.events])).toEqual([["2026-11-24", snap("2026-11-24")], ["2026-11-25", snap("2026-11-25")], ["2026-11-26", snap("2026-11-26")]]);
     // A weekly snapshot spreads over the seven days that end on its capture day.
     const week = body(answerSource("analytics", "query_events", { event: "$pageview", from: "2026-10-27", to: "2026-11-02" }, w));
@@ -232,8 +232,35 @@ describe("fake analytics and search-console sources", () => {
   });
 
   it("follows an overlay's metric rows, so a doubled day reads doubled", () => {
-    const w = mergeOverlay(ws(), { "metrics+": [{ source: "analytics", metric: "signups_day", value: 9, unit: "count", period: "day", captured_at: "2026-11-26T23:00:00.000Z" }] });
+    const w = mergeOverlay(ws(), { "metrics+": [{ source: "analytics", metric: "signups_1d", value: 9, unit: "count", period: "day", captured_at: "2026-11-26T23:00:00.000Z" }] });
     expect(body(answerSource("analytics", "query_events", { event: "user_signed_up", from: "2026-11-26", to: "2026-11-26" }, w)).total_events).toBe(9);
+  });
+
+  it("serves an overlay's method.md slugs: 1d days, 28-day windows and the average position", () => {
+    const at = (d: string) => `${d}T23:00:00.000Z`;
+    const row = (source: string, metric: string, value: number, period: string, d: string) => ({ source, metric, value, unit: "x", period, captured_at: at(d), run_id: null });
+    const w = mergeOverlay(ws(), {
+      metrics: [
+        row("analytics", "sessions_1d", 832, "day", "2026-11-26"),
+        row("analytics", "signups_1d", 4, "day", "2026-11-26"),
+        row("analytics", "signups_28d", 110, "28d", "2026-11-26"),
+        row("search_console", "search_clicks_28d", 5660, "28d", "2026-11-26"),
+        row("search_console", "search_impressions_28d", 176000, "28d", "2026-11-26"),
+        row("search_console", "average_position_28d", 14.2, "28d", "2026-11-26"),
+      ],
+    });
+    const ev = (args: Record<string, unknown>) => body(answerSource("analytics", "query_events", args, w));
+    expect(ev({ event: "$pageview", from: "2026-11-26", to: "2026-11-26" }).total_events).toBe(832);
+    expect(ev({ event: "user_signed_up", from: "2026-10-30", to: "2026-11-26" }).total_events).toBe(110);
+    expect(ev({ event: "user_signed_up", from: "2026-10-30", to: "2026-11-26", breakdown: "$referring_domain" }).rows.reduce((a: number, r: { events: number }) => a + r.events, 0)).toBe(110);
+    // With an interval each day reads its own value: here only the 1d day and the 28d spread.
+    expect(ev({ event: "user_signed_up", from: "2026-11-26", to: "2026-11-26", interval: "day" }).total_events).toBe(4);
+    const q = body(answerSource("search-console", "get_queries", { from: "2026-10-30", to: "2026-11-26" }, w)).rows as { clicks: number; impressions: number; position: number }[];
+    expect(q.reduce((a, r) => a + r.clicks, 0)).toBe(5660);
+    expect(q.reduce((a, r) => a + r.impressions, 0)).toBe(176000);
+    const avg = q.reduce((a, r) => a + r.position * r.impressions, 0) / 176000;
+    expect(Math.abs(avg - 14.2)).toBeLessThan(0.1);
+    expect(body(answerSource("search-console", "get_queries", { from: "2026-11-27", to: "2026-11-27" }, w)).rows).toEqual([]);
   });
 
   it("computes funnels and UTM page results in the interface's shapes", () => {
@@ -250,12 +277,17 @@ describe("fake analytics and search-console sources", () => {
 
   it("answers search console queries, pages and positions from the clicks history", () => {
     const w = ws();
-    const q = body(answerSource("search-console", "get_queries", { site: "sc-domain:relaywire.dev", from: "2026-11-17", to: "2026-11-23" }, w));
-    const clicks = w.metrics.find((m) => m["metric"] === "search_clicks_7d" && String(m["captured_at"]).startsWith("2026-11-23"))?.["value"] as number;
+    // A 28-day range ending on a search_clicks_28d capture day totals that snapshot.
+    const q = body(answerSource("search-console", "get_queries", { site: "sc-domain:relaywire.dev", from: "2026-10-27", to: "2026-11-23" }, w));
+    const clicks = w.metrics.find((m) => m["metric"] === "search_clicks_28d" && String(m["captured_at"]).startsWith("2026-11-23"))?.["value"] as number;
     const listed = q.rows.reduce((a: number, r: { clicks: number }) => a + r.clicks, 0);
     expect(listed).toBe(clicks);
-    const pageTotal = body(answerSource("search-console", "get_pages", { from: "2026-11-17", to: "2026-11-23" }, w)).rows.reduce((a: number, r: { clicks: number }) => a + r.clicks, 0);
+    const pageTotal = body(answerSource("search-console", "get_pages", { from: "2026-10-27", to: "2026-11-23" }, w)).rows.reduce((a: number, r: { clicks: number }) => a + r.clicks, 0);
     expect(pageTotal).toBe(clicks);
+    // A shorter range takes each day's share of the 28-day snapshot that covers it.
+    const week = body(answerSource("search-console", "get_queries", { from: "2026-11-17", to: "2026-11-23" }, w)).rows.reduce((a: number, r: { clicks: number }) => a + r.clicks, 0);
+    expect(week).toBe([17, 18, 19, 20, 21, 22, 23].reduce((a, d) => a + (dailyValue(w, "search_console", "search_clicks", Date.parse(`2026-11-${d}T00:00:00Z`)) ?? 0), 0));
+    expect(Math.abs(week - Math.round(clicks / 4))).toBeLessThanOrEqual(7);
     expect(q.rows[0]).toMatchObject({ query: "relaywire" });
     expect(q.rows.every((r: { ctr: number; position: number }) => r.ctr > 0 && r.ctr < 1 && r.position >= 1)).toBe(true);
     const pages = body(answerSource("search-console", "get_pages", { from: "2026-11-17", to: "2026-11-23", limit: 2 }, w));

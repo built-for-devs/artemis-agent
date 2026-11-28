@@ -2,9 +2,13 @@
 // implements its adapter category's interface from the plugin (adapters/analytics-posthog and
 // adapters/search-console-google, "Interface"), and every number comes from the eval
 // workspace's metric snapshot history, so a skill that reads both the source and Quiver's
-// get_metrics sees the same values:
-//   analytics       query_events, funnel, page_results_by_utm   (signups_day, sessions_day, signups_7d, sessions_7d)
-//   search-console  get_queries, get_pages, get_positions        (search_clicks_7d, search_impressions_7d)
+// get_metrics sees the same values, under the slugs the plugin's daily-review method defines:
+//   analytics       query_events, funnel, page_results_by_utm   (signups_1d, sessions_1d, signups_28d,
+//                                                                sessions_28d, and the fixture's _7d series)
+//   search-console  get_queries, get_pages, get_positions        (search_clicks_28d, search_impressions_28d,
+//                                                                average_position_28d)
+// A range that is exactly a `_28d` snapshot's window (28 days ending on its capture day) totals that
+// snapshot, so a 28-day read returns the recorded number even where the days under it do not add up.
 // A day with no snapshot behind it (before the history starts, or after the latest snapshot)
 // has no data and returns no rows, never a guess.
 import type { Workspace } from "../../src/eval/fake-quiver-workspace.ts";
@@ -68,23 +72,46 @@ function split(total: number, weights: number[]): number[] {
   return parts;
 }
 
+const captureDay = (m: Row) => Date.parse(`${String(m["captured_at"]).slice(0, 10)}T00:00:00.000Z`);
+
+/** A metric's numeric snapshots, oldest capture first; on the same day the last row wins (an overlay's). */
+function snapshots(ws: Workspace, source: string, metric: string): { end: number; value: number }[] {
+  const byDay = new Map<number, number>();
+  for (const m of ws.metrics) {
+    if (m["source"] === source && m["metric"] === metric && typeof m["value"] === "number") byDay.set(captureDay(m), m["value"]);
+  }
+  return [...byDay.entries()].map(([end, value]) => ({ end, value })).sort((a, b) => a.end - b.end);
+}
+
+/** The day's share of the earliest-captured `<metric>` snapshot whose `span` days, ending on its capture day, include the day. */
+function spread(ws: Workspace, source: string, metric: string, span: number, day: number): number | null {
+  const w = snapshots(ws, source, metric).find((s) => day <= s.end && day > s.end - span * DAY);
+  if (!w) return null;
+  const parts = split(Math.round(w.value), Array.from({ length: span }, () => 1));
+  return parts[Math.round((w.end - day) / DAY)] ?? null;
+}
+
 /**
- * The daily value of a metric family on a day: the `<family>_day` snapshot captured that day
- * (the last one wins, so an overlay's `metrics+` row replaces the fixture's), else the weekly
- * `<family>_7d` snapshot whose seven days end on its capture day, spread evenly over them.
+ * The daily value of a metric family on a day: the `<family>_1d` snapshot captured that day
+ * (the last one wins, so an overlay's `metrics+` row replaces the fixture's), else the
+ * `<family>_7d`, then the `<family>_28d`, snapshot whose days end on its capture day, spread
+ * evenly over them.
  */
 export function dailyValue(ws: Workspace, source: string, family: string, day: number): number | null {
-  const d = isoDay(day);
-  const rows = ws.metrics.filter((m) => m["source"] === source);
-  const daily = rows.filter((m) => m["metric"] === `${family}_day` && String(m["captured_at"]).slice(0, 10) === d).at(-1);
-  if (daily && typeof daily["value"] === "number") return daily["value"];
-  const weekly = rows
-    .filter((m) => m["metric"] === `${family}_7d` && typeof m["value"] === "number")
-    .map((m) => ({ end: Date.parse(`${String(m["captured_at"]).slice(0, 10)}T00:00:00.000Z`), value: m["value"] as number }))
-    .find((w) => day <= w.end && day > w.end - 7 * DAY);
-  if (!weekly) return null;
-  const parts = split(Math.round(weekly.value), [1, 1, 1, 1, 1, 1, 1]);
-  return parts[Math.round((weekly.end - day) / DAY)] ?? null;
+  const daily = snapshots(ws, source, `${family}_1d`).find((s) => s.end === day);
+  if (daily) return daily.value;
+  return spread(ws, source, `${family}_7d`, 7, day) ?? spread(ws, source, `${family}_28d`, 28, day);
+}
+
+/** The `<family>_28d` snapshot whose 28-day window is exactly these days, if one was captured on the last of them. */
+function windowSnapshot(ws: Workspace, source: string, family: string, days: number[]): number | null {
+  if (days.length !== 28) return null;
+  return snapshots(ws, source, `${family}_28d`).find((s) => s.end === days.at(-1))?.value ?? null;
+}
+
+/** A family's total over a range: its 28-day snapshot when the range is that snapshot's window, else the sum of its days. */
+export function rangeTotal(ws: Workspace, source: string, family: string, days: number[]): number {
+  return windowSnapshot(ws, source, family, days) ?? days.reduce((a, d) => a + (dailyValue(ws, source, family, d) ?? 0), 0);
 }
 
 // ---- analytics -------------------------------------------------------------------------
@@ -141,8 +168,10 @@ function queryEvents(ws: Workspace, args: Row): Row {
   const breakdown = typeof args["breakdown"] === "string" && args["breakdown"] ? args["breakdown"] : null;
   const groups = new Map<string, { period: string | null; breakdown: string | null; events: number; users: number }>();
   let totalEvents = 0;
-  for (const day of days) {
-    const v = dailyValue(ws, "analytics", kind, day);
+  // Without an interval the range is one period, so a 28-day range reads its _28d snapshot.
+  const whole = args["interval"] === undefined && windowSnapshot(ws, "analytics", kind, days) !== null;
+  const perPeriod: [number, number | null][] = whole ? [[days[0]!, rangeTotal(ws, "analytics", kind, days)]] : days.map((d) => [d, dailyValue(ws, "analytics", kind, d)]);
+  for (const [day, v] of perPeriod) {
     if (v === null) continue;
     totalEvents += v;
     const period = periodKey(day, args["interval"]);
@@ -162,7 +191,7 @@ function queryEvents(ws: Workspace, args: Row): Row {
 }
 
 function total(ws: Workspace, kind: EventKind, days: number[]): number {
-  return days.reduce((a, d) => a + (dailyValue(ws, "analytics", kind, d) ?? 0), 0);
+  return rangeTotal(ws, "analytics", kind, days);
 }
 
 function funnel(ws: Workspace, args: Row): Row {
@@ -232,8 +261,8 @@ function searchQueries(ws: Workspace): { query: string; page: string; w: number 
 
 function searchTotals(ws: Workspace, days: number[]): { clicks: number; impressions: number } {
   return {
-    clicks: days.reduce((a, d) => a + (dailyValue(ws, "search_console", "search_clicks", d) ?? 0), 0),
-    impressions: days.reduce((a, d) => a + (dailyValue(ws, "search_console", "search_impressions", d) ?? 0), 0),
+    clicks: rangeTotal(ws, "search_console", "search_clicks", days),
+    impressions: rangeTotal(ws, "search_console", "search_impressions", days),
   };
 }
 
@@ -252,15 +281,29 @@ function position(query: string, i: number): number {
   return Number((i === 0 ? 1.2 : 2 + unit(query) * 9).toFixed(1));
 }
 
+/** The snapshot of a point-like 28-day metric (an average) whose window holds the range's last day: the earliest captured on or after it. */
+function averageSnapshot(ws: Workspace, metric: string, days: number[]): number | null {
+  const last = days.at(-1);
+  if (last === undefined) return null;
+  return snapshots(ws, "search_console", metric).find((s) => last <= s.end && last > s.end - 28 * DAY)?.value ?? null;
+}
+
 function queryRows(ws: Workspace, days: number[]) {
   const qs = searchQueries(ws);
   const t = searchTotals(ws, days);
   // The listed queries carry all of the property's clicks and impressions, so query and page
-  // totals equal the search_clicks_7d and search_impressions_7d snapshots for the same days.
+  // totals equal the search_clicks_28d and search_impressions_28d snapshots for the same days.
   const clicks = split(t.clicks, qs.map((q) => q.w));
   const impressions = split(t.impressions, qs.map((q, i) => q.w * (i === 0 ? 0.5 : 1.4)));
+  const base = qs.map((q, i) => position(q.query, i));
+  // With an average_position_28d snapshot over the range's last day, positions shift so their
+  // impression-weighted average is that snapshot.
+  const target = averageSnapshot(ws, "average_position_28d", days);
+  const imp = impressions.reduce((a, b) => a + b, 0);
+  const avg = imp ? base.reduce((a, p, i) => a + p * impressions[i]!, 0) / imp : 0;
+  const shift = target === null || !imp ? 0 : target - avg;
   return qs
-    .map((q, i) => ({ query: q.query, page: q.page, clicks: clicks[i]!, impressions: impressions[i]!, ctr: impressions[i] ? Number((clicks[i]! / impressions[i]!).toFixed(4)) : 0, position: position(q.query, i) }))
+    .map((q, i) => ({ query: q.query, page: q.page, clicks: clicks[i]!, impressions: impressions[i]!, ctr: impressions[i] ? Number((clicks[i]! / impressions[i]!).toFixed(4)) : 0, position: Number(Math.max(1, base[i]! + shift).toFixed(1)) }))
     .filter((r) => r.impressions > 0);
 }
 

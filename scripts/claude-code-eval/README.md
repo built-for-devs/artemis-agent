@@ -95,9 +95,11 @@ Each eval's workspace is built in layers:
    `_search_console` force either on or off, and an overlay that sets the integration to null
    turns it off. A prompt that rules a source out also drops its integration mapping; a
    connected source with no mapping gets one. Both answer the adapter interface from the
-   workspace's metric snapshots (`signups_day`, `sessions_day`, the `_7d` series spread over
-   their seven days, `search_clicks_7d`, `search_impressions_7d`), so the numbers match
-   `get_metrics`; a day with no snapshot returns no rows.
+   workspace's metric snapshots, under the plugin's `daily-review` method slugs
+   (`signups_1d`, `sessions_1d`, `signups_28d`, `sessions_28d`, `search_clicks_28d`,
+   `search_impressions_28d`, `average_position_28d`; a `_7d` or `_28d` series spreads over its
+   days), so the numbers match `get_metrics`. A 28-day range ending on a `_28d` snapshot's
+   capture day totals that snapshot; a day with no snapshot returns no rows.
 
 ## Run it
 
