@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { buildPlan, installSchedule } from "../src/hosts/index.ts";
-import { cronPlan, launchdPlan, mergeCrontab, CRON_BEGIN, CRON_END, type LocalEnv } from "../src/hosts/local/install.ts";
+import { cronLines, cronPlan, launchdPlan, mergeCrontab, readCrontab, CRON_BEGIN, CRON_END, type LocalEnv } from "../src/hosts/local/install.ts";
 import { mergeToml, netlifyPlan } from "../src/hosts/netlify/install.ts";
 import { applyPlan, describePlan, scheduledEntries } from "../src/hosts/plan.ts";
 import { dueEntries, SerialQueue } from "../src/hosts/railway/scheduler.ts";
@@ -18,6 +18,37 @@ const jobs = [
   defineJob({ name: "hook-only", skill: "change-pipeline", webhook: "deploy", tools: ["quiver.read"], timeoutSec: 600, hosted: true }),
 ];
 const env: LocalEnv = { home: "/Users/op", cwd: "/srv/artemis", uid: 501, shell: "/bin/zsh", machineTz: "UTC", now: summer };
+
+describe("local host install safety", () => {
+  const cfg = makeConfig({ logs: { dir: "runs" } });
+
+  it("creates runs/ and runs/launchd/ before installing, and points cron output at a log under runs/", () => {
+    expect(launchdPlan(cfg, jobs, env, false).mkdirs).toEqual(["/srv/artemis/runs", "/srv/artemis/runs/launchd"]);
+    expect(launchdPlan(cfg, jobs, env, true).mkdirs).toEqual([]);
+    const cron = cronPlan(cfg, jobs, { ...env, currentCrontab: "" }, false);
+    expect(cron.mkdirs).toEqual(["/srv/artemis/runs"]);
+    expect(cron.commands[0]!.input).toContain(">> '/srv/artemis/runs/cron.log' 2>&1");
+    const log: string[] = [];
+    applyPlan(cron, { mkdir: (p) => log.push(`mkdir ${p}`), write: () => undefined, remove: () => undefined, exec: (c) => log.push(`x ${c}`) });
+    expect(log).toEqual(["mkdir /srv/artemis/runs", "x crontab"]);
+    expect(describePlan(cron)).toMatch(/^mkdir \/srv\/artemis\/runs/);
+  });
+
+  it("treats only 'no crontab for user' as empty and aborts on any other crontab -l failure", () => {
+    const fail = (stderr: string) => () => {
+      throw Object.assign(new Error("Command failed: crontab -l"), { status: 1, stderr });
+    };
+    expect(readCrontab(() => "0 1 * * * backup\n")).toBe("0 1 * * * backup\n");
+    expect(readCrontab(fail("no crontab for op\n"))).toBe("");
+    expect(() => readCrontab(fail("crontab: cannot open /var/spool/cron: Permission denied"))).toThrow(/crontab -l failed.*nothing was written/);
+    expect(() => buildPlan(cfg, jobs, { dryRun: false, uninstall: false, platform: "linux", local: env, crontabList: fail("permission denied") })).toThrow(/nothing was written/);
+  });
+
+  it("escapes % in crontab lines", () => {
+    const lines = cronLines(cfg, jobs.slice(0, 1), { ...env, cwd: "/srv/50%off" });
+    expect(lines.filter((l) => l.includes("50")).every((l) => l.includes("50\\%off") && !/[^\\]%/.test(l))).toBe(true);
+  });
+});
 
 describe("local host", () => {
   it("writes one launchd plist per job plus carry-out, converted to the machine timezone", () => {
@@ -138,6 +169,7 @@ describe("railway host and install dispatch", () => {
   it("applies a plan through the IO layer", () => {
     const log: string[] = [];
     const io = {
+      mkdir: (p: string) => log.push(`d ${p}`),
       write: (p: string) => log.push(`w ${p}`),
       remove: (p: string) => log.push(`r ${p}`),
       exec: (c: string, a: string[]) => {
@@ -146,10 +178,10 @@ describe("railway host and install dispatch", () => {
       },
     };
     const report = applyPlan(launchdPlan(makeConfig(), jobs.slice(0, 1), env, false), io);
-    expect(log).toEqual(["w /Users/op/Library/LaunchAgents/dev.artemis.weekly-report.plist", "w /Users/op/Library/LaunchAgents/dev.artemis.carryout.plist", "x launchctl bootstrap", "x launchctl bootstrap"]);
+    expect(log.filter((l) => !l.startsWith("d "))).toEqual(["w /Users/op/Library/LaunchAgents/dev.artemis.weekly-report.plist", "w /Users/op/Library/LaunchAgents/dev.artemis.carryout.plist", "x launchctl bootstrap", "x launchctl bootstrap"]);
     expect(report.some((l) => l.startsWith("skipped launchctl bootout"))).toBe(true);
-    expect(describePlan({ writes: [], removes: ["/a"], commands: [{ cmd: "crontab", args: ["-"], input: "x\n" }], notes: ["n"] })).toBe("remove /a\nrun crontab -\nx\nnote: n");
-    expect(() => applyPlan({ writes: [], removes: [], commands: [{ cmd: "boom", args: [] }], notes: [] }, { ...io, exec: () => { throw new Error("fail"); } })).toThrow("fail");
+    expect(describePlan({ mkdirs: [], writes: [], removes: ["/a"], commands: [{ cmd: "crontab", args: ["-"], input: "x\n" }], notes: ["n"] })).toBe("remove /a\nrun crontab -\nx\nnote: n");
+    expect(() => applyPlan({ mkdirs: [], writes: [], removes: [], commands: [{ cmd: "boom", args: [] }], notes: [] }, { ...io, exec: () => { throw new Error("fail"); } })).toThrow("fail");
   });
 
   it("the shipped jobs cover every scheduled skill the catalog implies", async () => {

@@ -22,6 +22,8 @@ export interface Command {
 }
 
 export interface InstallPlan {
+  /** Directories created first (runs/ for launchd and cron output). */
+  mkdirs: string[];
   writes: FileWrite[];
   removes: string[];
   commands: Command[];
@@ -48,11 +50,12 @@ export function scheduledEntries(config: ArtemisConfig, jobs: Iterable<JobDefini
 }
 
 export function emptyPlan(): InstallPlan {
-  return { writes: [], removes: [], commands: [], notes: [] };
+  return { mkdirs: [], writes: [], removes: [], commands: [], notes: [] };
 }
 
 export function describePlan(plan: InstallPlan): string {
   const lines: string[] = [];
+  for (const d of plan.mkdirs) lines.push(`mkdir ${d}`);
   for (const w of plan.writes) lines.push(`write ${w.path}\n${w.content.trimEnd()}\n`);
   for (const r of plan.removes) lines.push(`remove ${r}`);
   for (const c of plan.commands) lines.push(`run ${c.cmd} ${c.args.join(" ")}${c.input ? `\n${c.input.trimEnd()}` : ""}`);
@@ -61,12 +64,16 @@ export function describePlan(plan: InstallPlan): string {
 }
 
 export interface ApplyIO {
+  mkdir: (path: string) => void;
   write: (path: string, content: string) => void;
   remove: (path: string) => void;
   exec: (cmd: string, args: string[], input?: string) => void;
 }
 
 export const realIO: ApplyIO = {
+  mkdir: (path) => {
+    mkdirSync(path, { recursive: true });
+  },
   write: (path, content) => {
     mkdirSync(dirname(path), { recursive: true });
     writeFileSync(path, content);
@@ -81,6 +88,10 @@ export const realIO: ApplyIO = {
 
 export function applyPlan(plan: InstallPlan, io: ApplyIO = realIO): string[] {
   const report: string[] = [];
+  for (const dir of plan.mkdirs) {
+    io.mkdir(dir);
+    report.push(`created ${dir}`);
+  }
   for (const path of plan.removes) {
     io.remove(path);
     report.push(`removed ${path}`);

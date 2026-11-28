@@ -6,7 +6,7 @@ import { homedir, userInfo } from "node:os";
 import { join } from "node:path";
 import type { ArtemisConfig } from "../config.ts";
 import type { JobDefinition } from "../job.ts";
-import { cronPlan, launchdPlan, type LocalEnv } from "./local/install.ts";
+import { cronPlan, launchdPlan, readCrontab, type CrontabList, type LocalEnv } from "./local/install.ts";
 import { netlifyPlan } from "./netlify/install.ts";
 import { applyPlan, describePlan, emptyPlan, scheduledEntries, type ApplyIO, type InstallPlan } from "./plan.ts";
 import { vercelPlan } from "./vercel/install.ts";
@@ -19,6 +19,8 @@ export interface ScheduleOptions {
   platform?: NodeJS.Platform;
   local?: Partial<LocalEnv>;
   io?: ApplyIO;
+  /** Replaces `crontab -l` (tests). */
+  crontabList?: CrontabList;
 }
 
 function readIfExists(path: string): string | undefined {
@@ -41,14 +43,8 @@ export function buildPlan(config: ArtemisConfig, jobs: JobDefinition[], opts: Sc
         ...opts.local,
       };
       if (platform === "darwin") return launchdPlan(config, jobs, env, opts.uninstall);
-      if (env.currentCrontab === undefined) {
-        try {
-          env.currentCrontab = execFileSync("crontab", ["-l"], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] });
-        } catch {
-          env.currentCrontab = "";
-        }
-      }
-      return cronPlan(config, jobs, env, opts.uninstall);
+      const currentCrontab = env.currentCrontab ?? readCrontab(opts.crontabList ?? (() => execFileSync("crontab", ["-l"], { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] })));
+      return cronPlan(config, jobs, { ...env, currentCrontab }, opts.uninstall);
     }
     case "vercel": {
       const current = readIfExists(join(cwd, "vercel.json"));

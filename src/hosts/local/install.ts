@@ -1,7 +1,7 @@
 // Local host: launchd plists on macOS (~/Library/LaunchAgents), a crontab block elsewhere.
 // Each entry runs the CLI through a login shell so the operator's profile supplies the
 // secrets; no secret is written into a plist or the crontab.
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 import type { ArtemisConfig } from "../../config.ts";
 import type { JobDefinition } from "../../job.ts";
 import { shiftSchedule, toCron } from "../../triggers/schedule.ts";
@@ -20,6 +20,16 @@ export interface LocalEnv {
   now: Date;
   /** Current crontab contents (crontab -l), for the cron path. */
   currentCrontab?: string;
+}
+
+/** runs/ under the working directory (logs.dir may also be absolute). */
+export function runsDir(config: ArtemisConfig, env: LocalEnv): string {
+  return resolve(env.cwd, config.logs.dir);
+}
+
+/** cron turns an unescaped % into a newline: https://man7.org/linux/man-pages/man5/crontab.5.html */
+export function cronEscape(s: string): string {
+  return s.replace(/%/g, "\\%");
 }
 
 function xml(s: string): string {
@@ -47,7 +57,7 @@ export function plistFor(config: ArtemisConfig, env: LocalEnv, entry: ScheduledE
     ];
     when = `  <key>StartCalendarInterval</key>\n  <dict>\n${fields.join("\n")}\n  </dict>`;
   }
-  const logDir = join(env.cwd, config.logs.dir, "launchd");
+  const logDir = join(runsDir(config, env), "launchd");
   return `<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
@@ -85,6 +95,8 @@ export function launchdPlan(config: ArtemisConfig, jobs: Iterable<JobDefinition>
     plan.writes.push({ path, content: plistFor(config, env, entry) });
   }
   if (!uninstall) {
+    // launchd does not create the StandardOutPath directory; a missing one fails every run.
+    plan.mkdirs.push(runsDir(config, env), join(runsDir(config, env), "launchd"));
     for (const w of plan.writes) plan.commands.push({ cmd: "launchctl", args: ["bootstrap", domain, w.path] });
     if (config.timezone !== env.machineTz) {
       plan.notes.push(`times converted from ${config.timezone} to this machine's ${env.machineTz}; re-run install when daylight saving changes either offset`);
@@ -96,7 +108,8 @@ export function launchdPlan(config: ArtemisConfig, jobs: Iterable<JobDefinition>
 export function cronLines(config: ArtemisConfig, jobs: Iterable<JobDefinition>, env: LocalEnv): string[] {
   const lines = [CRON_BEGIN, `CRON_TZ=${config.timezone}`];
   for (const entry of scheduledEntries(config, jobs)) {
-    lines.push(`${toCron(entry.schedule)} ${env.shell} -lc ${shellQuote(commandLine(env, entry))} >> ${shellQuote(join(env.cwd, config.logs.dir, "cron.log"))} 2>&1`);
+    const line = `${env.shell} -lc ${shellQuote(commandLine(env, entry))} >> ${shellQuote(join(runsDir(config, env), "cron.log"))} 2>&1`;
+    lines.push(`${toCron(entry.schedule)} ${cronEscape(line)}`);
   }
   lines.push(CRON_END);
   return lines;
@@ -126,7 +139,26 @@ export function mergeCrontab(current: string, block: string[] | null): string {
 export function cronPlan(config: ArtemisConfig, jobs: Iterable<JobDefinition>, env: LocalEnv, uninstall: boolean): InstallPlan {
   const plan = emptyPlan();
   const next = mergeCrontab(env.currentCrontab ?? "", uninstall ? null : cronLines(config, jobs, env));
+  if (!uninstall) plan.mkdirs.push(runsDir(config, env));
   plan.commands.push({ cmd: "crontab", args: ["-"], input: next });
   plan.notes.push("CRON_TZ is honoured by cronie and Vixie cron; on a cron without it, set the machine timezone to the config's");
   return plan;
+}
+
+/** Runs `crontab -l`; throws with the process's stderr on failure. */
+export type CrontabList = () => string;
+
+/**
+ * The current crontab. Only "no crontab for <user>" means empty; any other failure aborts
+ * the install, because writing `crontab -` would replace a crontab that could not be read.
+ */
+export function readCrontab(list: CrontabList): string {
+  try {
+    return list();
+  } catch (err) {
+    const e = err as { stderr?: unknown; message?: string };
+    const stderr = typeof e.stderr === "string" ? e.stderr : Buffer.isBuffer(e.stderr) ? e.stderr.toString("utf8") : "";
+    if (/no crontab for/i.test(stderr)) return "";
+    throw new Error(`crontab -l failed (${(stderr || e.message || "unknown error").trim()}); nothing was written`);
+  }
 }
