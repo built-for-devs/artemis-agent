@@ -42,7 +42,7 @@ describe("Quiver client", () => {
     fake.failures.set("list_competitors", "something broke");
     await expect(client.call("list_competitors")).rejects.toBeInstanceOf(QuiverToolError);
     fake.failures.set("spend", "down");
-    await expect(client.spend("day")).rejects.toBeInstanceOf(QuiverUnreachableError);
+    await expect(client.spend("today")).rejects.toBeInstanceOf(QuiverUnreachableError);
     expect(QuiverClient.mapError(Object.assign(new Error("x"), { code: 401 }))).toBeInstanceOf(AuthError);
     expect(QuiverClient.mapError(Object.assign(new Error("Server error"), { code: 503 }))).toBeInstanceOf(QuiverUnreachableError);
     expect(QuiverClient.mapError(new Error("plain"))).not.toBeInstanceOf(AuthError);
@@ -78,7 +78,7 @@ describe("Quiver client", () => {
     await client.markSeen("s", []);
     await client.markSeen("s", ["a"]);
     expect(await client.lastSeen("s")).toEqual(["a"]);
-    expect(await client.spend("day")).toBe(0);
+    expect(await client.spend("today")).toBe(0);
     await client.pauseJob("j", "auth x");
     expect(await client.listJobs()).toEqual(expect.arrayContaining([{ job: "j", paused: true, paused_reason: "auth x" }]));
     await client.resumeJob("j");

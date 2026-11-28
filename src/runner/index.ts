@@ -2,7 +2,7 @@
 // auth-failure handling. Quiver holds run state; the agent holds nothing between runs.
 import { secretsOf, type ArtemisConfig } from "../config.ts";
 import type { FetchLike } from "../connectors/http.ts";
-import { AuthError, errorMessage, QuiverUnreachableError, SpendCapError } from "../errors.ts";
+import { AuthError, errorMessage, QuiverUnreachableError, SpendCapError, SpendUnavailableError } from "../errors.ts";
 import { Gateway, type AdapterFactory } from "../gateway/index.ts";
 import { createRedactor } from "../gateway/redact.ts";
 import type { JobDefinition, PreResult } from "../job.ts";
@@ -134,10 +134,11 @@ export async function runJob(req: RunRequest, deps: RunDeps): Promise<RunOutcome
   let daySpent = 0;
   let gateway: Gateway | undefined;
   try {
-    daySpent = await quiver.spend("day");
+    // Fail closed: without today's spend the day cap cannot be enforced.
+    daySpent = await quiver.spend("today");
   } catch (err) {
-    if (err instanceof AuthError || err instanceof QuiverUnreachableError) return finishFailed(new StepError("start", err));
-    tel.log.event("spend.unavailable", { error: errorMessage(err) }, "warn");
+    const cause = err instanceof AuthError || err instanceof QuiverUnreachableError ? err : new SpendUnavailableError(errorMessage(err));
+    return finishFailed(new StepError("start", cause));
   }
   const gw = new Gateway({ config, daySpentUsd: daySpent, telemetry: tel, ...(deps.adapterFactory ? { adapterFactory: deps.adapterFactory } : {}) });
   gateway = gw;

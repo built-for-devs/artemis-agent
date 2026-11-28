@@ -70,6 +70,18 @@ describe("runtime wiring", () => {
     expect(fake.runs[0]!.status).toBe("failed");
   });
 
+  it("runCarryoutCycle fails closed with a decision when spend cannot be read", async () => {
+    const { fake, client } = await fakeQuiver({ now: fixedNow() });
+    const id = await client.createDecision({ type: "answer", question: "Q?", idempotency_key: "k", created_by: "artemis:demo-post", action: { skill: "demo-post", params: {} } });
+    fake.answer(id, { text: "go" });
+    fake.failures.set("spend", "spend table unavailable");
+    const res = await runCarryoutCycle(makeConfig(), { quiver: client, jobs, sink: new MemorySink(), env: {}, now: fixedNow() });
+    expect(res).toMatchObject({ status: "failed", reason: expect.stringMatching(/spend unavailable/) });
+    expect(fake.decisions.find((d) => d.id === id)!.status).toBe("answered");
+    expect(fake.decisions.some((d) => /spend/.test(String(d["question"])))).toBe(true);
+    expect(fake.runs[0]).toMatchObject({ status: "failed", failed_step: "start" });
+  });
+
   it("deployWebhook runs the webhook job with the event and dedupes", async () => {
     const { fake, client } = await fakeQuiver();
     const secret = "a-very-long-deploy-secret";

@@ -44,6 +44,13 @@ export class SpendCapError extends ArtemisError {
   }
 }
 
+/** Today's spend could not be read, so the day cap cannot be enforced: the run stops. */
+export class SpendUnavailableError extends ArtemisError {
+  constructor(detail: string) {
+    super(`spend unavailable: ${detail}`);
+  }
+}
+
 export class QuiverUnreachableError extends ArtemisError {}
 
 export class QuiverToolError extends ArtemisError {

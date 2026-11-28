@@ -217,4 +217,22 @@ describe("runner: auth failures", () => {
     expect(String(fake.decisions[0]!["question"])).toContain("day spend cap");
     expect(fake.paused.size).toBe(0);
   });
+
+  it("fails closed when spend cannot be read: the job fails with a decision and calls no model", async () => {
+    const { fake, client } = await fakeQuiver();
+    fake.failures.set("spend", "spend table unavailable");
+    const adapter = new ScriptedAdapter([]);
+    const out = await runJob({ job: postJob }, deps(client, adapter));
+    expect(out.status).toBe("failed");
+    expect(adapter.requests).toHaveLength(0);
+    expect(fake.runs[0]).toMatchObject({ status: "failed", failed_step: "start" });
+    expect(String(fake.decisions[0]!["question"])).toMatch(/spend/);
+  });
+
+  it("reads today's spend with Quiver's period name", async () => {
+    const { fake, client } = await fakeQuiver();
+    fake.daySpend = 1.5;
+    expect(await client.spend("today")).toBe(1.5);
+    await expect(client.spend("day" as never)).rejects.toThrow(/period/);
+  });
 });

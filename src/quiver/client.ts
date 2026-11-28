@@ -65,6 +65,8 @@ export function cadenceOf(schedule: string | undefined): RunCadence {
   return head === "daily" || head === "weekly" ? head : "other";
 }
 
+export type SpendPeriod = "today" | "7d" | "30d" | "month";
+
 export interface MetricPoint {
   value: number;
   captured_at: string;
@@ -254,10 +256,12 @@ export class QuiverClient {
     await this.call("mark_seen", { source, keys });
   }
 
-  async spend(period: "day" | "month"): Promise<number> {
+  /** Agent spend in USD (Quiver Hosted's periods: today, 7d, 30d, month, UTC). Throws when it cannot be read. */
+  async spend(period: SpendPeriod): Promise<number> {
     const raw = (await this.call("spend", { period })) as Record<string, unknown> | number | null;
-    if (typeof raw === "number") return raw;
-    return Number(raw?.["cost_usd"] ?? raw?.["total_usd"] ?? raw?.["spend"] ?? 0);
+    const value = typeof raw === "number" ? raw : Number(raw?.["total_usd"] ?? raw?.["cost_usd"]);
+    if (!Number.isFinite(value) || value < 0) throw new QuiverToolError("spend", `no total_usd in response: ${JSON.stringify(raw)}`);
+    return value;
   }
 
   // ---- Decisions -------------------------------------------------------------

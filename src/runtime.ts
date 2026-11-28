@@ -2,6 +2,7 @@
 // run a carry-out cycle, handle the deploy webhook.
 import { runCarryout, type CarryoutSummary } from "./carryout/index.ts";
 import { realSleep, type Sleep } from "./carryout/backoff.ts";
+import { ACK_SKILL } from "./carryout/route.ts";
 import { secretsOf, type ArtemisConfig } from "./config.ts";
 import { Outbound, type GovernanceCheck, type OutboundResult } from "./connectors/index.ts";
 import type { FetchLike } from "./connectors/http.ts";
@@ -110,7 +111,28 @@ export async function runCarryoutCycle(config: ArtemisConfig, deps: RuntimeDeps 
       return { status: "refused", reason: started.reason };
     }
     tel.setRunId(started.runId);
-    const daySpent = await quiver.spend("day").catch(() => 0);
+    let daySpent: number;
+    try {
+      // Fail closed: without today's spend the day cap cannot be enforced.
+      daySpent = await quiver.spend("today");
+    } catch (err) {
+      const error = `spend unavailable: ${errorMessage(err)}`;
+      tel.log.event("carryout.spend_unavailable", { error }, "error");
+      const decisionId = await quiver
+        .createDecision({
+          type: "answer",
+          question: `Carry-out did not run: ${error}. Without today's spend the day cap cannot be enforced. What should the agent do?`,
+          reason: error,
+          idempotency_key: `${started.runId}:failure`,
+          created_by: "artemis:carryout",
+          action: { skill: ACK_SKILL, params: {} },
+        })
+        .catch(() => null);
+      const finding = buildFinding({ headline: "0 carried out", line: `Carry-out failed: ${error}.`, costUsd: 0, failedStep: "start", produced: decisionId ? [{ kind: "decision", id: decisionId }] : [] });
+      await quiver.runFinished({ runId: started.runId, status: "failed", costUsd: 0, summary: finding, failedStep: "start", error, decisionsCreated: decisionId ? 1 : 0 }).catch(() => undefined);
+      await tel.end("failed");
+      return { status: "failed", reason: error };
+    }
     const gateway = new Gateway({ config, daySpentUsd: daySpent, telemetry: tel, ...(deps.adapterFactory ? { adapterFactory: deps.adapterFactory } : {}) });
     const outbound = new Outbound({ config, ...(deps.fetch ? { fetch: deps.fetch } : {}), ...(deps.governance ? { governance: deps.governance } : {}) });
     try {

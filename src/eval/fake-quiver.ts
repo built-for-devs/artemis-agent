@@ -232,7 +232,14 @@ export class FakeQuiver {
           return { ok: true };
         },
       },
-      spend: { description: "Spend for a period.", handler: () => ({ cost_usd: this.daySpend }) },
+      // Quiver Hosted: period is today | 7d | 30d | month; returns total_usd.
+      spend: {
+        description: "Spend for a period.",
+        handler: (a) => {
+          if (!["today", "7d", "30d", "month"].includes(String(a["period"]))) throw new Error(`period: Invalid option: expected one of "today"|"7d"|"30d"|"month"`);
+          return { period: a["period"], total_usd: this.daySpend, by_job: {} };
+        },
+      },
     };
     return t;
   }

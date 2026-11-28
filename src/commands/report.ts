@@ -55,7 +55,7 @@ export async function buildReport(quiver: QuiverClient): Promise<Report> {
   ];
   const skills = summarise(decisions);
   const lowest = skills.filter((s) => s.avgScore !== null).sort((a, b) => (a.avgScore ?? 0) - (b.avgScore ?? 0)).slice(0, 5);
-  return { skills, lowest, spend: { day: await quiver.spend("day"), month: await quiver.spend("month") } };
+  return { skills, lowest, spend: { day: await quiver.spend("today"), month: await quiver.spend("month") } };
 }
 
 export function formatReport(r: Report): string {
