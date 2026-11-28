@@ -36,7 +36,7 @@ node dist/src/cli.js doctor
 import { defineConfig, env } from "./src/index.ts";
 
 export default defineConfig({
-  quiver: { url: env("QUIVER_MCP_URL") ?? "https://quivergtm.dev/api/mcp", key: env("QUIVER_AGENT_KEY") ?? "" },
+  quiver: { url: env("QUIVER_MCP_URL") ?? "https://www.quivergtm.dev/api/mcp", key: env("QUIVER_AGENT_KEY") ?? "" },
   models: {
     provider: "anthropic",
     design: "claude-opus-5-5",
