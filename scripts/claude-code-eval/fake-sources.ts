@@ -281,11 +281,17 @@ function position(query: string, i: number): number {
   return Number((i === 0 ? 1.2 : 2 + unit(query) * 9).toFixed(1));
 }
 
-/** The snapshot of a point-like 28-day metric (an average) whose window holds the range's last day: the earliest captured on or after it. */
+/**
+ * The snapshot of a point-like 28-day metric (an average) for a range: the earliest whose window holds
+ * the range's last day, or, when the range ends after the latest snapshot, the latest one before it.
+ */
 function averageSnapshot(ws: Workspace, metric: string, days: number[]): number | null {
   const last = days.at(-1);
   if (last === undefined) return null;
-  return snapshots(ws, "search_console", metric).find((s) => last <= s.end && last > s.end - 28 * DAY)?.value ?? null;
+  const all = snapshots(ws, "search_console", metric);
+  const covering = all.find((s) => last <= s.end && last > s.end - 28 * DAY);
+  if (covering) return covering.value;
+  return all.filter((s) => s.end <= last).at(-1)?.value ?? null;
 }
 
 function queryRows(ws: Workspace, days: number[]) {
