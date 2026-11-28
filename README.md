@@ -17,16 +17,7 @@ It holds no marketing state, memory or run state. Context, research, artifacts, 
 
 ## Install
 
-```sh
-git clone https://github.com/tessak22/artemis-agent.git
-cd artemis-agent
-npm install
-cp artemis.config.example.ts artemis.config.ts
-npm run build
-node dist/src/cli.js doctor
-```
-
-`npm install` fetches the plugin from `github:tessak22/artemis#main`. To run against a local plugin checkout instead, set `ARTEMIS_SKILLS_DIR` to the checkout's root (the folder holding `skills/` and `adapters/`).
+Follow the [local quick start](docs/QUICKSTART.md) to configure credentials, run one job and preview the schedule before installing it. This repo is for unattended work; for an interactive session, install the [Artemis plugin](https://github.com/built-for-devs/artemis) instead.
 
 ## Config
 
@@ -107,7 +98,7 @@ Shipped jobs: `weekly-report`, `daily-review`, `ai-visibility`, `agent-readiness
 
 ## Commands
 
-Run from a built checkout as `node dist/src/cli.js <command>` (or `npx artemis <command>`).
+Run from a built checkout as `node dist/src/cli.js <command>` (or `npm run artemis -- <command>`).
 
 ### `artemis doctor`
 
