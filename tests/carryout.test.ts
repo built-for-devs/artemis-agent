@@ -5,13 +5,14 @@ import { chosenOption, isYes, planFor, RESUME_SKILL } from "../src/carryout/rout
 import { Outbound } from "../src/connectors/index.ts";
 import { AuthError, RateLimitError } from "../src/errors.ts";
 import type { Decision } from "../src/quiver/client.ts";
+import { sealPayload } from "../src/runner/outbound.ts";
 import { fakeQuiver, fixedNow, makeConfig } from "./helpers.ts";
 
 const d = (over: Partial<Decision>): Decision => ({ id: "d1", type: "yes_no", question: "Post it?", status: "answered", ...over }) as Decision;
 
 describe("carry-out routing", () => {
   it("routes every answer type", () => {
-    const post = { skill: "social-publish", params: { connector: "linkedin", op: "post", text: "Hello" } };
+    const post = { skill: "social-publish", params: sealPayload({ connector: "linkedin", op: "post", text: "Hello" }) };
     expect(planFor(d({ answer: { choice: "yes" }, action: post })).kind).toBe("outbound");
     expect(planFor(d({ answer: { choice: "no" }, action: post })).kind).toBe("complete_no");
     expect(planFor(d({ answer: { choice: true }, action: { skill: "content-draft", params: { slot: 3 } } }))).toEqual({
@@ -89,7 +90,7 @@ describe("carry-out cycle", () => {
     const { fake, client } = await fakeQuiver({ now: fixedNow() });
     const ids: string[] = [];
     for (const [i, text] of ["first", "second"].entries()) {
-      const id = await client.createDecision({ type: "yes_no", question: `Post ${text}?`, idempotency_key: `k${i}`, created_by: "artemis:social-pipeline", action: { skill: "social-publish", params: { connector: "x", op: "post", text } } });
+      const id = await client.createDecision({ type: "yes_no", question: `Post ${text}?`, idempotency_key: `k${i}`, created_by: "artemis:social-pipeline", action: { skill: "social-publish", params: sealPayload({ connector: "x", op: "post", text }) } });
       ids.push(id);
     }
     fake.answer(ids[1]!, { choice: "yes" }, "2026-11-27T09:00:00Z");
@@ -109,7 +110,7 @@ describe("carry-out cycle", () => {
     const { fake, client } = await fakeQuiver({ now: fixedNow() });
     const mk = async (connector: string, i: number) => {
       const params = connector === "email" ? { connector, op: "send", to: ["a@b.dev"], subject: "Hi", html: "<p>Hi</p>" } : { connector, op: "post", text: `post ${i}` };
-      const id = await client.createDecision({ type: "yes_no", question: "Go?", idempotency_key: `k${i}`, created_by: "artemis:x", action: { skill: "publish", params } });
+      const id = await client.createDecision({ type: "yes_no", question: "Go?", idempotency_key: `k${i}`, created_by: "artemis:x", action: { skill: "publish", params: sealPayload(params) } });
       fake.answer(id, { choice: "yes" }, `2026-11-27T09:0${i}:00Z`);
       return id;
     };
@@ -134,7 +135,7 @@ describe("carry-out cycle", () => {
     for (let i = 0; i < 2; i += 1) {
       fake.decisions.push({ id: `old${i}`, type: "yes_no", status: "done", action: { skill: "s", params: { connector: "linkedin" } }, result_url: "https://linkedin.com/x", completed_at: "2026-11-27T09:30:00Z" });
     }
-    const id = await client.createDecision({ type: "yes_no", question: "Go?", idempotency_key: "k", created_by: "artemis:x", action: { skill: "s", params: { connector: "linkedin", op: "post", text: "hi" } } });
+    const id = await client.createDecision({ type: "yes_no", question: "Go?", idempotency_key: "k", created_by: "artemis:x", action: { skill: "s", params: sealPayload({ connector: "linkedin", op: "post", text: "hi" }) } });
     fake.answer(id, { choice: "yes" });
     const fetch = vi.fn();
     const summary = await runCarryout({ quiver: client, outbound: outboundWith(fetch), rerunSkill: async () => ({}), sleep: async () => undefined, now: fixedNow() });
@@ -144,11 +145,11 @@ describe("carry-out cycle", () => {
 
   it("completes no, resumes jobs, reruns skills and turns failures into answer decisions", async () => {
     const { fake, client } = await fakeQuiver({ now: fixedNow() });
-    const no = await client.createDecision({ type: "yes_no", question: "Send?", idempotency_key: "a", created_by: "artemis:x", action: { skill: "s", params: { connector: "email", op: "send", to: ["a@b.dev"], subject: "s" } } });
+    const no = await client.createDecision({ type: "yes_no", question: "Send?", idempotency_key: "a", created_by: "artemis:x", action: { skill: "s", params: sealPayload({ connector: "email", op: "send", to: ["a@b.dev"], subject: "s" }) } });
     const resume = await client.createDecision({ type: "answer", question: "Fixed?", idempotency_key: "b", created_by: "artemis:x", action: { skill: RESUME_SKILL, params: { job: "weekly-report" } } });
     const rerun = await client.createDecision({ type: "yes_with_changes", question: "Edit?", idempotency_key: "c", created_by: "artemis:content-draft", action: { skill: "content-draft", params: {} } });
     const broken = await client.createDecision({ type: "pick_one", question: "Which?", idempotency_key: "d", created_by: "artemis:positioning-memo", action: { skill: "positioning-memo", params: {} } });
-    const late = await client.createDecision({ type: "yes_no", question: "Late?", idempotency_key: "e", created_by: "artemis:x", action: { skill: "s", params: { connector: "github", op: "pull_request", repo: "o/r", title: "t", files: [{ path: "a.md", content: "x" }] } } });
+    const late = await client.createDecision({ type: "yes_no", question: "Late?", idempotency_key: "e", created_by: "artemis:x", action: { skill: "s", params: sealPayload({ connector: "github", op: "pull_request", repo: "o/r", title: "t", body: "", files: [{ path: "a.md", content: "x" }] }) } });
     fake.paused.set("weekly-report", "auth treg");
     fake.answer(no, { choice: "no" }, "2026-11-27T08:00:00Z");
     fake.answer(resume, { text: "rotated" }, "2026-11-27T08:01:00Z");
@@ -182,7 +183,7 @@ describe("carry-out cycle", () => {
   it("an auth failure on a connector stops that connector and raises one decision", async () => {
     const { fake, client } = await fakeQuiver({ now: fixedNow() });
     for (const i of [1, 2]) {
-      const id = await client.createDecision({ type: "yes_no", question: "Go?", idempotency_key: `k${i}`, created_by: "artemis:x", action: { skill: "s", params: { connector: "x", op: "post", text: `t${i}` } } });
+      const id = await client.createDecision({ type: "yes_no", question: "Go?", idempotency_key: `k${i}`, created_by: "artemis:x", action: { skill: "s", params: sealPayload({ connector: "x", op: "post", text: `t${i}` }) } });
       fake.answer(id, { choice: "yes" }, `2026-11-27T09:0${i}:00Z`);
     }
     const outbound = outboundWith(() => new Response("bad token", { status: 401 }));
@@ -195,7 +196,7 @@ describe("carry-out cycle", () => {
 
   it("fails a decision whose connector is not configured", async () => {
     const { fake, client } = await fakeQuiver({ now: fixedNow() });
-    const id = await client.createDecision({ type: "yes_no", question: "Go?", idempotency_key: "k", created_by: "artemis:x", action: { skill: "s", params: { connector: "x", op: "post", text: "t" } } });
+    const id = await client.createDecision({ type: "yes_no", question: "Go?", idempotency_key: "k", created_by: "artemis:x", action: { skill: "s", params: sealPayload({ connector: "x", op: "post", text: "t" }) } });
     fake.answer(id, { choice: "yes" });
     const outbound = new Outbound({ config: makeConfig() });
     const summary = await runCarryout({ quiver: client, outbound, rerunSkill: async () => ({}), sleep: async () => undefined, now: fixedNow() });

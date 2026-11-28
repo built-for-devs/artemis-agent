@@ -12,6 +12,7 @@ import { loadRunContext, type RunContext } from "./context.ts";
 import { notedLine, type NotedLine, type Produced } from "./finding.ts";
 import { agentLoop } from "./loop.ts";
 import { buildPrompt } from "./prompt.ts";
+import { knownEmailsFrom, sealOutboundDecisions } from "./outbound.ts";
 import { buildRegistry, type FinishPayload } from "./tools.ts";
 
 export class StepError extends Error {
@@ -179,7 +180,13 @@ export async function runSkill(input: SkillRunInput, deps: SkillRunDeps): Promis
     });
   }
 
-  const planned = planDecisions({ skill, finish, routed, score, review, runId: input.runId });
+  const planned = await sealOutboundDecisions(planDecisions({ skill, finish, routed, score, review, runId: input.runId }), {
+    config,
+    scopes: input.scopes,
+    skillName: skill.name,
+    knownEmails: knownEmailsFrom({ context: () => quiver.getContext(), integrations: () => quiver.call("get_integrations") }),
+    ...(deps.fetch ? { fetch: deps.fetch } : {}),
+  });
   const decisionIds: string[] = [];
   for (const d of planned) {
     const id = await step("decisions", tel, { "artemis.decision_type": d.type }, () => quiver.createDecision(d));

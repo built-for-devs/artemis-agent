@@ -13,7 +13,7 @@ export const TREG_BASE = "https://treg.to/call";
 export const TREG_PATHS = Object.freeze({
   /** Google organic SERP with AI Overview (load_async_ai_overview: true). https://docs.dataforseo.com/v3/serp/google/organic/live/advanced/ */
   googleOrganic: "dataforseo/serp/google/organic/live/advanced",
-  /** Google AI Mode; relies on Treg's provider-path passthrough. https://docs.dataforseo.com/v3/serp/google/ai_mode/live/advanced/ */
+  /** Google AI Mode; Treg catalog id dataforseo.x.serp-google-ai-mode-live-advanced. https://docs.dataforseo.com/v3/serp/google/ai_mode/live/advanced/ */
   googleAiMode: "dataforseo/serp/google/ai_mode/live/advanced",
 });
 

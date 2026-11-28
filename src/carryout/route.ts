@@ -1,5 +1,6 @@
 // Answered decision → what carry-out does with it. Pure; every outcome is listed.
-import { OutboundActionSchema, type OutboundAction } from "../connectors/index.ts";
+import type { OutboundAction } from "../connectors/index.ts";
+import { verifyPayload } from "../runner/outbound.ts";
 import type { Decision } from "../quiver/client.ts";
 
 export type CarryPlan =
@@ -48,10 +49,10 @@ export function planFor(d: Decision): CarryPlan {
   switch (d.type) {
     case "yes_no": {
       if (!isYes(d.answer)) return { kind: "complete_no" };
-      if (typeof params["connector"] === "string") {
-        const parsed = OutboundActionSchema.safeParse(params);
-        if (!parsed.success) return { kind: "invalid", reason: `outbound action params are invalid: ${parsed.error.issues.map((i) => i.path.join(".") + " " + i.message).join("; ")}` };
-        return { kind: "outbound", action: parsed.data };
+      if (params["connector"] !== undefined) {
+        // Only the payload the approver saw runs: the hash must be present and match.
+        const verified = verifyPayload(params);
+        return verified.ok ? { kind: "outbound", action: verified.action } : { kind: "invalid", reason: verified.reason };
       }
       if (!originating) return { kind: "invalid", reason: "no skill named in the action" };
       return { kind: "rerun", skill: originating, inputs: { ...params, ...base, approved: true } };

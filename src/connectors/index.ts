@@ -6,6 +6,7 @@ import type { ArtemisConfig } from "../config.ts";
 import { ConfigError, DecisionRequiredError, GovernanceRefusedError } from "../errors.ts";
 import { connectHttp } from "../quiver/transport.ts";
 import { GitHubConnector } from "./github.ts";
+import { isRefName, isRepoName } from "./repos.ts";
 import type { FetchLike } from "./http.ts";
 import { LinkedInConnector } from "./linkedin.ts";
 import { ResendConnector } from "./resend.ts";
@@ -25,14 +26,25 @@ export const OutboundActionSchema = z.discriminatedUnion("connector", [
   z.object({
     connector: z.literal("github"),
     op: z.literal("pull_request"),
-    repo: z.string().regex(/^[\w.-]+\/[\w.-]+$/),
-    base: z.string().optional(),
-    branch: z.string().regex(/^[\w./-]+$/).optional(),
+    repo: z.string().refine(isRepoName, "repo must be owner/name without .."),
+    base: z.string().refine(isRefName, "base must be a branch name").optional(),
     title: z.string().min(1),
     body: z.string().default(""),
     files: z.array(z.object({ path: z.string().min(1), content: z.string() })).min(1),
   }),
 ]);
+
+/** Pull request branches are named for the decision, so a retry finds the same branch. */
+export const BRANCH_PREFIX = "artemis/decision-";
+
+export function branchFor(decisionId: string): string {
+  return `${BRANCH_PREFIX}${decisionId.replace(/[^A-Za-z0-9_-]/g, "-")}`;
+}
+
+/** The idempotency key every outbound call for a decision carries. */
+export function idempotencyKey(decisionId: string): string {
+  return `decision:${decisionId}`;
+}
 export type OutboundAction = z.infer<typeof OutboundActionSchema>;
 export type ConnectorName = OutboundAction["connector"];
 
@@ -145,7 +157,7 @@ export class Outbound {
         const pr = await new GitHubConnector({ token: c.github!, ...f }).openPullRequest({
           repo: parsed.repo,
           ...(parsed.base ? { base: parsed.base } : {}),
-          branch: parsed.branch ?? `artemis/${opts.decisionId}`,
+          branch: branchFor(opts.decisionId),
           title: parsed.title,
           body: `${parsed.body}\n\nArtemis decision: ${opts.decisionId}`.trim(),
           files: parsed.files,

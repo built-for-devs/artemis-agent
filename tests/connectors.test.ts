@@ -100,12 +100,12 @@ describe("connector requests match the providers' documented shapes", () => {
     expect(r.calls.map((c) => `${c.init?.method} ${c.url.replace("https://api.github.com", "")}`)).toEqual([
       "GET /repos/o/r/git/ref/heads/main",
       "POST /repos/o/r/git/refs",
-      "GET /repos/o/r/contents/docs/a.md?ref=artemis%2Fd5",
+      "GET /repos/o/r/contents/docs/a.md?ref=artemis%2Fdecision-d5",
       "PUT /repos/o/r/contents/docs/a.md",
       "POST /repos/o/r/pulls",
     ]);
     const put = JSON.parse(String(r.calls[3]!.init!.body));
-    expect(put).toMatchObject({ branch: "artemis/d5", sha: "old", content: Buffer.from("hello").toString("base64") });
+    expect(put).toMatchObject({ branch: "artemis/decision-d5", sha: "old", content: Buffer.from("hello").toString("base64") });
     expect(JSON.parse(String(r.calls[4]!.init!.body)).body).toContain("Artemis decision: d5");
     expect(res).toEqual({ id: "3", url: "https://github.com/o/r/pull/3" });
     expect((r.calls[0]!.init!.headers as Record<string, string>)["X-GitHub-Api-Version"]).toBe("2022-11-28");

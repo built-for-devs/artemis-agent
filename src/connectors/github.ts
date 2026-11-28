@@ -116,6 +116,21 @@ export class GitHubConnector {
     return { url: pr.html_url, number: pr.number };
   }
 
+  /** A file's text at a ref (default branch when omitted), or undefined when it does not exist. */
+  async fileText(repo: string, path: string, ref?: string): Promise<string | undefined> {
+    try {
+      const r = await this.req<{ content?: string; encoding?: string }>(
+        "GET",
+        `/repos/${repo}/contents/${path.split("/").map(encodeURIComponent).join("/")}${ref ? `?ref=${encodeURIComponent(ref)}` : ""}`,
+      );
+      if (typeof r.content !== "string") return undefined;
+      return r.encoding === "base64" ? Buffer.from(r.content, "base64").toString("utf8") : r.content;
+    } catch (err) {
+      if ((err as { status?: number }).status === 404) return undefined;
+      throw err;
+    }
+  }
+
   /** GET /repos/{o}/{r}/contents/{path}?ref=: https://docs.github.com/en/rest/repos/contents#get-repository-content */
   private async fileSha(repo: string, path: string, ref: string): Promise<string | undefined> {
     try {

@@ -109,6 +109,8 @@ export const ConfigSchema = z.object({
       x: z.string().min(1).optional(),
       email: z.string().min(1).optional(),
       emailFrom: z.string().min(3).optional(),
+      /** Named recipient lists the agent may email, besides addresses already in Quiver context or integrations. */
+      emailLists: z.record(z.string(), z.array(z.email())).default({}),
       governance: GovernanceSchema.optional(),
     })
     .prefault({}),
