@@ -183,6 +183,25 @@ describe("logs and telemetry", () => {
     expect(existsSync(join(dir, "a", "b.jsonl"))).toBe(true);
   });
 
+  it("redacts span attributes and status messages before any exporter sees them", async () => {
+    const seen: { attributes: Record<string, unknown>; message: string | undefined }[] = [];
+    const capture = {
+      export: (spans: { attributes: Record<string, unknown>; status: { message?: string } }[], done: (r: { code: number }) => void) => {
+        for (const sp of spans) seen.push({ attributes: sp.attributes, message: sp.status.message });
+        done({ code: ExportResultCode.SUCCESS });
+      },
+      shutdown: async () => undefined,
+    };
+    const tel = startTelemetry({ config: makeConfig(), job: "j", runId: "r", redact: createRedactor(["qk_agent_secret_123"]), sink: new MemorySink(), env: {}, exporters: [capture as never] });
+    await tel.span("step", { "artemis.note": "key qk_agent_secret_123" }, async () => undefined);
+    await expect(tel.span("boom", {}, async () => Promise.reject(new Error("failed with ghp_abcdefghijklmnopqrstuvwxyz")))).rejects.toThrow();
+    await tel.end("failed", { "artemis.error": "qk_agent_secret_123" });
+    const text = JSON.stringify(seen);
+    expect(text).not.toContain("qk_agent_secret_123");
+    expect(text).not.toContain("ghp_abcdefghijklmnopqrstuvwxyz");
+    expect(seen.find((x) => x.message)!.message).toBe("failed with [redacted]");
+  });
+
   it("starts OTLP exporters when configured and sends a doctor test span", async () => {
     const received: string[] = [];
     const server = createServer((req, res) => {

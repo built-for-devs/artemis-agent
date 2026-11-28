@@ -4,6 +4,7 @@ import type { ArtemisConfig, Provider } from "../config.ts";
 import { ConfigError, SpendCapError } from "../errors.ts";
 import type { Telemetry } from "../telemetry/index.ts";
 import { costOf, priceFor } from "./prices.ts";
+import { createHash } from "node:crypto";
 import { loggableMessages } from "./redact.ts";
 import { AnthropicAdapter } from "./providers/anthropic.ts";
 import { GoogleAdapter } from "./providers/google.ts";
@@ -108,9 +109,7 @@ export class Gateway {
       this.traces.push(traceRow);
       this.telemetry?.log.event("gateway.call", {
         ...traceRow,
-        system: req.system,
-        messages: loggableMessages(req.messages),
-        output: res.text,
+        ...(this.config.logs.content ? contentFields(req, res.text) : sizeFields(req, res.text)),
         tool_calls: res.toolCalls.map((c) => c.name),
       });
       return { ...res, provider, model, costUsd };
@@ -141,4 +140,25 @@ export class Gateway {
     this.adapters.set(provider, adapter);
     return adapter;
   }
+}
+
+const sha256 = (s: string): string => createHash("sha256").update(s).digest("hex");
+
+/** logs.content: true — the prompt and output themselves (connector tool results still omitted). */
+function contentFields(req: CompletionRequest, output: string): Record<string, unknown> {
+  return { system: req.system, messages: loggableMessages(req.messages), output };
+}
+
+/** The default: sizes and hashes, enough to tell calls apart without their text. */
+function sizeFields(req: CompletionRequest, output: string): Record<string, unknown> {
+  const messages = JSON.stringify(loggableMessages(req.messages));
+  return {
+    system_chars: req.system.length,
+    system_sha256: sha256(req.system),
+    messages_count: req.messages.length,
+    messages_chars: messages.length,
+    messages_sha256: sha256(messages),
+    output_chars: output.length,
+    output_sha256: sha256(output),
+  };
 }

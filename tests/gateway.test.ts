@@ -57,8 +57,24 @@ describe("gateway", () => {
     expect(costOf({ inputTokens: 2_000_000, outputTokens: 0 }, { inputPerMTok: 1, outputPerMTok: 9 })).toBe(2);
   });
 
-  it("writes a redacted per-call trace into the run log", async () => {
+  it("logs sizes and hashes, not prompts or output, unless logs.content is on", async () => {
     const config = makeConfig();
+    const sink = new MemorySink();
+    const tel = startTelemetry({ config, job: "j", runId: "r1", redact: createRedactor([]), sink, env: {} });
+    const gw = new Gateway({ config, telemetry: tel, adapterFactory: factoryFor(new ScriptedAdapter([text("the private draft")])) });
+    await gw.complete({ tier: "draft", system: "secret system prompt", messages: msg });
+    await tel.end("done");
+    const all = sink.lines.join("\n");
+    expect(all).not.toContain("secret system prompt");
+    expect(all).not.toContain("the private draft");
+    const call = sink.records().find((r) => r["event"] === "gateway.call")!;
+    expect(call).toMatchObject({ system_chars: 20, output_chars: 17, messages_count: 1 });
+    expect(String(call["output_sha256"])).toMatch(/^[0-9a-f]{64}$/);
+    expect(call["system"]).toBeUndefined();
+  });
+
+  it("writes a redacted per-call trace into the run log", async () => {
+    const config = makeConfig({ logs: { content: true } as never });
     const sink = new MemorySink();
     const tel = startTelemetry({ config, job: "j", runId: "r1", redact: createRedactor(["qk_agent_secret_123"]), sink, env: {} });
     const adapter = new ScriptedAdapter([text("the key is qk_agent_secret_123 and sk-ant-api03-abcdefghijklmnop")]);

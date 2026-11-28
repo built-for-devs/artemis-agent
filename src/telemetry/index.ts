@@ -59,6 +59,37 @@ export class JsonLineSpanExporter implements SpanExporter {
   async shutdown(): Promise<void> {}
 }
 
+/**
+ * Hands exporters a redacted view of each span: attributes and the status message pass the
+ * redactor first, so a key in an error never leaves the process. The SDK's spans are untouched.
+ */
+export class RedactingSpanExporter implements SpanExporter {
+  private readonly inner: SpanExporter;
+  private readonly redact: Redactor;
+  constructor(inner: SpanExporter, redact: Redactor) {
+    this.inner = inner;
+    this.redact = redact;
+  }
+  export(spans: ReadableSpan[], done: (result: ExportResult) => void): void {
+    const views = spans.map((s) => {
+      const view = Object.create(s) as ReadableSpan;
+      const status = s.status.message === undefined ? s.status : { ...s.status, message: String(this.redact(s.status.message)) };
+      Object.defineProperties(view, {
+        attributes: { value: this.redact(s.attributes) as Attributes, enumerable: true },
+        status: { value: status, enumerable: true },
+      });
+      return view;
+    });
+    this.inner.export(views, done);
+  }
+  async shutdown(): Promise<void> {
+    await this.inner.shutdown();
+  }
+  async forceFlush(): Promise<void> {
+    await this.inner.forceFlush?.();
+  }
+}
+
 export interface Telemetry {
   readonly mode: TelemetryMode;
   readonly log: RunLog;
@@ -80,6 +111,8 @@ export interface TelemetryOptions {
   sink?: LogSink;
   env?: NodeJS.ProcessEnv;
   now?: Date;
+  /** Extra span exporters (tests); each gets the redacted view, like OTLP. */
+  exporters?: SpanExporter[];
 }
 
 export function startTelemetry(opts: TelemetryOptions): Telemetry {
@@ -98,8 +131,9 @@ export function startTelemetry(opts: TelemetryOptions): Telemetry {
   const otelLogger = loggerProvider?.getLogger("artemis-agent");
   let log = new RunLog({ job: opts.job, runId, sink: sinkFor(runId), redact: opts.redact, ...(otelLogger ? { otel: otelLogger } : {}) });
 
-  const processors: SpanProcessor[] = [new SimpleSpanProcessor({ exporter: new JsonLineSpanExporter(() => log) })];
-  if (mode === "otlp") processors.push(new BatchSpanProcessor({ exporter: new OTLPTraceExporter() }));
+  const processors: SpanProcessor[] = [new SimpleSpanProcessor({ exporter: new RedactingSpanExporter(new JsonLineSpanExporter(() => log), opts.redact) })];
+  for (const e of opts.exporters ?? []) processors.push(new SimpleSpanProcessor({ exporter: new RedactingSpanExporter(e, opts.redact) }));
+  if (mode === "otlp") processors.push(new BatchSpanProcessor({ exporter: new RedactingSpanExporter(new OTLPTraceExporter(), opts.redact) }));
   const provider = new TracerProvider({ resource, spanProcessors: processors });
   const tracer = provider.getTracer("artemis-agent");
   const root = tracer.startSpan(`job ${opts.job}`, { attributes: { "artemis.job": opts.job, "artemis.run_id": runId } });
