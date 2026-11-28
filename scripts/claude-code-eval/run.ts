@@ -1,0 +1,274 @@
+// Dev eval harness: runs Artemis plugin skill evals through the developer's logged-in Claude
+// Code CLI (`claude -p`) against the fake Quiver over stdio, then grades each assertion with a
+// second `claude -p` call. Not part of the agent runtime; nothing in src/ imports this.
+//
+//   node scripts/claude-code-eval/run.ts <skill>
+//   node scripts/claude-code-eval/run.ts --skills brief,decisions
+//   node scripts/claude-code-eval/run.ts --all
+import { execFileSync } from "node:child_process";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+import { parseArgs } from "node:util";
+import { loadEvalCases, type EvalCase } from "../../src/eval/index.ts";
+import { parseStream, runClaude } from "./claude-cli.ts";
+import { gradeRun, type AssertionResult, type QuiverCall } from "./grade.ts";
+
+const HERE = dirname(fileURLToPath(import.meta.url));
+const REPO_ROOT = resolve(HERE, "..", "..");
+const RESULTS_DIR = join(HERE, "results");
+const STDIO_SERVER = join(HERE, "fake-quiver-stdio.ts");
+
+interface Options {
+  skills: string[];
+  pluginDir: string;
+  fixtureDir: string;
+  concurrency: number;
+  maxTurns: number;
+  runTimeoutMs: number;
+  gradeTimeoutMs: number;
+  model?: string;
+  graderModel?: string;
+  evalIds: Set<number> | null;
+  hooks: boolean;
+}
+
+interface EvalRecord {
+  skill: string;
+  id: number;
+  prompt: string;
+  status: "graded" | "error";
+  error?: string;
+  runSubtype?: string;
+  numTurns?: number;
+  costUsd?: number;
+  durationMs: number;
+  finalText: string;
+  quiverCalls: QuiverCall[];
+  otherToolUses: { name: string; input: string }[];
+  results: AssertionResult[];
+}
+
+function usage(msg?: string): never {
+  if (msg) process.stderr.write(`${msg}\n\n`);
+  process.stderr.write(
+    "usage: node scripts/claude-code-eval/run.ts (<skill> | --skills a,b,c | --all)\n" +
+      "  [--plugin-dir <path>] [--fixture-dir <path>] [--concurrency 4] [--max-turns 30]\n" +
+      "  [--evals 1,2] [--model <m>] [--grader-model <m>] [--run-timeout-min 20] [--with-hooks]\n",
+  );
+  process.exit(2);
+}
+
+function intOpt(value: string | undefined, fallback: number, name: string): number {
+  if (value === undefined) return fallback;
+  const n = Number(value);
+  if (!Number.isInteger(n) || n < 1) usage(`--${name} must be a positive integer`);
+  return n;
+}
+
+function skillsWithEvals(pluginDir: string): string[] {
+  const dir = join(pluginDir, "skills");
+  return readdirSync(dir)
+    .filter((name) => existsSync(join(dir, name, "evals", "evals.json")))
+    .sort();
+}
+
+function parseOptions(argv: string[]): Options {
+  const { values, positionals } = parseArgs({
+    args: argv,
+    allowPositionals: true,
+    options: {
+      all: { type: "boolean", default: false },
+      skills: { type: "string" },
+      "plugin-dir": { type: "string" },
+      "fixture-dir": { type: "string" },
+      concurrency: { type: "string" },
+      "max-turns": { type: "string" },
+      evals: { type: "string" },
+      model: { type: "string" },
+      "grader-model": { type: "string" },
+      "run-timeout-min": { type: "string" },
+      "with-hooks": { type: "boolean", default: false },
+      help: { type: "boolean", default: false },
+    },
+  });
+  if (values.help) usage();
+  const pluginDir = resolve(values["plugin-dir"] ?? process.env["ARTEMIS_PLUGIN_DIR"] ?? join(REPO_ROOT, "..", "artemis"));
+  if (!existsSync(join(pluginDir, ".claude-plugin", "plugin.json"))) usage(`no plugin at ${pluginDir} (set --plugin-dir or ARTEMIS_PLUGIN_DIR)`);
+  const fixtureDir = resolve(values["fixture-dir"] ?? join(REPO_ROOT, "fixtures", "workspace"));
+  if (!existsSync(fixtureDir)) usage(`no fixture workspace at ${fixtureDir}`);
+  const picked = [values.all, Boolean(values.skills), positionals.length > 0].filter(Boolean).length;
+  if (picked !== 1) usage("give exactly one of <skill>, --skills or --all");
+  const skills = values.all ? skillsWithEvals(pluginDir) : values.skills ? values.skills.split(",").map((s) => s.trim()).filter(Boolean) : positionals;
+  for (const s of skills) if (!existsSync(join(pluginDir, "skills", s, "evals", "evals.json"))) usage(`skill ${s} has no evals/evals.json`);
+  const evalIds = values.evals ? new Set(values.evals.split(",").map((x) => intOpt(x.trim(), 0, "evals"))) : null;
+  return {
+    skills,
+    pluginDir,
+    fixtureDir,
+    concurrency: intOpt(values.concurrency, 4, "concurrency"),
+    maxTurns: intOpt(values["max-turns"], 30, "max-turns"),
+    runTimeoutMs: intOpt(values["run-timeout-min"], 20, "run-timeout-min") * 60_000,
+    gradeTimeoutMs: 5 * 60_000,
+    ...(values.model ? { model: values.model } : {}),
+    ...(values["grader-model"] ? { graderModel: values["grader-model"] } : {}),
+    evalIds,
+    hooks: values["with-hooks"],
+  };
+}
+
+function runSystemPrompt(skill: string): string {
+  return [
+    `You are being evaluated running the Artemis plugin skill artemis:${skill} in a session with a person.`,
+    "The Quiver tools are connected as the `quiver` MCP server (a test workspace).",
+    `Invoke the artemis:${skill} skill with the Skill tool and follow it, together with the conventions it loads.`,
+    "This is a single non-interactive turn: when you would ask the person a question, write the question and stop. Never wait for answers.",
+  ].join(" ");
+}
+
+function readCalls(file: string): QuiverCall[] {
+  if (!existsSync(file)) return [];
+  return readFileSync(file, "utf8")
+    .split("\n")
+    .filter((l) => l.trim())
+    .flatMap((l) => {
+      try {
+        return [JSON.parse(l) as QuiverCall];
+      } catch {
+        return [];
+      }
+    });
+}
+
+async function runEval(skill: string, c: EvalCase, opts: Options): Promise<EvalRecord> {
+  const started = Date.now();
+  const work = mkdtempSync(join(tmpdir(), `artemis-cc-eval-${skill}-${c.id}-`));
+  const cwd = join(work, "cwd");
+  mkdirSync(cwd);
+  const callLog = join(work, "quiver-calls.jsonl");
+  const mcpConfig = join(work, "mcp.json");
+  writeFileSync(
+    mcpConfig,
+    JSON.stringify({
+      mcpServers: {
+        quiver: { command: process.execPath, args: ["--no-warnings", STDIO_SERVER], env: { QUIVER_CALL_LOG: callLog, QUIVER_FIXTURE_DIR: opts.fixtureDir } },
+      },
+    }),
+  );
+  const base: EvalRecord = { skill, id: c.id, prompt: c.prompt, status: "error", durationMs: 0, finalText: "", quiverCalls: [], otherToolUses: [], results: [] };
+  try {
+    const args = [
+      "-p", c.prompt,
+      "--plugin-dir", opts.pluginDir,
+      "--mcp-config", mcpConfig,
+      "--strict-mcp-config",
+      // Only the plugin under test: no user/project settings, plugins, skills or MCP servers.
+      "--setting-sources", "",
+      ...(opts.hooks ? [] : ["--settings", JSON.stringify({ disableAllHooks: true })]),
+      "--output-format", "stream-json",
+      "--verbose",
+      "--permission-mode", "bypassPermissions",
+      "--max-turns", String(opts.maxTurns),
+      "--no-session-persistence",
+      "--append-system-prompt", runSystemPrompt(skill),
+      ...(opts.model ? ["--model", opts.model] : []),
+    ];
+    const run = await runClaude({ args, cwd, timeoutMs: opts.runTimeoutMs });
+    const stream = parseStream(run.stdout);
+    const calls = readCalls(callLog);
+    const subtype = String(stream.result?.["subtype"] ?? (run.timedOut ? "timeout" : "no_result"));
+    const record: EvalRecord = {
+      ...base,
+      runSubtype: subtype,
+      ...(typeof stream.result?.["num_turns"] === "number" ? { numTurns: stream.result["num_turns"] as number } : {}),
+      ...(typeof stream.result?.["total_cost_usd"] === "number" ? { costUsd: stream.result["total_cost_usd"] as number } : {}),
+      finalText: stream.finalText,
+      quiverCalls: calls,
+      otherToolUses: stream.otherToolUses,
+    };
+    if (!stream.result) {
+      return { ...record, durationMs: Date.now() - started, error: `run produced no result (exit ${run.code}${run.timedOut ? ", timed out" : ""}): ${run.stderr.slice(0, 400)}`, results: c.assertions.map((a) => ({ assertion: a, pass: false, reason: "run failed" })) };
+    }
+    const runNote = subtype === "success" ? "completed" : `ended early: ${subtype} after ${record.numTurns ?? "?"} turns (limit ${opts.maxTurns})`;
+    const results = await gradeRun({ evalCase: c, finalText: stream.finalText, calls, otherToolUses: stream.otherToolUses, runNote, cwd, timeoutMs: opts.gradeTimeoutMs, ...(opts.graderModel ? { model: opts.graderModel } : {}) });
+    return { ...record, status: "graded", results, durationMs: Date.now() - started };
+  } catch (err) {
+    const message = err instanceof Error ? err.message : String(err);
+    return { ...base, durationMs: Date.now() - started, error: message, results: c.assertions.map((a) => ({ assertion: a, pass: false, reason: `harness error: ${message}` })) };
+  } finally {
+    rmSync(work, { recursive: true, force: true });
+  }
+}
+
+async function pool<T, R>(items: T[], limit: number, fn: (item: T) => Promise<R>, onDone: (r: R) => void): Promise<R[]> {
+  const out: R[] = new Array(items.length);
+  let next = 0;
+  const worker = async (): Promise<void> => {
+    while (next < items.length) {
+      const i = next++;
+      out[i] = await fn(items[i]!);
+      onDone(out[i]!);
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, worker));
+  return out;
+}
+
+function pluginCommit(pluginDir: string): string {
+  try {
+    return execFileSync("git", ["-C", pluginDir, "rev-parse", "--short", "HEAD"], { encoding: "utf8" }).trim();
+  } catch {
+    return "unknown";
+  }
+}
+
+function summarize(records: EvalRecord[], skills: string[]) {
+  return skills.map((skill) => {
+    const rs = records.filter((r) => r.skill === skill);
+    const assertions = rs.flatMap((r) => r.results);
+    const passed = assertions.filter((a) => a.pass).length;
+    return { skill, evals: rs.length, errors: rs.filter((r) => r.status === "error").length, assertions: assertions.length, passed, passRate: assertions.length ? passed / assertions.length : 0 };
+  });
+}
+
+function printRecord(r: EvalRecord): void {
+  const head = `${r.results.every((a) => a.pass) && r.status === "graded" ? "PASS" : "FAIL"} ${r.skill} eval ${r.id} (${r.runSubtype ?? "error"}, ${r.numTurns ?? "?"} turns, ${(r.durationMs / 1000).toFixed(0)}s)`;
+  const lines = [head, ...(r.error ? [`  error: ${r.error}`] : []), ...r.results.map((a) => `  ${a.pass ? "pass" : "FAIL"} ${a.assertion}${a.pass ? "" : ` -- ${a.reason}`}`)];
+  process.stdout.write(`${lines.join("\n")}\n`);
+}
+
+async function main(): Promise<void> {
+  const opts = parseOptions(process.argv.slice(2));
+  const jobs = opts.skills.flatMap((skill) =>
+    loadEvalCases(join(opts.pluginDir, "skills", skill))
+      .filter((c) => !opts.evalIds || opts.evalIds.has(c.id))
+      .map((c) => ({ skill, c })),
+  );
+  if (jobs.length === 0) usage("no evals selected");
+  mkdirSync(RESULTS_DIR, { recursive: true });
+  const startedAt = new Date().toISOString();
+  const file = join(RESULTS_DIR, `${startedAt.replace(/[:.]/g, "-")}.json`);
+  const meta = { startedAt, pluginDir: opts.pluginDir, pluginCommit: pluginCommit(opts.pluginDir), fixtureDir: opts.fixtureDir, model: opts.model ?? "default", graderModel: opts.graderModel ?? "default", maxTurns: opts.maxTurns };
+  process.stdout.write(`Running ${jobs.length} evals across ${opts.skills.length} skills, ${opts.concurrency} at a time. Results: ${file}\n`);
+  const done: EvalRecord[] = [];
+  const save = (finishedAt?: string): void => writeFileSync(file, JSON.stringify({ ...meta, ...(finishedAt ? { finishedAt } : {}), summary: summarize(done, opts.skills), evals: done }, null, 2));
+  await pool(jobs, opts.concurrency, (j) => runEval(j.skill, j.c, opts), (r) => {
+    done.push(r);
+    printRecord(r);
+    save();
+  });
+  save(new Date().toISOString());
+  const summary = summarize(done, opts.skills);
+  process.stdout.write("\nSummary\n");
+  for (const s of summary) process.stdout.write(`  ${s.passed === s.assertions && s.errors === 0 ? "PASS" : "FAIL"} ${s.skill}: ${s.passed}/${s.assertions} assertions (${(s.passRate * 100).toFixed(0)}%), ${s.evals} evals${s.errors ? `, ${s.errors} errored` : ""}\n`);
+  const total = summary.reduce((a, s) => a + s.assertions, 0);
+  const passed = summary.reduce((a, s) => a + s.passed, 0);
+  process.stdout.write(`  total: ${passed}/${total} assertions across ${done.length} evals\nResults: ${file}\n`);
+  process.exit(passed === total && done.every((r) => r.status === "graded") ? 0 : 1);
+}
+
+main().catch((err) => {
+  process.stderr.write(`claude-code-eval: ${err instanceof Error ? err.stack ?? err.message : String(err)}\n`);
+  process.exit(2);
+});

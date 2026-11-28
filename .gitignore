@@ -7,3 +7,4 @@ artemis.config.ts
 .env.*
 .vercel/
 .netlify/
+scripts/claude-code-eval/results/
