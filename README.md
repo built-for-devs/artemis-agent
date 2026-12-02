@@ -33,7 +33,7 @@ Five rules hold in the code:
 
 ## Quick start
 
-1. **Check the prerequisites.** You need Node.js 22.15.0 or later, git, and a Quiver deployment (Hosted or OSS) that serves the Artemis catalog through `list_skills` and `get_skill`.
+1. **Check the prerequisites.** You need Node.js 22.15.0 or later, git, and a Quiver deployment that exposes the runner's tools, including `run_started` for run tracking and `create_decision` for results that need a human decision. Both are registered on Quiver Hosted's `main` branch, but that doesn't guarantee your deployment exposes the full toolset. You also need the Artemis catalog through `list_skills` and `get_skill` or a [local catalog](#offline-and-air-gapped-use).
 
 2. **Clone and install.**
 
@@ -47,11 +47,12 @@ Five rules hold in the code:
 
    ```sh
    cp artemis.config.example.ts artemis.config.ts
+   export QUIVER_MCP_URL=https://your-workspace.quivergtm.dev/api/mcp
    export QUIVER_AGENT_KEY=...       # the workspace's agent key
    export ANTHROPIC_API_KEY=...      # or the key for your models.provider, see Config
    ```
 
-   Use the workspace's agent key, not an ordinary API token. The [agent guide](https://www.quivergtm.dev/docs/quiver/artemis-agent) covers getting one.
+   On Hosted, use `https://<slug>.quivergtm.dev/api/mcp`, replacing `<slug>` with the part before `.quivergtm.dev` in your workspace URL. On a compatible self-hosted deployment, use its full `/api/mcp` URL. Use the workspace's agent key, not an ordinary API token or the Artemis plugin's shared OAuth connector. See the [agent guide](https://www.quivergtm.dev/docs/quiver/artemis-agent) for details.
 
 4. **Build and run the checks.**
 
@@ -188,7 +189,7 @@ Every variable the config and code read. Secrets come only from the environment.
 | Variable | Used by | Purpose |
 |---|---|---|
 | `QUIVER_AGENT_KEY` | `quiver.key` | Required. The workspace's agent key. |
-| `QUIVER_MCP_URL` | `quiver.url` | Optional. Defaults to `https://www.quivergtm.dev/api/mcp`. |
+| `QUIVER_MCP_URL` | `quiver.url` | Set this to your workspace's full `/api/mcp` URL rather than relying on the example config's shared-URL fallback. |
 | `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `GEMINI_API_KEY`, `OPENROUTER_API_KEY` | `models.keys` | Model provider keys. The key for `models.provider` is required. |
 | `ARTEMIS_HOST` | `host` | `local` (default), `vercel`, `netlify` or `railway`. |
 | `ARTEMIS_TIMEZONE` | `timezone` | Default `Europe/Dublin`. |
