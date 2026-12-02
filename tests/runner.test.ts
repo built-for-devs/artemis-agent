@@ -216,6 +216,14 @@ describe("runner: skill loading failures", () => {
     expect(fake.decisions).toHaveLength(1);
     expect(fake.decisions[0]).toMatchObject({ type: "answer", question: SKILLS_UNAVAILABLE });
     expect(fake.paused.get("demo-post-job")).toMatch(/^skills unavailable/);
+    expect(fake.decisions[0]!.idempotency_key).toBe("demo-post-job:skills-unavailable:2026-11-27");
+    // Resumed, then Quiver loses the skill tools again on a later day: a new decision, not the old one.
+    fake.paused.delete("demo-post-job");
+    const later = await runJob({ job: postJob }, deps(client, new ScriptedAdapter([]), new MemorySink(), fixedNow("2026-11-29T10:00:00.000Z")));
+    expect(later.decisionIds).toHaveLength(1);
+    expect(later.decisionIds[0]).not.toBe(fake.decisions[0]!.id);
+    expect(fake.decisions.map((d) => d.idempotency_key)).toEqual(["demo-post-job:skills-unavailable:2026-11-27", "demo-post-job:skills-unavailable:2026-11-29"]);
+    expect(fake.paused.has("demo-post-job")).toBe(true);
     // Listed but answering "unknown tool" is the same failure; the decision is not repeated.
     const second = await fakeQuiver();
     second.fake.failures.set("get_skill", "unknown tool get_skill");

@@ -123,7 +123,7 @@ export async function runJob(req: RunRequest, deps: RunDeps): Promise<RunOutcome
     runId = started.runId;
     skill = started.skill;
   } catch (err) {
-    return startFailed(err, { quiver, tel, job });
+    return startFailed(err, { quiver, tel, job, now: now() });
   }
   tel.setRunId(runId);
   // Nothing waits out a 429 past the run's lock (its timeout plus five minutes).
@@ -272,7 +272,7 @@ export async function raiseExpiredRuns(quiver: QuiverClient, log: Telemetry["log
  * Step 1 failed. A Quiver without the skill tools gets one answer decision and the job pauses,
  * like an auth failure. A load that failed after get_skill opened a run closes that run failed.
  */
-async function startFailed(err: unknown, ctx: { quiver: QuiverClient; tel: Telemetry; job: JobDefinition }): Promise<RunOutcome> {
+async function startFailed(err: unknown, ctx: { quiver: QuiverClient; tel: Telemetry; job: JobDefinition; now: Date }): Promise<RunOutcome> {
   const { quiver, tel, job } = ctx;
   const error = errorMessage(err);
   tel.log.event("run.start_failed", { error }, "error");
@@ -282,7 +282,9 @@ async function startFailed(err: unknown, ctx: { quiver: QuiverClient; tel: Telem
         type: "answer",
         question: SKILLS_UNAVAILABLE,
         reason: SKILLS_UNAVAILABLE,
-        idempotency_key: `${job.name}:skills-unavailable`,
+        // Daily key: Quiver returns the existing decision for a repeated key whatever its status,
+        // so a second loss of the skill tools on a later day must raise a new one.
+        idempotency_key: `${job.name}:skills-unavailable:${ctx.now.toISOString().slice(0, 10)}`,
         created_by: `artemis:${job.skill}`,
         action: { skill: "artemis:resume-job", params: { job: job.name, service: "skills" } },
       })
