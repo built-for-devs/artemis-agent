@@ -452,7 +452,7 @@ Start with `node dist/src/cli.js doctor`. Every `FAIL` line names the service an
 | A run fails with `spend cap reached` | The run or the day reached `models.spend.perJobUsd` or `perDayUsd`. Raise the cap or wait for the next day. |
 | A scheduled job never runs | Check `schedule install --dry-run` lists it. On Vercel Hobby and Netlify, `hosted: false` jobs and, on Hobby, jobs that run more than once a day are left out; see [Hosts](#hosts). Local logs from launchd or cron are under `runs/`. |
 
-Still stuck? Open an [issue](https://github.com/built-for-devs/artemis-agent/issues) with the `doctor` output and the run log (keys are redacted in both). Report security issues privately, as [SECURITY.md](SECURITY.md) says.
+Still stuck? Open an [issue](https://github.com/built-for-devs/artemis-agent/issues) with the `doctor` output, the run's `failed_step` and error, and your host. Issues are public: keys are redacted from logs, but workspace content is not, so don't paste a run log written with `logs.content: true`. Report security issues privately, as [SECURITY.md](SECURITY.md) says.
 
 ## Development
 
