@@ -54,7 +54,7 @@ A job runs a skill and leaves its results in Quiver. Anything that would leave t
 
 ## Quick start
 
-1. **Check the prerequisites.** You need Node.js 22.15.0 or later, git, and a Quiver deployment that exposes the runner's tools, including `run_started` for run tracking and `create_decision` for results that need a human decision. Hosted Quiver and open-source Quiver both serve these tools, and `doctor` in [step 4](#quick-start) confirms that your deployment has them. You also need the Artemis catalog through `list_skills` and `get_skill` or a [local catalog](#offline-and-air-gapped-use).
+1. **Check the prerequisites.** You need Node.js 22.15.0 or later, git, and a Quiver deployment that exposes the runner's tools, including `run_started` for run tracking and `create_decision` for results that need a human decision. Hosted Quiver and open-source Quiver both serve these tools, and `doctor` in step 4 confirms that your deployment has them. You also need the Artemis catalog through `list_skills` and `get_skill` or a [local catalog](#offline-and-air-gapped-use).
 
 2. **Clone and install.**
 
@@ -82,7 +82,7 @@ A job runs a skill and leaves its results in Quiver. Anything that would leave t
    node dist/src/cli.js doctor
    ```
 
-   `doctor` exits 1 until every check passes. Don't run a job or install a schedule before it exits 0. The checks cover the Quiver connection and the 22 tools the runner depends on, the skill tools (`list_skills`, `get_skill`) and every job's skill in the catalog, your model keys, Treg routing, the GitHub token and the host. A passing run on Hosted with the example config looks like this:
+   `doctor` exits 1 until every check passes. Don't run a job or install a schedule before it exits 0. The checks cover the Quiver connection and the 22 tools the runner depends on, the skill tools (`list_skills`, `get_skill`) and every job's skill in the catalog, your model keys, Treg routing, the GitHub token and the host. A passing run on Linux, on Hosted with the example config, looks like this. On macOS, the host check looks for `launchctl` instead of `crontab`.
 
    ```text
    ok   config     config valid: host local, timezone Europe/Dublin
@@ -338,7 +338,7 @@ Run from a built checkout as `node dist/src/cli.js <command>`, `npm run artemis 
 
 | Command | What it does |
 |---|---|
-| `doctor` | Checks the config, the Quiver connection and agent key, the Part 1 tools, that context write tools are hidden, the skill tools and every job's skill in the catalog, each tier's model price, provider keys, Treg routing, the GitHub token, the host's tooling and the telemetry mode. In OTLP mode it sends one test span. Resumes a job paused for `auth <service>` when that service passes. Exits 1 on any failure. |
+| `doctor` | Checks the config, the Quiver connection and agent key, the Quiver tools the agent needs, that context write tools are hidden, the skill tools and every job's skill in the catalog, each tier's model price, provider keys, Treg routing, the GitHub token, the host's tooling and the telemetry mode. In OTLP mode it sends one test span. Resumes a job paused for `auth <service>` when that service passes. Exits 1 on any failure. |
 | `run <job> [--force] [--audience <slug>]` | Runs one job now. `--audience` uses another audience entry than the job's. |
 | `carryout` | Handles answered decisions, one at a time, in the order they were answered. |
 | `schedule install [--dry-run \| --uninstall]` | Writes the host's scheduler config for every scheduled job and for carry-out. `--dry-run` prints each file and command and writes nothing. This is the only command that writes outside `runs/`. |
@@ -456,7 +456,7 @@ Still stuck? Open an [issue](https://github.com/built-for-devs/artemis-agent/iss
 
 ## Development
 
-Requires Node.js 22.15.0 or later. The code was tested on 22.15.0 and 24.2.0. Running the TypeScript sources directly (`node src/cli.ts`) needs Node.js 22.18.0 or later. The build emits runnable JavaScript for older versions.
+Requires Node.js 22.15.0 or later (`engines.node` is `>=22.15.0`). CI tests on Node.js 22. Running the TypeScript sources directly (`node src/cli.ts`) needs Node.js 22.18.0 or later. The build emits runnable JavaScript for older versions.
 
 ```sh
 npm ci
