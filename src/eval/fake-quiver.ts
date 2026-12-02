@@ -3,14 +3,17 @@
 // run state, decisions and failures through it. Tool arguments and results follow Quiver
 // Hosted's mcp/tools/*.ts; the run_started lock and refusal rules are implemented as the spec
 // writes them, and the context-write tools are listed like the real server so tests can prove
-// the client never exposes them.
+// the client never exposes them. With a catalog directory it serves list_skills, get_skill and
+// the skill resources a split payload names (fake-quiver-skills.ts).
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { Server } from "@modelcontextprotocol/sdk/server/index.js";
-import { CallToolRequestSchema, ListToolsRequestSchema } from "@modelcontextprotocol/sdk/types.js";
+import { CallToolRequestSchema, ListResourcesRequestSchema, ListToolsRequestSchema, ReadResourceRequestSchema } from "@modelcontextprotocol/sdk/types.js";
 import { z } from "zod";
 import { QuiverClient } from "../quiver/client.ts";
 import { connectTransport } from "../quiver/transport.ts";
+import { Catalog, type WorkspaceView } from "../skills/catalog.ts";
 import { libraryTools } from "./fake-quiver-library.ts";
+import { skillTools } from "./fake-quiver-skills.ts";
 import { appUrl, DEFAULT_APP_ORIGIN, withAppLinks } from "./fake-quiver-links.ts";
 import { fail, type Handler, type Row, type StoreCtx, type ToolSpec } from "./fake-quiver-types.ts";
 import { workTools } from "./fake-quiver-work.ts";
@@ -47,6 +50,8 @@ export interface FakeQuiverOptions {
   dailyJobs?: string[];
   /** The client's wait between 429 retries. */
   sleep?: (ms: number) => Promise<void>;
+  /** An Artemis catalog checkout served by list_skills and get_skill. */
+  catalogDir?: string;
 }
 
 export interface ToolResult {
@@ -110,6 +115,7 @@ export class FakeQuiver {
   private readonly now: () => Date;
   private readonly dailyJobs: Set<string>;
   private readonly sleep: ((ms: number) => Promise<void>) | undefined;
+  readonly catalog: Catalog | null;
   readonly tools: Record<string, ToolSpec>;
 
   constructor(ws: Workspace, opts: FakeQuiverOptions = {}) {
@@ -122,6 +128,7 @@ export class FakeQuiver {
     this.now = opts.now ?? (() => new Date());
     this.dailyJobs = new Set(opts.dailyJobs ?? []);
     this.sleep = opts.sleep;
+    this.catalog = opts.catalogDir ? new Catalog(opts.catalogDir) : null;
     this.tools = this.buildTools();
     for (const name of this.ws.settings.removeTools ?? []) delete this.tools[name];
   }
@@ -328,7 +335,30 @@ export class FakeQuiver {
 
   private buildTools(): Record<string, ToolSpec> {
     const ctx = this.ctx();
-    return { ...withAppLinks({ ...libraryTools(ctx), ...workTools(ctx) }, () => this.appOrigin), ...this.decisionTools(), ...this.runTools() };
+    const skills = skillTools({
+      catalog: this.catalog,
+      workspace: () => this.workspaceView(),
+      toolNames: () => Object.keys(this.tools),
+      startRunnerRun: (job) => this.runStarted(job, 600, false),
+      recordRun: (job) => {
+        const now = this.now().toISOString();
+        const run: FakeRun = { id: this.id("run"), job, status: "running", started_at: now, lock_until: now };
+        this.runs.push(run);
+        return run.id;
+      },
+    });
+    return { ...withAppLinks({ ...libraryTools(ctx), ...workTools(ctx) }, () => this.appOrigin), ...this.decisionTools(), ...this.runTools(), ...skills };
+  }
+
+  /** The workspace half of get_skill: the workspace's rubric (as get_rubric answers) and its integrations. */
+  workspaceView(): WorkspaceView {
+    return {
+      rubric: async (outputType, audience) => {
+        const res = await this.callTool("get_rubric", { output_type: outputType, ...(audience ? { audience } : {}) });
+        return res.isError ? null : (JSON.parse(res.text) as unknown);
+      },
+      integrations: async () => this.ws.integrations,
+    };
   }
 
   // Mirrors Quiver Hosted's run_started: { run_id, expired_run_ids } or
@@ -372,6 +402,12 @@ export class FakeQuiver {
     }));
   }
 
+  /** Serves a resource URI that get_skill listed. */
+  async readResource(uri: string): Promise<string> {
+    if (!this.catalog) throw new Error("No Artemis catalog is vendored on this server.");
+    return this.catalog.readResource(uri, this.workspaceView());
+  }
+
   /** Runs one tool call the way the server answers it. Throws only for a "down" failure (a network error). */
   async callTool(name: string, rawArgs: Record<string, unknown>): Promise<ToolResult> {
     const once = this.transient.get(name);
@@ -399,8 +435,10 @@ export class FakeQuiver {
   }
 
   async connect(): Promise<QuiverClient> {
-    const server = new Server({ name: "fake-quiver", version: "0.0.0" }, { capabilities: { tools: {} } });
+    const server = new Server({ name: "fake-quiver", version: "0.0.0" }, { capabilities: { tools: {}, resources: {} } });
     server.setRequestHandler(ListToolsRequestSchema, async () => ({ tools: this.listTools() }));
+    server.setRequestHandler(ListResourcesRequestSchema, async () => ({ resources: [] }));
+    server.setRequestHandler(ReadResourceRequestSchema, async (req) => ({ contents: [{ uri: req.params.uri, mimeType: "text/markdown", text: await this.readResource(req.params.uri) }] }));
     server.setRequestHandler(CallToolRequestSchema, async (req) => {
       const res = await this.callTool(req.params.name, (req.params.arguments ?? {}) as Record<string, unknown>);
       return { ...(res.isError ? { isError: true } : {}), content: [{ type: "text" as const, text: res.text }] };

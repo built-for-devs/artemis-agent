@@ -5,7 +5,7 @@ import { toServiceError } from "../src/errors.ts";
 import { defineJob } from "../src/job.ts";
 import { runJob } from "../src/runner/index.ts";
 import { MemorySink } from "../src/telemetry/logger.ts";
-import { factoryFor, fakeQuiver, finish, fixedNow, judge, makeConfig, PLUGIN, ROOT, ScriptedAdapter, text, toolCall } from "./helpers.ts";
+import { CATALOG, factoryFor, fakeQuiver, finish, fixedNow, judge, makeConfig, ROOT, ScriptedAdapter, text, toolCall } from "./helpers.ts";
 
 afterAll(() => rmSync(join(ROOT, "runs-test"), { recursive: true, force: true }));
 
@@ -30,7 +30,7 @@ const reportJob = defineJob({
 });
 
 function deps(client: Awaited<ReturnType<typeof fakeQuiver>>["client"], adapter: ScriptedAdapter, sink = new MemorySink(), now = fixedNow()) {
-  return { config: makeConfig(), quiver: client, plugin: PLUGIN, adapterFactory: factoryFor(adapter), sink, now, env: {} };
+  return { config: makeConfig(), quiver: client, adapterFactory: factoryFor(adapter), sink, now, env: {} };
 }
 
 describe("runner: a full run", () => {
@@ -116,13 +116,34 @@ describe("runner: a full run", () => {
     expect(fake.seen.get("deploy:o/r")).toEqual(["abc"]);
   });
 
-  it("asks for a rubric instead of scoring against one it wrote", async () => {
+  it("asks for a rubric when neither the workspace nor the catalog has one", async () => {
     const { fake, client } = await fakeQuiver();
     fake.ws.rubrics.splice(0, fake.ws.rubrics.length);
-    const out = await runJob({ job: postJob }, deps(client, new ScriptedAdapter([])));
+    const out = await runJob({ job: reportJob }, deps(client, new ScriptedAdapter([])));
     expect(out.status).toBe("done");
     expect(fake.decisions[0]!["type"]).toBe("answer");
-    expect(String(fake.decisions[0]!["question"])).toContain("rubric for demo-post");
+    expect(String(fake.decisions[0]!["question"])).toContain("rubric for demo-report");
+  });
+
+  it("scores against the shipped rubric get_skill returns when the workspace has none", async () => {
+    const { fake, client } = await fakeQuiver();
+    fake.ws.rubrics.splice(0, fake.ws.rubrics.length);
+    const adapter = new ScriptedAdapter([finish({ output: "Relaywire delivered 99.99% of events." }), judge([5, 4]), text("1. ok")]);
+    const sink = new MemorySink();
+    const out = await runJob({ job: postJob }, deps(client, adapter, sink));
+    expect(out.status).toBe("done");
+    expect(sink.records().find((r) => r["event"] === "context.loaded")?.["rubric_source"]).toBe("shipped");
+    expect(adapter.requests[0]!.req.system).toContain("Relaywire replays every webhook");
+  });
+
+  it("falls back to run_started under the job's name when get_skill opens no run", async () => {
+    const { fake, client } = await fakeQuiver();
+    const adapter = new ScriptedAdapter([finish({ output: "Relaywire delivered 99.99% of events." }), judge([5, 4]), text("1. ok")]);
+    const sink = new MemorySink();
+    const out = await runJob({ job: postJob }, { ...deps(client, adapter, sink), env: { ARTEMIS_SKILLS_DIR: CATALOG } });
+    expect(out.status).toBe("done");
+    expect(fake.runs.map((r) => r.job)).toEqual(["demo-post-job"]);
+    expect(sink.records().find((r) => r["event"] === "run.started")?.["run_from"]).toBe("run_started");
   });
 });
 
@@ -130,7 +151,7 @@ describe("runner: lock and crash recovery", () => {
   it("refuses while another run holds an unexpired lock, even with force", async () => {
     let now = new Date("2026-11-27T10:00:00Z");
     const { fake, client } = await fakeQuiver({ now: () => now });
-    fake.runStarted("demo-post-job", 60, false);
+    fake.runStarted("demo-post", 60, false);
     now = new Date("2026-11-27T10:05:00Z");
     const out = await runJob({ job: postJob, force: true }, deps(client, new ScriptedAdapter([]), new MemorySink(), () => now));
     expect(out.status).toBe("refused");
@@ -138,13 +159,21 @@ describe("runner: lock and crash recovery", () => {
     expect(fake.decisions).toHaveLength(0);
   });
 
-  it("marks an expired lock failed, opens the failure decision, and starts fresh", async () => {
+  it("starts fresh past an expired lock (get_skill), and opens the lock decision when run_started reports it", async () => {
     let now = new Date("2026-11-27T10:00:00Z");
+    const first = await fakeQuiver({ now: () => now });
+    const stale = first.fake.runStarted("demo-post", 60, false)["run_id"] as string;
+    now = new Date("2026-11-27T10:07:00Z");
+    const viaSkill = await runJob({ job: postJob }, deps(first.client, new ScriptedAdapter([finish({ output: "Post." }), judge([5, 5]), text("1. ok")]), new MemorySink(), () => now));
+    expect(viaSkill.status).toBe("done");
+    expect(first.fake.runs.find((r) => r.id === stale)).toMatchObject({ status: "failed", error: "lock expired" });
+
+    now = new Date("2026-11-27T10:00:00Z");
     const { fake, client } = await fakeQuiver({ now: () => now });
     const dead = fake.runStarted("demo-post-job", 60, false)["run_id"] as string;
     now = new Date("2026-11-27T10:07:00Z"); // timeout 60s + 5 min has passed
     const adapter = new ScriptedAdapter([finish({ output: "Post." }), judge([5, 5]), text("1. ok")]);
-    const out = await runJob({ job: postJob }, deps(client, adapter, new MemorySink(), () => now));
+    const out = await runJob({ job: postJob }, { ...deps(client, adapter, new MemorySink(), () => now), env: { ARTEMIS_SKILLS_DIR: CATALOG } });
     expect(out.status).toBe("done");
     expect(fake.runs.find((r) => r.id === dead)).toMatchObject({ status: "failed", error: "lock expired" });
     const lockDecision = fake.decisions.find((d) => String(d["question"]).includes(dead));
@@ -152,13 +181,20 @@ describe("runner: lock and crash recovery", () => {
     expect(lockDecision?.["idempotency_key"]).toBe(`${dead}:lock-expired`);
   });
 
-  it("refuses a second daily run the same day unless forced", async () => {
-    const { fake, client } = await fakeQuiver({ dailyJobs: ["demo-post-job"], now: fixedNow() });
-    const r = fake.runStarted("demo-post-job", 60, false);
+  it("refuses a second daily run the same day; force overrides it only through run_started", async () => {
+    const { fake, client } = await fakeQuiver({ dailyJobs: ["demo-post", "demo-post-job"], now: fixedNow() });
+    const r = fake.runStarted("demo-post", 60, false);
     fake.tools["run_finished"]!.handler({ run_id: r["run_id"], status: "done", cost: 0 });
     const refused = await runJob({ job: postJob }, deps(client, new ScriptedAdapter([])));
-    expect(refused.status).toBe("refused");
-    const forced = await runJob({ job: postJob, force: true }, deps(client, new ScriptedAdapter([finish({ output: "P" }), judge([5, 5]), text("1. ok")])));
+    expect(refused).toMatchObject({ status: "refused", reason: "already_ran_today" });
+    // get_skill takes no force: a forced run is still refused when get_skill opens the run.
+    const forcedViaSkill = await runJob({ job: postJob, force: true }, deps(client, new ScriptedAdapter([])));
+    expect(forcedViaSkill.status).toBe("refused");
+    const local = { env: { ARTEMIS_SKILLS_DIR: CATALOG } };
+    const j = fake.runStarted("demo-post-job", 60, false);
+    fake.tools["run_finished"]!.handler({ run_id: j["run_id"], status: "done", cost: 0 });
+    expect((await runJob({ job: postJob }, { ...deps(client, new ScriptedAdapter([])), ...local })).status).toBe("refused");
+    const forced = await runJob({ job: postJob, force: true }, { ...deps(client, new ScriptedAdapter([finish({ output: "P" }), judge([5, 5]), text("1. ok")])), ...local });
     expect(forced.status).toBe("done");
   });
 
@@ -184,8 +220,9 @@ describe("runner: auth failures", () => {
     expect(run).toMatchObject({ status: "failed", failed_step: "agent", error: "auth anthropic" });
     expect(fake.decisions).toHaveLength(1);
     expect(fake.decisions[0]!["type"]).toBe("answer");
-    expect(fake.decisions[0]!["action"]).toEqual({ skill: "artemis:resume-job", params: { job: "demo-post-job", service: "anthropic" } });
-    expect(fake.paused.get("demo-post-job")).toBe("auth anthropic");
+    // get_skill opened the run, so Quiver keeps its lock and pause under the skill's name.
+    expect(fake.decisions[0]!["action"]).toEqual({ skill: "artemis:resume-job", params: { job: "demo-post", service: "anthropic" } });
+    expect(fake.paused.get("demo-post")).toBe("auth anthropic");
     // Paused jobs are skipped: the next trigger is refused without a retry loop.
     const next = await runJob({ job: postJob }, deps(client, new ScriptedAdapter([])));
     expect(next.status).toBe("refused");
@@ -205,10 +242,14 @@ describe("runner: auth failures", () => {
 
   it("an unreachable Quiver at start fails without work", async () => {
     const { fake, client } = await fakeQuiver();
-    fake.failures.set("run_started", "down");
+    fake.failures.set("get_skill", "down");
     const out = await runJob({ job: postJob }, deps(client, new ScriptedAdapter([])));
     expect(out.status).toBe("failed");
     expect(out.runId).toBeNull();
+    fake.failures.delete("get_skill");
+    fake.failures.set("run_started", "down");
+    const local = await runJob({ job: postJob }, { ...deps(client, new ScriptedAdapter([])), env: { ARTEMIS_SKILLS_DIR: CATALOG } });
+    expect(local).toMatchObject({ status: "failed", runId: null });
   });
 
   it("a spend cap crossing fails the job with a decision", async () => {

@@ -1,5 +1,6 @@
-// Step 3: prompt assembly. Order: agent rules, conventions, the skill, the rubric, then
-// the run's facts (context fields, audience, pulls, pre() facts, inputs) as the user turn.
+// Step 3: prompt assembly from what get_skill returned. Order: agent rules, conventions, the
+// skill, its template, the rubric, the example, the workspace's adapters; then the run's facts
+// (context fields, audience, pulls, pre() facts, inputs) as the user turn.
 import { rubricToText, type Rubric } from "../scoring/rubric.ts";
 import type { Skill } from "../skills/loader.ts";
 import type { RunContext } from "./context.ts";
@@ -7,7 +8,7 @@ import type { RunContext } from "./context.ts";
 /** Characters of JSON per pulled list; keeps the draft tier's context tight. */
 const PULL_BUDGET = 12_000;
 
-export const AGENT_RULES = `You are the Artemis agent running a plugin skill unattended against a Quiver workspace.
+export const AGENT_RULES = `You are the Artemis agent running an Artemis skill unattended against a Quiver workspace.
 - There is no person in this session. Never ask a question; when a step needs a person, raise an "answer" decision in finish.
 - Read and write Quiver only through the tools you are given. Never write files. Context is read-only: you cannot propose or apply context changes. When a context change is warranted, save a research entry with the proposed wording and raise a yes_no decision.
 - Nothing publishes, posts, sends, merges or contacts anyone during a run. Draft, save to Quiver, and raise decisions; carry-out acts on them once a person answers yes.
@@ -16,7 +17,6 @@ export const AGENT_RULES = `You are the Artemis agent running a plugin skill una
 - End by calling finish exactly once. Its headline is a count or a pass ratio ("0 unusual moves", "14 of 20 checks pass"), never a verdict. Code scores your output against the rubric and creates the decisions you list.`;
 
 export interface PromptInput {
-  conventions: string;
   skill: Skill;
   rubric: Rubric | null;
   context: RunContext;
@@ -26,13 +26,21 @@ export interface PromptInput {
   feedback?: string;
 }
 
+/** The skill as get_skill assembled it: conventions, SKILL.md, template, rubric, example, adapters, references. */
+export function skillSections(s: Skill, rubric: Rubric | null): string[] {
+  return [
+    s.conventions ? `# Conventions\n\n${s.conventions}` : "",
+    `# Skill: ${s.name}\n\n${s.body}`,
+    s.template ? `# Template\n\n${s.template.trim()}` : "",
+    rubric ? `# Rubric\n\n${rubricToText(rubric)}` : "# Rubric\n\nThis skill does not score.",
+    s.example ? `# Example\n\n${s.example.trim()}` : "",
+    ...s.adapters.map((a) => `# Adapter: ${a.name}\n\n${a.content.trim()}`),
+    s.references.length > 0 ? `# References\n\nRead these with read_skill_resource when the method cites them:\n${s.references.map((r) => `- ${r.uri}`).join("\n")}` : "",
+  ].filter(Boolean);
+}
+
 export function buildPrompt(p: PromptInput): { system: string; user: string } {
-  const system = [
-    AGENT_RULES,
-    `# Conventions\n\n${p.conventions}`,
-    `# Skill: ${p.skill.name}\n\n${p.skill.body}`,
-    p.rubric ? `# Rubric\n\n${rubricToText(p.rubric)}` : "# Rubric\n\nThis skill does not score.",
-  ].join("\n\n---\n\n");
+  const system = [AGENT_RULES, ...skillSections(p.skill, p.rubric)].join("\n\n---\n\n");
 
   const pulls = Object.entries(p.context.pulls)
     .map(([name, value]) => `## ${name}\n${clip(JSON.stringify(value, null, 1), PULL_BUDGET)}`)

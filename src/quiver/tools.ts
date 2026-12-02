@@ -23,6 +23,8 @@ export const CODE_ONLY_TOOLS: readonly string[] = Object.freeze([
   "mark_seen",
   "spend",
   "run_competitor_scan",
+  "list_skills",
+  "get_skill",
 ]);
 
 /** Tools available on Quiver Hosted that the agent reads or writes. */
@@ -74,6 +76,9 @@ export const QUIVER_SCOPES: Readonly<Record<string, readonly string[]>> = Object
   "quiver.visibility": ["record_visibility_run", "record_aeo_audit"],
   "quiver.memory": ["remember"],
 });
+
+/** The skill tools the runner loads skills with (unless ARTEMIS_SKILLS_DIR names a local catalog). */
+export const SKILL_TOOLS: readonly string[] = Object.freeze(["list_skills", "get_skill"]);
 
 /** Part 1 tools the agent depends on; `artemis doctor` reports any the server does not list. */
 export const REQUIRED_PART1_TOOLS: readonly string[] = Object.freeze([

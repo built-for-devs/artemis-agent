@@ -7,12 +7,14 @@
 //   QUIVER_FIXTURE_DIR     fixture workspace directory, when no workspace file is given
 //                          (default: fixtures/workspace in this repo)
 //   QUIVER_CALL_LOG        JSON-lines file to append calls to (required)
+//   QUIVER_CATALOG_DIR     an Artemis catalog checkout served by list_skills, get_skill and
+//                          the skill resources (optional)
 import { appendFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { Server } from "@modelcontextprotocol/sdk/server/index.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
-import { CallToolRequestSchema, ListToolsRequestSchema } from "@modelcontextprotocol/sdk/types.js";
+import { CallToolRequestSchema, ListResourcesRequestSchema, ListToolsRequestSchema, ReadResourceRequestSchema } from "@modelcontextprotocol/sdk/types.js";
 import { FakeQuiver, loadFixtureWorkspace, loadWorkspaceFile } from "../../src/eval/fake-quiver.ts";
 
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
@@ -48,11 +50,14 @@ async function main(): Promise<void> {
   const logFile = requireEnv("QUIVER_CALL_LOG");
   const wsFile = process.env["QUIVER_WORKSPACE_FILE"];
   const ws = wsFile ? loadWorkspaceFile(wsFile) : loadFixtureWorkspace(process.env["QUIVER_FIXTURE_DIR"] ?? join(REPO_ROOT, "fixtures", "workspace"));
-  const fake = new FakeQuiver(ws);
+  const catalogDir = process.env["QUIVER_CATALOG_DIR"];
+  const fake = new FakeQuiver(ws, catalogDir ? { catalogDir } : {});
   let seq = 0;
 
-  const server = new Server({ name: "quiver", version: "0.0.0-fake" }, { capabilities: { tools: {} } });
+  const server = new Server({ name: "quiver", version: "0.0.0-fake" }, { capabilities: { tools: {}, resources: {} } });
   server.setRequestHandler(ListToolsRequestSchema, async () => ({ tools: fake.listTools() }));
+  server.setRequestHandler(ListResourcesRequestSchema, async () => ({ resources: [] }));
+  server.setRequestHandler(ReadResourceRequestSchema, async (req) => ({ contents: [{ uri: req.params.uri, mimeType: "text/markdown", text: await fake.readResource(req.params.uri) }] }));
   server.setRequestHandler(CallToolRequestSchema, async (req) => {
     const tool = req.params.name;
     const args = (req.params.arguments ?? {}) as Record<string, unknown>;

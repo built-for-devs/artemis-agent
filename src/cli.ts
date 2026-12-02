@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // artemis: doctor, run, carryout, schedule install, report, logs, eval.
-import { resolve } from "node:path";
+import { existsSync } from "node:fs";
+import { join, resolve } from "node:path";
 import { Command } from "commander";
 import { doctor, formatChecks } from "./commands/doctor.ts";
 import { findRunLog, followLog, printLog } from "./commands/logs.ts";
@@ -12,7 +13,7 @@ import { installSchedule } from "./hosts/index.ts";
 import { loadJobs } from "./jobs.ts";
 import { packageRoot } from "./paths.ts";
 import { connectQuiver, runCarryoutCycle, runNamedJob } from "./runtime.ts";
-import { listSkills } from "./skills/loader.ts";
+import { Catalog } from "./skills/catalog.ts";
 
 const out = (s: string): void => {
   process.stdout.write(`${s}\n`);
@@ -20,7 +21,7 @@ const out = (s: string): void => {
 
 const program = new Command()
   .name("artemis")
-  .description("Runs Artemis plugin skills unattended against Quiver and carries out answered decisions.")
+  .description("Runs Artemis skills, loaded from Quiver over MCP, unattended and carries out answered decisions.")
   .option("-c, --config <path>", "config file (default artemis.config.ts)");
 
 const config = () => loadConfig(program.opts<{ config?: string }>().config);
@@ -98,12 +99,19 @@ program
 
 program
   .command("eval [skill]")
-  .description("run a skill's evals against the fixture workspace and grade each assertion")
+  .description("run a skill's evals from the catalog checkout ARTEMIS_SKILLS_DIR names against the fixture workspace and grade each assertion")
   .option("--all", "every skill that has evals/evals.json")
   .option("--fixtures <dir>", "fixture workspace", resolve(packageRoot(), "fixtures", "workspace"))
   .action(async (skill: string | undefined, opts: { all?: boolean; fixtures: string }) => {
     const cfg = await config();
-    const names = (opts.all ? await listSkills() : skill ? [skill] : []).filter((n) => n !== "conventions");
+    const dir = process.env["ARTEMIS_SKILLS_DIR"];
+    if (!dir) {
+      out("set ARTEMIS_SKILLS_DIR to a checkout of the Artemis catalog");
+      process.exitCode = 1;
+      return;
+    }
+    const catalog = new Catalog(dir);
+    const names = opts.all ? catalog.names("skill").filter((n) => existsSync(join(catalog.paths.skills, n, "evals", "evals.json"))) : skill ? [skill] : [];
     if (names.length === 0) {
       out("name a skill or pass --all");
       process.exitCode = 1;

@@ -10,8 +10,8 @@ import { errorMessage } from "../errors.ts";
 import type { JobDefinition } from "../job.ts";
 import { priceFor } from "../gateway/prices.ts";
 import type { QuiverClient } from "../quiver/client.ts";
-import { FORBIDDEN_TOOLS, REQUIRED_PART1_TOOLS } from "../quiver/tools.ts";
-import { listSkills, loadSkill, type PluginPaths } from "../skills/loader.ts";
+import { FORBIDDEN_TOOLS, REQUIRED_PART1_TOOLS, SKILL_TOOLS } from "../quiver/tools.ts";
+import { LocalSkillSource, skillSourceFor, type SkillSource } from "../skills/loader.ts";
 import { sendTestSpan, telemetryMode } from "../telemetry/index.ts";
 
 export interface Check {
@@ -23,7 +23,8 @@ export interface Check {
 
 export interface DoctorDeps {
   connectQuiver: () => Promise<QuiverClient>;
-  plugin?: PluginPaths;
+  /** Where skills load from; defaults to Quiver (or ARTEMIS_SKILLS_DIR). */
+  skills?: SkillSource;
   fetch?: FetchLike;
   env?: NodeJS.ProcessEnv;
   which?: (bin: string) => boolean;
@@ -45,9 +46,10 @@ export async function doctor(config: ArtemisConfig, jobs: JobDefinition[], deps:
 
   // Quiver
   let quiver: QuiverClient | undefined;
+  let names: string[] = [];
   try {
     quiver = await deps.connectQuiver();
-    const names = await quiver.serverToolNames();
+    names = await quiver.serverToolNames();
     add("quiver", "reachable with the agent key", true, `${names.length} tools listed`);
     const missing = REQUIRED_PART1_TOOLS.filter((t) => !names.includes(t));
     add("quiver", "Part 1 tools listed", missing.length === 0, missing.length === 0 ? "all present" : `missing: ${missing.join(", ")}`);
@@ -107,15 +109,8 @@ export async function doctor(config: ArtemisConfig, jobs: JobDefinition[], deps:
     add("webhook", "deploy hook secret", false, "watch.deployHookSecret is required for /api/hooks/deploy");
   }
 
-  // Skills
-  try {
-    const available = new Set(await listSkills(deps.plugin));
-    await loadSkill("conventions", deps.plugin);
-    const missing = jobs.filter((j) => !available.has(j.skill)).map((j) => `${j.name} → ${j.skill}`);
-    add("skills", "job skills present in artemis-plugin", missing.length === 0, missing.length === 0 ? `${available.size} skills` : `missing: ${missing.join(", ")}`);
-  } catch (err) {
-    add("skills", "artemis-plugin installed", false, errorMessage(err));
-  }
+  // Skills: list_skills over Quiver's MCP, or the local catalog ARTEMIS_SKILLS_DIR names.
+  await checkSkills(add, jobs, names, quiver, deps);
 
   // Host tooling
   const which = deps.which ?? defaultWhich;
@@ -159,4 +154,32 @@ export async function doctor(config: ArtemisConfig, jobs: JobDefinition[], deps:
 
 export function formatChecks(checks: Check[]): string {
   return checks.map((c) => `${c.ok ? "ok  " : "FAIL"} ${c.service.padEnd(10)} ${c.name}: ${c.detail}`).join("\n");
+}
+
+async function checkSkills(
+  add: (service: string, name: string, ok: boolean, detail: string) => void,
+  jobs: JobDefinition[],
+  names: string[],
+  quiver: QuiverClient | undefined,
+  deps: DoctorDeps,
+): Promise<void> {
+  try {
+    const localDir = (deps.env ?? process.env)["ARTEMIS_SKILLS_DIR"];
+    const skills = deps.skills ?? (quiver ? skillSourceFor(quiver, deps.env) : localDir ? new LocalSkillSource(localDir) : undefined);
+    if (!skills) {
+      add("skills", "catalog listed", false, "Quiver unreachable and ARTEMIS_SKILLS_DIR not set");
+      return;
+    }
+    if (skills.origin === "quiver") {
+      const absent = SKILL_TOOLS.filter((t) => !names.includes(t));
+      add("skills", "skill tools listed", absent.length === 0, absent.length === 0 ? SKILL_TOOLS.join(", ") : `missing: ${absent.join(", ")}`);
+    }
+    const listed = await skills.listSkills({ kind: "skill" });
+    const available = new Set(listed.skills.map((s) => s.name));
+    const missing = jobs.filter((j) => !available.has(j.skill)).map((j) => `${j.name} → ${j.skill}`);
+    const where = skills.origin === "quiver" ? "Quiver" : "the local catalog";
+    add("skills", `job skills in ${where}`, missing.length === 0, missing.length === 0 ? `${available.size} skills, catalog ${listed.catalog_version}` : `missing: ${missing.join(", ")}`);
+  } catch (err) {
+    add("skills", "catalog listed", false, errorMessage(err));
+  }
 }

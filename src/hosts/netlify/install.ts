@@ -39,7 +39,7 @@ export function tomlBlock(): string[] {
     '  command = "npm run build"',
     "[functions]",
     `  directory = "${FUNCTIONS_DIR}"`,
-    '  included_files = ["dist/**", "node_modules/artemis-plugin/**"]',
+    '  included_files = ["dist/**"]',
     TOML_END,
   ];
 }

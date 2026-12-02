@@ -12,7 +12,7 @@ import { carryoutTimeoutSec, deployWebhook, runCarryoutCycle, runNamedJob } from
 import { loadSkill } from "../src/skills/loader.ts";
 import { MemorySink } from "../src/telemetry/logger.ts";
 import { sign } from "../src/triggers/webhook.ts";
-import { factoryFor, fakeQuiver, finish, fixedNow, judge, makeConfig, PLUGIN, ROOT, ScriptedAdapter, text, toolCall } from "./helpers.ts";
+import { factoryFor, fakeQuiver, finish, fixedNow, judge, LOCAL, makeConfig, ROOT, ScriptedAdapter, text, toolCall } from "./helpers.ts";
 
 afterAll(() => rmSync(join(ROOT, "runs-test"), { recursive: true, force: true }));
 
@@ -27,7 +27,7 @@ describe("runtime wiring", () => {
   it("runNamedJob runs a job by name and rejects unknown names", async () => {
     const { client } = await fakeQuiver();
     const adapter = new ScriptedAdapter([finish({ output: "P" }), judge([5, 5]), text("1. ok")]);
-    const res = await runNamedJob(makeConfig(), "demo-post-job", { force: true, audience: "platform-engineers", inputs: { topic: "replay" } }, { quiver: client, jobs, plugin: PLUGIN, adapterFactory: factoryFor(adapter), sink: new MemorySink(), env: {} });
+    const res = await runNamedJob(makeConfig(), "demo-post-job", { force: true, audience: "platform-engineers", inputs: { topic: "replay" } }, { quiver: client, jobs, adapterFactory: factoryFor(adapter), sink: new MemorySink(), env: {} });
     expect(res.status).toBe("done");
     await expect(runNamedJob(makeConfig(), "nope", {}, { quiver: client, jobs })).rejects.toThrow(/no job named nope/);
   });
@@ -37,7 +37,7 @@ describe("runtime wiring", () => {
     const id = await client.createDecision({ type: "answer", question: "Which week?", idempotency_key: "k", created_by: "artemis:demo-post", action: { skill: "demo-post", params: {} } });
     fake.answer(id, { text: "last week" });
     const adapter = new ScriptedAdapter([finish({ output: "Post", artifact_url: "https://quiver.test/a/1" }), judge([5, 5]), text("1. ok")]);
-    const res = await runCarryoutCycle(makeConfig(), { quiver: client, jobs, plugin: PLUGIN, adapterFactory: factoryFor(adapter), sink: new MemorySink(), env: {}, now: fixedNow(), sleep: async () => undefined });
+    const res = await runCarryoutCycle(makeConfig(), { quiver: client, jobs, adapterFactory: factoryFor(adapter), sink: new MemorySink(), env: {}, now: fixedNow(), sleep: async () => undefined });
     expect(res.status).toBe("done");
     expect(res.summary!.done).toEqual([id]);
     expect(fake.decisions.find((d) => d.id === id)!["result_url"]).toBe("https://quiver.test/a/1");
@@ -48,6 +48,25 @@ describe("runtime wiring", () => {
     expect(prompt).toContain('"answer": "last week"');
     // The lock covers the host's own limit, and the cycle's deadline sits inside it.
     expect(Date.parse(run.lock_until) - Date.parse(run.started_at)).toBe((900 + 300) * 1000);
+  });
+
+  it("closes the run get_skill opened for a carry-out rerun, done or failed, with no cost of its own", async () => {
+    const { fake, client } = await fakeQuiver({ now: fixedNow() });
+    const ok = await client.createDecision({ type: "answer", question: "Which week?", idempotency_key: "k1", created_by: "artemis:demo-post", action: { skill: "demo-post", params: {} } });
+    fake.answer(ok, { text: "last week" });
+    const adapter = new ScriptedAdapter([finish({ output: "Post", artifact_url: "https://quiver.test/a/1" }), judge([5, 5]), text("1. ok")]);
+    await runCarryoutCycle(makeConfig(), { quiver: client, jobs, adapterFactory: factoryFor(adapter), sink: new MemorySink(), env: {}, now: fixedNow(), sleep: async () => undefined });
+    const skillRun = fake.runs.find((r) => r.job === "demo-post")!;
+    expect(skillRun).toMatchObject({ status: "done", cost: 0 });
+
+    const bad = await fakeQuiver({ now: fixedNow() });
+    const failing = await bad.client.createDecision({ type: "answer", question: "Which week?", idempotency_key: "k2", created_by: "artemis:demo-post", action: { skill: "demo-post", params: {} } });
+    bad.fake.answer(failing, { text: "last week" });
+    const broken = new ScriptedAdapter([], () => {
+      throw new Error("provider down");
+    });
+    await runCarryoutCycle(makeConfig(), { quiver: bad.client, jobs, adapterFactory: factoryFor(broken), sink: new MemorySink(), env: {}, now: fixedNow(), sleep: async () => undefined });
+    expect(bad.fake.runs.find((r) => r.job === "demo-post")).toMatchObject({ status: "failed", failed_step: "carryout", error: "provider down" });
   });
 
   it("budgets a carry-out cycle to the host's function limit", () => {
@@ -90,7 +109,7 @@ describe("runtime wiring", () => {
     const adapter = new ScriptedAdapter([finish({ output: "Launch draft" }), judge([5, 5]), text("1. ok")]);
     const headers = { "x-hub-signature-256": sign(secret, body), "x-github-event": "push" };
     const deferred: (() => Promise<void>)[] = [];
-    const deps = { quiver: client, jobs, plugin: PLUGIN, adapterFactory: factoryFor(adapter), sink: new MemorySink(), env: {}, defer: ({ run }: { run: () => Promise<void> }) => void deferred.push(run) };
+    const deps = { quiver: client, jobs, adapterFactory: factoryFor(adapter), sink: new MemorySink(), env: {}, defer: ({ run }: { run: () => Promise<void> }) => void deferred.push(run) };
     // The response comes first; the pipeline runs after it.
     expect(await deployWebhook(config, { rawBody: body, headers }, deps)).toEqual({ status: 202, body: { accepted: true, sha: "sha1" } });
     expect(adapter.requests).toHaveLength(0);
@@ -115,7 +134,7 @@ describe("agent loop and tools", () => {
 
   it("builds Treg, GitHub, page and skill-file tools from scopes", async () => {
     const { client } = await fakeQuiver();
-    const skill = await loadSkill("demo-report", PLUGIN);
+    const skill = await loadSkill(LOCAL, "demo-report");
     const urls: string[] = [];
     const fetch = async (url: string) => {
       urls.push(url);
@@ -127,17 +146,19 @@ describe("agent loop and tools", () => {
       resolve: async () => [{ address: "93.184.216.34", family: 4 as const }],
       transport: async () => ({ status: 200, headers: { "content-type": "text/html" }, body: (async function* () { yield new TextEncoder().encode("<html>hi</html>"); })() }),
     };
-    const reg = await buildRegistry({ scopes: ["quiver.read", "treg.read", "repo.read", "browser.read"], quiver: client, skill, config, plugin: PLUGIN, fetch, page, log: undefined });
-    expect(reg.names()).toEqual(expect.arrayContaining(["treg_call", "github_commit", "github_compare", "fetch_page", "read_skill_file", "load_adapter", "get_context"]));
-    expect((await reg.execute({ id: "1", name: "read_skill_file", input: { path: "references/demo-report-template.md" } })).output).toContain("Scorecard");
-    expect((await reg.execute({ id: "2", name: "load_adapter", input: { name: "treg" } })).output).toContain("Call providers");
+    const reg = await buildRegistry({ scopes: ["quiver.read", "treg.read", "repo.read", "browser.read"], quiver: client, skill, config, fetch, page, log: undefined, skills: LOCAL });
+    expect(reg.names()).toEqual(expect.arrayContaining(["treg_call", "github_commit", "github_compare", "fetch_page", "read_skill_resource", "get_context", "get_metrics"]));
+    // The skill's quiver_tools narrow the job's scopes: demo-report cites get_context and get_metrics only.
+    expect(reg.names()).not.toContain("list_research_entries");
+    expect((await reg.execute({ id: "1", name: "read_skill_resource", input: { uri: "references/method.md" } })).output).toContain("usual range");
+    expect((await reg.execute({ id: "2", name: "read_skill_resource", input: { uri: "artemis://skills/demo-report/references/method.md" } })).output).toContain("usual range");
     expect((await reg.execute({ id: "3", name: "treg_call", input: { path: "dataforseo/serp/google/organic/live/advanced", method: "POST", body: [{ keyword: "k" }], query: { a: "1" } } })).isError).toBe(false);
     expect((await reg.execute({ id: "4", name: "github_commit", input: { repo: "o/r", sha: "s" } })).isError).toBe(false);
     expect((await reg.execute({ id: "5", name: "github_compare", input: { repo: "o/r", base: "a", head: "b" } })).isError).toBe(false);
     expect((await reg.execute({ id: "6", name: "fetch_page", input: { url: "https://relaywire.dev/llms.txt", user_agent: "GPTBot" } })).output).toContain("hi");
     expect((await reg.execute({ id: "7", name: "get_context", input: {} })).output).toContain("Relaywire");
     expect((await reg.execute({ id: "8", name: "missing", input: {} })).isError).toBe(true);
-    expect((await reg.execute({ id: "9", name: "read_skill_file", input: { path: "../../x" } })).isError).toBe(true);
+    expect((await reg.execute({ id: "9", name: "read_skill_resource", input: { uri: "../../x" } })).isError).toBe(true);
     expect(urls[0]).toBe("https://treg.to/call/dataforseo/serp/google/organic/live/advanced?a=1");
     await expect(fetchPage("http://localhost:3000/", undefined, { resolve: async () => [{ address: "127.0.0.1", family: 4 }] })).rejects.toThrow(/private/);
     await expect(fetchPage("file:///etc/passwd")).rejects.toThrow(/http/);
@@ -145,10 +166,9 @@ describe("agent loop and tools", () => {
   });
 
   it("builds the prompt from conventions, skill, rubric and run facts", async () => {
-    const skill = await loadSkill("demo-post", PLUGIN);
+    const skill = await loadSkill(LOCAL, "demo-post");
     const p = buildPrompt({
-      conventions: "CONV",
-      skill,
+      skill: { ...skill, conventions: "CONV" },
       rubric: null,
       context: { fields: { brandVoice: "plain" }, audience: { slug: "icp", entry: "devs", note: "no map" }, pulls: { research: [{ id: "r1" }] }, missing: ["proofPoints"], rubric: null },
       facts: { weekStart: "2026-11-16" },

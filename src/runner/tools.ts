@@ -11,8 +11,8 @@ import type { FetchLike } from "../connectors/http.ts";
 import { errorMessage } from "../errors.ts";
 import type { ToolCall, ToolDef } from "../gateway/types.ts";
 import type { QuiverClient } from "../quiver/client.ts";
-import { quiverToolsForScopes } from "../quiver/tools.ts";
-import { listSkillReferences, loadAdapter, readSkillFile, type PluginPaths, type Skill } from "../skills/loader.ts";
+import { QUIVER_SCOPES, quiverToolsForScopes } from "../quiver/tools.ts";
+import type { Skill, SkillSource } from "../skills/loader.ts";
 import type { RunLog } from "../telemetry/logger.ts";
 import { safeFetch, type SafeFetchDeps } from "./safe-fetch.ts";
 
@@ -161,7 +161,8 @@ export interface RegistryOptions {
   quiver: QuiverClient;
   skill: Skill;
   config: ArtemisConfig;
-  plugin?: PluginPaths;
+  /** Serves the skill's reference resources to read_skill_resource. */
+  skills?: SkillSource;
   log?: RunLog;
   fetch?: FetchLike;
   /** Resolver and transport for fetch_page (tests). */
@@ -173,9 +174,27 @@ export interface RegistryOptions {
 /** Scopes that route through Treg (analytics, search console, social and paid data). */
 const TREG_SCOPES = ["treg.read", "analytics.read", "searchConsole.read", "social.read", "listening.read", "enrichment.read"];
 
+/**
+ * The Quiver tools the model may call: the job's scopes grant them, and the skill's
+ * quiver_tools (from get_skill) must name them. A skill that names none is held to the job's
+ * scopes alone. update_artifact rides with save_artifact for the same-day rerun rule.
+ */
+export function allowedQuiverTools(scopes: readonly string[], skillTools: readonly string[]): { allowed: Set<string>; notGranted: string[] } {
+  const granted = quiverToolsForScopes(scopes);
+  if (skillTools.length === 0) return { allowed: new Set(granted), notGranted: [] };
+  const wanted = new Set(skillTools);
+  if (wanted.has("save_artifact")) wanted.add("update_artifact");
+  const grantable = new Set(quiverToolsForScopes(Object.keys(QUIVER_SCOPES)));
+  return {
+    allowed: new Set(granted.filter((t) => wanted.has(t))),
+    notGranted: [...wanted].filter((t) => grantable.has(t) && !granted.includes(t)).sort(),
+  };
+}
+
 export async function buildRegistry(opts: RegistryOptions): Promise<ToolRegistry> {
   const reg = new ToolRegistry(opts.log);
-  const allowed = new Set(quiverToolsForScopes(opts.scopes));
+  const { allowed, notGranted } = allowedQuiverTools(opts.scopes, opts.skill.quiverTools);
+  if (notGranted.length > 0) opts.log?.event("tools.not_granted", { skill: opts.skill.name, tools: notGranted }, "warn");
   for (const tool of await opts.quiver.listTools()) {
     if (!allowed.has(tool.name)) continue;
     reg.add({ name: tool.name, description: tool.description, inputSchema: stripSchema(tool.inputSchema) }, (input) =>
@@ -183,22 +202,23 @@ export async function buildRegistry(opts: RegistryOptions): Promise<ToolRegistry
     );
   }
 
-  reg.add(
-    {
-      name: "read_skill_file",
-      description: `Read a file from this skill's folder, e.g. references/<deliverable>-template.md. Files: ${(await listSkillReferences(opts.skill)).map((f) => `references/${f}`).join(", ") || "none"}.`,
-      inputSchema: { type: "object", properties: { path: { type: "string" } }, required: ["path"] },
-    },
-    async (input) => readSkillFile(opts.skill, String(input["path"] ?? "")),
-  );
-  reg.add(
-    {
-      name: "load_adapter",
-      description: "Read an adapter skill (e.g. analytics-posthog, treg) to learn how a category's operations map onto a tool.",
-      inputSchema: { type: "object", properties: { name: { type: "string" } }, required: ["name"] },
-    },
-    async (input) => (await loadAdapter(String(input["name"] ?? ""), opts.plugin)).body,
-  );
+  const references = opts.skill.references;
+  const source = opts.skills;
+  if (references.length > 0 && source) {
+    reg.add(
+      {
+        name: "read_skill_resource",
+        description: `Read one of this skill's reference files by its URI or its path (e.g. references/method.md). Resources: ${references.map((r) => r.uri).join(", ")}.`,
+        inputSchema: { type: "object", properties: { uri: { type: "string" } }, required: ["uri"] },
+      },
+      async (input) => {
+        const asked = String(input["uri"] ?? input["path"] ?? "").trim();
+        const hit = references.find((r) => r.uri === asked || (asked.length > 0 && r.uri.endsWith(`/${asked.replace(/^\/+/, "")}`)));
+        if (!hit) throw new Error(`not a resource of ${opts.skill.name}: ${asked}; resources: ${references.map((r) => r.uri).join(", ")}`);
+        return source.readResource(hit.uri);
+      },
+    );
+  }
 
   const f = { ...(opts.fetch ? { fetch: opts.fetch } : {}), timeoutMs: opts.config.http.timeoutMs };
   if (opts.scopes.some((s) => TREG_SCOPES.includes(s)) && opts.config.treg.token) {

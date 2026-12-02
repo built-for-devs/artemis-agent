@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { applyOverrides, evalSkill, formatEvalResult, loadEvalCases, type EvalCase } from "../src/eval/index.ts";
-import { loadSkill } from "../src/skills/loader.ts";
+import { join } from "node:path";
 import type { CompletionRequest } from "../src/gateway/types.ts";
-import { factoryFor, FIXTURE_WORKSPACE, makeConfig, PLUGIN, ScriptedAdapter, text, toolCall } from "./helpers.ts";
+import { CATALOG, factoryFor, FIXTURE_WORKSPACE, makeConfig, ScriptedAdapter, text, toolCall } from "./helpers.ts";
 
 const base: EvalCase[] = [
   { id: 1, prompt: "p1", expected_output: "", assertions: ["Checks for product-marketing.md", "Writes a scorecard"], files: [] },
@@ -29,8 +29,7 @@ describe("quiver-overrides", () => {
   });
 
   it("loads evals.json with quiver-overrides.json from a skill folder", async () => {
-    const s = await loadSkill("demo-report", PLUGIN);
-    const cases = loadEvalCases(s.dir);
+    const cases = loadEvalCases(join(CATALOG, "skills", "demo-report"));
     expect(cases.map((c) => c.id)).toEqual([1, 2, 3]);
     expect(cases[0]!.assertions[0]).toBe("Calls get_context before asking questions");
     expect(cases[1]!.assertions).toContain("Ends with no decision");
@@ -49,7 +48,7 @@ describe("artemis eval", () => {
       if (last.content.some((p) => p.type === "tool_result")) return text("Scorecard written.");
       return toolCall("get_context", {});
     });
-    const res = await evalSkill("demo-report", { config: makeConfig(), fixtureDir: FIXTURE_WORKSPACE, plugin: PLUGIN, adapterFactory: factoryFor(adapter) });
+    const res = await evalSkill("demo-report", { config: makeConfig(), fixtureDir: FIXTURE_WORKSPACE, catalogDir: CATALOG, adapterFactory: factoryFor(adapter) });
     expect(res.cases).toHaveLength(3);
     expect(res.passed).toBe(false);
     expect(res.cases[2]!.results[0]).toMatchObject({ pass: false });
@@ -66,7 +65,7 @@ describe("artemis eval", () => {
     const adapter = new ScriptedAdapter([], () => {
       throw new Error("provider down");
     });
-    const res = await evalSkill("demo-report", { config: makeConfig(), fixtureDir: FIXTURE_WORKSPACE, plugin: PLUGIN, adapterFactory: factoryFor(adapter) });
+    const res = await evalSkill("demo-report", { config: makeConfig(), fixtureDir: FIXTURE_WORKSPACE, catalogDir: CATALOG, adapterFactory: factoryFor(adapter) });
     expect(res.cases.every((c) => c.error === "provider down")).toBe(true);
     expect(formatEvalResult(res)).toContain("error: provider down");
   });

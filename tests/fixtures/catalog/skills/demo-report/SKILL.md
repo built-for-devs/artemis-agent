@@ -16,4 +16,6 @@ metadata:
 
 Load `artemis:conventions` first.
 
+Read `get_context`, then `get_metrics(source, metric, since)`. Load `references/method.md` for the usual range.
+
 Write the report.

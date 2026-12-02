@@ -21,6 +21,8 @@ export interface ToolCallResult {
 export interface McpConnection {
   listTools(): Promise<ToolInfo[]>;
   callTool(name: string, args: Record<string, unknown>): Promise<ToolCallResult>;
+  /** The text of an MCP resource (a split skill's rubric or example, a reference file). */
+  readResource(uri: string): Promise<string>;
   close(): Promise<void>;
 }
 
@@ -52,6 +54,12 @@ export async function connectTransport(transport: Transport, timeoutMs = DEFAULT
         .map((c) => c.text)
         .join("\n");
       return { isError: Boolean(res.isError), text, structured: res.structuredContent ?? null };
+    },
+    async readResource(uri) {
+      const res = await client.readResource({ uri }, opts);
+      return res.contents
+        .map((c) => ("text" in c && typeof c.text === "string" ? c.text : ""))
+        .join("\n");
     },
     async close() {
       await client.close();
