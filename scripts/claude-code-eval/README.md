@@ -21,7 +21,9 @@ For each eval:
    `FakeQuiver` tools over MCP stdio, with Quiver Hosted's argument schemas, validation and
    result shapes, including the `url` app link on every artifact, content piece, research
    entry, task, campaign and decision, and `artifact_url`/`content_url` on decisions
-   (`https://relaywire.quivergtm.dev/...`, or the synthesised company's slug). When the eval
+   (`https://relaywire.quivergtm.dev/...`, or the synthesised company's slug). It also serves
+   the catalog under test through `list_skills`, `get_skill` and the skill resources, the way
+   Quiver serves the vendored catalog. When the eval
    expects Treg, it adds a `treg` server (`fake-treg-stdio.ts`); when it gets analytics or
    search console, an `analytics` or `search-console` server (`fake-source-stdio.ts`). Every
    call any server receives (tool, arguments, result) is appended to one JSON-lines log; Treg,

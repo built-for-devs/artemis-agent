@@ -1,5 +1,5 @@
 // The workspace the fake Quiver serves: one JSON file per store in a fixture directory
-// (fixtures/workspace/), an optional per-eval overlay merged over it, and the plugin's shipped
+// (fixtures/workspace/), an optional per-eval overlay merged over it, and the catalog's shipped
 // rubrics loaded as workspace rubrics. Rows are stored in Quiver Hosted's own shapes (Prisma
 // field names) so the tools can return them the way the real server does.
 import { existsSync, readFileSync, readdirSync } from "node:fs";
@@ -191,7 +191,7 @@ export function normalizeRubric(raw: Row): Row {
   };
 }
 
-/** Every `skills/<skill>/references/*-rubric.md` the plugin ships, as Quiver rubric bodies. */
+/** Every `skills/<skill>/references/*-rubric.md` the catalog ships, as Quiver rubric bodies. */
 export function loadShippedRubrics(pluginDir: string): Row[] {
   const skillsDir = join(pluginDir, "skills");
   if (!existsSync(skillsDir)) return [];

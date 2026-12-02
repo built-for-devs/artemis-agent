@@ -2,14 +2,14 @@
 // auth-failure handling. Quiver holds run state; the agent holds nothing between runs.
 import { secretsOf, type ArtemisConfig } from "../config.ts";
 import type { FetchLike } from "../connectors/http.ts";
-import { AuthError, errorMessage, QuiverUnreachableError, SpendCapError, SpendUnavailableError } from "../errors.ts";
+import { AuthError, errorMessage, QuiverUnreachableError, SKILLS_UNAVAILABLE, SkillLoadError, SkillsUnavailableError, SpendCapError, SpendUnavailableError } from "../errors.ts";
 import { Gateway, type AdapterFactory } from "../gateway/index.ts";
 import { createRedactor } from "../gateway/redact.ts";
 import type { JobDefinition, PreResult } from "../job.ts";
 import { formatRunNotification, postWebhook, shouldNotify } from "../notify/index.ts";
 import type { QuiverClient } from "../quiver/client.ts";
 import { cadenceOf } from "../quiver/client.ts";
-import type { PluginPaths } from "../skills/loader.ts";
+import { loadSkill, skillSourceFor, type Skill, type SkillSource } from "../skills/loader.ts";
 import { startTelemetry, type Telemetry } from "../telemetry/index.ts";
 import type { Sleep } from "../util/backoff.ts";
 import type { LogSink } from "../telemetry/logger.ts";
@@ -19,7 +19,8 @@ import { runSkill, step, StepError } from "./skill.ts";
 export interface RunDeps {
   config: ArtemisConfig;
   quiver: QuiverClient;
-  plugin?: PluginPaths;
+  /** Where skills load from; defaults to Quiver's get_skill (or ARTEMIS_SKILLS_DIR). */
+  skills?: SkillSource;
   adapterFactory?: AdapterFactory;
   fetch?: FetchLike;
   now?: () => Date;
@@ -106,39 +107,29 @@ export async function runJob(req: RunRequest, deps: RunDeps): Promise<RunOutcome
   });
   const audience = req.audience ?? job.audience;
 
-  // Step 1: run_started. Refusals and an expired lock are decided by Quiver.
+  // Step 1: get_skill (host runner) loads the skill and opens the run; run_started only when it
+  // returned no run_id. Refusals and an expired lock are decided by Quiver.
+  const skills = deps.skills ?? skillSourceFor(quiver, deps.env);
   let runId: string;
+  let skill: Skill;
   try {
-    const started = await tel.span("step start", { "artemis.force": Boolean(req.force) }, () => quiver.runStarted(job.name, job.timeoutSec, Boolean(req.force), cadenceOf(job.schedule)));
-    for (const expiredRunId of started.expiredRunIds) {
-      tel.log.event("lock.expired", { expired_run_id: expiredRunId }, "warn");
-      await quiver
-        .createDecision({
-          type: "answer",
-          question: `${job.name} run ${expiredRunId} stopped before it finished (lock expired; host timeout, killed process or a deploy during the run). A fresh run starts now. Anything to change?`,
-          reason: "failed: lock expired",
-          idempotency_key: `${expiredRunId}:lock-expired`,
-          created_by: `artemis:${job.skill}`,
-          action: { skill: job.skill, params: { job: job.name } },
-        })
-        .catch((e: unknown) => tel.log.event("lock.decision_failed", { error: errorMessage(e) }, "error"));
-    }
+    const started = await tel.span("step start", { "artemis.force": Boolean(req.force) }, () => openRun(skills, quiver, job, audience, Boolean(req.force)));
+    await raiseExpiredRuns(quiver, tel.log, started.expiredRunIds, job.name, job.skill);
     if (started.status === "refused") {
-      tel.log.event("run.refused", { reason: started.reason });
+      tel.log.event("run.refused", { reason: started.reason, run_from: started.from });
       await tel.end("done", { "artemis.refused": started.reason });
       return { status: "refused", runId: null, reason: started.reason, decisionIds: [], costUsd: 0 };
     }
     runId = started.runId;
+    skill = started.skill;
   } catch (err) {
-    tel.log.event("run.start_failed", { error: errorMessage(err) }, "error");
-    await tel.end("failed");
-    return { status: "failed", runId: null, reason: errorMessage(err), decisionIds: [], costUsd: 0 };
+    return startFailed(err, { quiver, tel, job, now: now() });
   }
   tel.setRunId(runId);
   // Nothing waits out a 429 past the run's lock (its timeout plus five minutes).
   const runDeadline = now().getTime() + (job.timeoutSec + LOCK_GRACE_SEC) * 1000;
   quiver.setWaitGuard((ms) => now().getTime() + ms < runDeadline);
-  tel.log.event("run.started", { job: job.name, skill: job.skill, audience: audience ?? null });
+  tel.log.event("run.started", { job: job.name, skill: job.skill, audience: audience ?? null, catalog_version: skill.catalogVersion, run_from: runFromOf(skill) });
 
   let daySpent = 0;
   let gateway: Gateway | undefined;
@@ -200,7 +191,7 @@ export async function runJob(req: RunRequest, deps: RunDeps): Promise<RunOutcome
 
     const result = await runSkill(
       {
-        skillName: job.skill,
+        skill,
         jobName: job.name,
         runId,
         scopes: job.tools,
@@ -209,7 +200,7 @@ export async function runJob(req: RunRequest, deps: RunDeps): Promise<RunOutcome
         inputs: req.inputs ?? {},
         timeoutSec: job.timeoutSec,
       },
-      { config, quiver, gateway: gw, telemetry: tel, now, ...(deps.plugin ? { plugin: deps.plugin } : {}), ...(deps.fetch ? { fetch: deps.fetch } : {}) },
+      { config, quiver, gateway: gw, telemetry: tel, now, skills, ...(deps.fetch ? { fetch: deps.fetch } : {}) },
     );
 
     // Dedupe keys are written only after the step that used them succeeded.
@@ -233,4 +224,88 @@ export async function runJob(req: RunRequest, deps: RunDeps): Promise<RunOutcome
   } catch (err) {
     return finishFailed(err);
   }
+}
+
+type Opened =
+  | { status: "started"; runId: string; expiredRunIds: string[]; skill: Skill; from: RunFrom }
+  | { status: "refused"; reason: string; expiredRunIds: string[]; from: RunFrom };
+
+type RunFrom = "get_skill" | "run_started";
+
+function runFromOf(skill: Skill): RunFrom {
+  return skill.runId ? "get_skill" : "run_started";
+}
+
+/**
+ * Loads the job's skill with get_skill(host: "runner"), which opens the run under the job's
+ * name with its timeout, schedule and force, and returns its run_id (or refused { reason }) and
+ * any expired run ids. When it opens no run and refuses nothing (a local catalog), the runner
+ * falls back to run_started.
+ */
+async function openRun(skills: SkillSource, quiver: QuiverClient, job: JobDefinition, audience: string | undefined, force: boolean): Promise<Opened> {
+  const schedule = cadenceOf(job.schedule);
+  const skill = await loadSkill(skills, job.skill, { host: "runner", job: job.name, timeoutSec: job.timeoutSec, schedule, force, ...(audience ? { audience } : {}) });
+  if (skill.refused) return { status: "refused", reason: skill.refused, expiredRunIds: skill.expiredRunIds, from: "get_skill" };
+  if (skill.runId) return { status: "started", runId: skill.runId, expiredRunIds: skill.expiredRunIds, skill, from: "get_skill" };
+  const started = await quiver.runStarted(job.name, job.timeoutSec, force, schedule);
+  return started.status === "refused" ? { ...started, from: "run_started" } : { ...started, skill, from: "run_started" };
+}
+
+/** One answer decision per run whose lock expired before it finished. */
+export async function raiseExpiredRuns(quiver: QuiverClient, log: Telemetry["log"], expiredRunIds: readonly string[], jobName: string, skillName: string): Promise<void> {
+  for (const expiredRunId of expiredRunIds) {
+    log.event("lock.expired", { expired_run_id: expiredRunId }, "warn");
+    await quiver
+      .createDecision({
+        type: "answer",
+        question: `${jobName} run ${expiredRunId} stopped before it finished (lock expired; host timeout, killed process or a deploy during the run). A fresh run starts now. Anything to change?`,
+        reason: "failed: lock expired",
+        idempotency_key: `${expiredRunId}:lock-expired`,
+        created_by: `artemis:${skillName}`,
+        action: { skill: skillName, params: { job: jobName } },
+      })
+      .catch((e: unknown) => log.event("lock.decision_failed", { error: errorMessage(e) }, "error"));
+  }
+}
+
+/**
+ * Step 1 failed. A Quiver without the skill tools gets one answer decision and the job pauses,
+ * like an auth failure. A load that failed after get_skill opened a run closes that run failed.
+ */
+async function startFailed(err: unknown, ctx: { quiver: QuiverClient; tel: Telemetry; job: JobDefinition; now: Date }): Promise<RunOutcome> {
+  const { quiver, tel, job } = ctx;
+  const error = errorMessage(err);
+  tel.log.event("run.start_failed", { error }, "error");
+  if (err instanceof SkillsUnavailableError) {
+    const decisionId = await quiver
+      .createDecision({
+        type: "answer",
+        question: SKILLS_UNAVAILABLE,
+        reason: SKILLS_UNAVAILABLE,
+        // Daily key: Quiver returns the existing decision for a repeated key whatever its status,
+        // so a second loss of the skill tools on a later day must raise a new one.
+        idempotency_key: `${job.name}:skills-unavailable:${ctx.now.toISOString().slice(0, 10)}`,
+        created_by: `artemis:${job.skill}`,
+        action: { skill: "artemis:resume-job", params: { job: job.name, service: "skills" } },
+      })
+      .catch((e: unknown) => {
+        tel.log.event("failure.decision_failed", { error: errorMessage(e) }, "error");
+        return null;
+      });
+    await quiver.pauseJob(job.name, `skills unavailable: ${SKILLS_UNAVAILABLE}`).catch((e: unknown) => tel.log.event("pause.failed", { error: errorMessage(e) }, "error"));
+    await tel.end("failed");
+    return { status: "failed", runId: null, reason: SKILLS_UNAVAILABLE, decisionIds: decisionId ? [decisionId] : [], costUsd: 0 };
+  }
+  const runId = err instanceof SkillLoadError ? err.runId : null;
+  if (runId) await closeFailedLoad(quiver, tel.log, runId, error);
+  await tel.end("failed");
+  return { status: "failed", runId, reason: error, decisionIds: [], costUsd: 0 };
+}
+
+/** Closes a run get_skill opened when loading the skill failed afterwards, so it never stays locked. */
+export async function closeFailedLoad(quiver: QuiverClient, log: Telemetry["log"], runId: string, error: string): Promise<void> {
+  const finding = buildFinding({ headline: "0 outputs", line: `Failed at start: ${error}.`, costUsd: 0, failedStep: "start" });
+  await quiver
+    .runFinished({ runId, status: "failed", costUsd: 0, summary: finding, failedStep: "start", error })
+    .catch((e: unknown) => log.event("run_finished.failed", { error: errorMessage(e) }, "error"));
 }

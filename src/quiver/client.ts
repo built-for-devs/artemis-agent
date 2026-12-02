@@ -179,6 +179,16 @@ export class QuiverClient {
     return res.structured ?? parseJson(res.text);
   }
 
+  /** Reads an MCP resource Quiver listed (get_skill's split rubric, example and references). */
+  async readResource(uri: string): Promise<string> {
+    this.calls.push(`resource:${uri}`);
+    try {
+      return await this.conn.readResource(uri);
+    } catch (err) {
+      throw QuiverClient.mapError(err);
+    }
+  }
+
   async close(): Promise<void> {
     await this.conn.close().catch(() => undefined);
   }

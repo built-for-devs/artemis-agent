@@ -3,13 +3,13 @@ import { parseConfig, type ArtemisConfig, type ArtemisConfigInput } from "../src
 import { FakeQuiver, loadFixtureWorkspace, type FakeQuiverOptions, type Workspace } from "../src/eval/fake-quiver.ts";
 import type { AdapterFactory } from "../src/gateway/index.ts";
 import type { CompletionRequest, ProviderAdapter, ProviderResult } from "../src/gateway/types.ts";
-import type { PluginPaths } from "../src/skills/loader.ts";
+import { LocalSkillSource } from "../src/skills/loader.ts";
 
 export const ROOT = join(import.meta.dirname, "..");
-export const PLUGIN: PluginPaths = {
-  skills: join(import.meta.dirname, "fixtures", "plugin", "skills"),
-  adapters: join(import.meta.dirname, "fixtures", "plugin", "adapters"),
-};
+/** A catalog checkout in the artemis repo's shape (skills/, adapters/). */
+export const CATALOG = join(import.meta.dirname, "fixtures", "catalog");
+/** The fixture catalog read from disk, the ARTEMIS_SKILLS_DIR path. */
+export const LOCAL = new LocalSkillSource(CATALOG);
 export const FIXTURE_WORKSPACE = join(ROOT, "fixtures", "workspace");
 
 export function makeConfig(overrides: Partial<ArtemisConfigInput> = {}): ArtemisConfig {
@@ -105,7 +105,7 @@ export function workspace(): Workspace {
 }
 
 export async function fakeQuiver(opts: FakeQuiverOptions = {}, ws: Workspace = workspace()) {
-  const fake = new FakeQuiver(ws, opts);
+  const fake = new FakeQuiver(ws, { catalogDir: CATALOG, ...opts });
   const client = await fake.connect();
   return { fake, client };
 }

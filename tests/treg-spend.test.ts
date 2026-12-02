@@ -4,7 +4,7 @@ import { SpendCapError } from "../src/errors.ts";
 import { Gateway } from "../src/gateway/index.ts";
 import { buildRegistry } from "../src/runner/tools.ts";
 import { loadSkill } from "../src/skills/loader.ts";
-import { fakeQuiver, makeConfig, PLUGIN } from "./helpers.ts";
+import { fakeQuiver, LOCAL, makeConfig } from "./helpers.ts";
 
 describe("Treg call cost", () => {
   it("reads X-Treg-Cost-Micro and sends a per-call ceiling", async () => {
@@ -32,11 +32,11 @@ describe("Treg call cost", () => {
 describe("treg_call counts toward the spend caps", () => {
   async function setup(perJobUsd: number, costMicro: string) {
     const { client } = await fakeQuiver();
-    const skill = await loadSkill("demo-report", PLUGIN);
+    const skill = await loadSkill(LOCAL, "demo-report");
     const config = makeConfig({ treg: { token: "tt_123" }, models: { keys: { anthropic: "sk-ant-test-key-0000000000" }, spend: { perJobUsd, perDayUsd: 20 } } });
     const gateway = new Gateway({ config });
     const fetch = vi.fn(async () => Response.json({ ok: true }, { headers: { "x-treg-cost-micro": costMicro } }));
-    const reg = await buildRegistry({ scopes: ["quiver.read", "treg.read"], quiver: client, skill, config, plugin: PLUGIN, fetch, spend: gateway });
+    const reg = await buildRegistry({ scopes: ["quiver.read", "treg.read"], quiver: client, skill, config, fetch, spend: gateway });
     return { reg, gateway, fetch };
   }
   const call = { id: "1", name: "treg_call", input: { path: "dataforseo/serp/google/organic/live/advanced", body: [{}] } };

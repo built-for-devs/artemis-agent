@@ -1,9 +1,9 @@
 // Step 2: load only what the skill declares: the context fields named in artemis-reads,
-// the lists in artemis-pulls, the audience entry, and the rubric.
+// the lists in artemis-pulls and the audience entry. The rubric came with get_skill.
 import type { QuiverClient } from "../quiver/client.ts";
 import { PULL_TOOLS } from "../quiver/tools.ts";
-import { rubricFromQuiver, type Rubric } from "../scoring/rubric.ts";
-import type { Skill } from "../skills/loader.ts";
+import type { Rubric } from "../scoring/rubric.ts";
+import { rubricOf, type Skill } from "../skills/loader.ts";
 
 /** Short names in artemis-reads → Quiver context fields (conventions skill, section 1). */
 export const READ_FIELDS: Readonly<Record<string, readonly string[]>> = Object.freeze({
@@ -83,9 +83,6 @@ export async function loadRunContext(quiver: QuiverClient, skill: Skill, audienc
       missing.push(`pull:${pull} (${(err as Error).message})`);
     }
   }
-  let rubric: Rubric | null = null;
-  if (skill.contract.outputType) {
-    rubric = rubricFromQuiver(await quiver.getRubric(skill.contract.outputType, audience?.slug));
-  }
+  const rubric: Rubric | null = skill.contract.outputType ? rubricOf(skill) : null;
   return { fields, audience, pulls, missing, rubric };
 }

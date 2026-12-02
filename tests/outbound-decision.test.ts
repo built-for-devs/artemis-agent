@@ -8,7 +8,7 @@ import { defineJob } from "../src/job.ts";
 import { runJob } from "../src/runner/index.ts";
 import { canonicalJson, payloadHash, sealPayload } from "../src/runner/outbound.ts";
 import { MemorySink } from "../src/telemetry/logger.ts";
-import { factoryFor, fakeQuiver, finish, fixedNow, judge, makeConfig, PLUGIN, ROOT, ScriptedAdapter, text } from "./helpers.ts";
+import { factoryFor, fakeQuiver, finish, fixedNow, judge, makeConfig, ROOT, ScriptedAdapter, text } from "./helpers.ts";
 
 afterAll(() => rmSync(join(ROOT, "runs-test"), { recursive: true, force: true }));
 
@@ -24,7 +24,7 @@ async function runWith(decision: Record<string, unknown>, tools: string[], fetch
   const config = makeConfig({ connectors: connectors as never, watch: { repos: ["acme/app"], siteRepos: ["acme/site"] } });
   const out = await runJob(
     { job: job(tools), force: true },
-    { config, quiver: client, plugin: PLUGIN, adapterFactory: factoryFor(adapter), sink: new MemorySink(), now: fixedNow(), env: {}, ...(fetch ? { fetch } : {}) },
+    { config, quiver: client, adapterFactory: factoryFor(adapter), sink: new MemorySink(), now: fixedNow(), env: {}, ...(fetch ? { fetch } : {}) },
   );
   return { fake, client, out, config };
 }

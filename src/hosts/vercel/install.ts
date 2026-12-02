@@ -48,7 +48,7 @@ export function vercelPlan(config: ArtemisConfig, jobs: Iterable<JobDefinition>,
     ...json,
     buildCommand: json["buildCommand"] ?? "npm run build",
     crons: [...others, ...crons],
-    functions: { ...(json.functions ?? {}), "api/**/*.js": { maxDuration, includeFiles: "{dist,node_modules/artemis-plugin}/**" } },
+    functions: { ...(json.functions ?? {}), "api/**/*.js": { maxDuration, includeFiles: "dist/**" } },
   };
   if (opts.uninstall) {
     next.crons = others;

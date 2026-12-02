@@ -6,7 +6,7 @@ import type { Gateway } from "../gateway/index.ts";
 import type { NewDecision, QuiverClient } from "../quiver/client.ts";
 import { reviewOutput, type ReviewResult } from "../review/index.ts";
 import { route, scoreOutput, type Route, type ScoreResult } from "../scoring/index.ts";
-import { loadSkill, type PluginPaths, type Skill } from "../skills/loader.ts";
+import type { Skill, SkillSource } from "../skills/loader.ts";
 import type { Telemetry } from "../telemetry/index.ts";
 import { loadRunContext, type RunContext } from "./context.ts";
 import { notedLine, type NotedLine, type Produced } from "./finding.ts";
@@ -36,7 +36,8 @@ export async function step<T>(name: string, tel: Telemetry, attrs: Record<string
 }
 
 export interface SkillRunInput {
-  skillName: string;
+  /** The skill as get_skill returned it (the caller opened, or fell back to, the run). */
+  skill: Skill;
   jobName: string;
   runId: string;
   scopes: readonly string[];
@@ -51,7 +52,8 @@ export interface SkillRunDeps {
   quiver: QuiverClient;
   gateway: Gateway;
   telemetry: Telemetry;
-  plugin?: PluginPaths;
+  /** Where the model's read_skill_resource fetches references from. */
+  skills?: SkillSource;
   fetch?: FetchLike;
   now: () => Date;
 }
@@ -71,12 +73,11 @@ export interface SkillRunResult {
 
 export async function runSkill(input: SkillRunInput, deps: SkillRunDeps): Promise<SkillRunResult> {
   const { telemetry: tel, quiver, gateway, config } = deps;
-  const { skill, conventions, context } = await step("context", tel, { "artemis.skill": input.skillName }, async () => {
-    const skill = await loadSkill(input.skillName, deps.plugin);
-    const conventions = await loadSkill("conventions", deps.plugin).then((s) => s.body);
+  const skill = input.skill;
+  const context = await step("context", tel, { "artemis.skill": skill.name, "artemis.catalog_version": skill.catalogVersion }, async () => {
     const context = await loadRunContext(quiver, skill, input.audience);
-    tel.log.event("context.loaded", { fields: Object.keys(context.fields), pulls: Object.keys(context.pulls), missing: context.missing, rubric: Boolean(context.rubric) });
-    return { skill, conventions, context };
+    tel.log.event("context.loaded", { fields: Object.keys(context.fields), pulls: Object.keys(context.pulls), missing: context.missing, rubric: Boolean(context.rubric), rubric_source: skill.rubric?.source ?? null });
+    return context;
   });
 
   const empty = (extra: Partial<SkillRunResult>): SkillRunResult => ({
@@ -93,13 +94,14 @@ export async function runSkill(input: SkillRunInput, deps: SkillRunDeps): Promis
     ...extra,
   });
 
-  // Conventions section 5: in the agent, a missing workspace rubric becomes an answer decision and the run stops.
+  // Conventions section 5: a skill with an output type and no rubric (neither the workspace's
+  // nor a shipped one came back from get_skill) becomes an answer decision and the run stops.
   if (skill.contract.outputType && !context.rubric) {
     const id = await step("decisions", tel, {}, () =>
       quiver.createDecision({
         type: "answer",
-        question: `Confirm the rubric for ${skill.contract.outputType} so ${skill.name} can run? The shipped default is in the plugin at skills/${skill.name}/references/; save it or your edit with /artemis:rubric.`,
-        reason: "No workspace rubric for this output type; the agent never scores against a rubric it wrote.",
+        question: `Write the rubric for ${skill.contract.outputType} so ${skill.name} can run? Neither the workspace nor the catalog has one; save it in Quiver as a rubric artifact.`,
+        reason: "No rubric for this output type; the agent never scores against a rubric it wrote.",
         idempotency_key: `${input.runId}:rubric:${skill.contract.outputType}`,
         created_by: `artemis:${skill.name}`,
         action: { skill: skill.name, params: { audience: input.audience ?? null } },
@@ -123,14 +125,13 @@ export async function runSkill(input: SkillRunInput, deps: SkillRunDeps): Promis
       config,
       log: tel.log,
       spend: gateway,
-      ...(deps.plugin ? { plugin: deps.plugin } : {}),
+      ...(deps.skills ? { skills: deps.skills } : {}),
       ...(deps.fetch ? { fetch: deps.fetch } : {}),
     }),
   );
   const draft = async (feedback?: string): Promise<FinishPayload> => {
     registry.finished = undefined;
     const prompt = buildPrompt({
-      conventions,
       skill,
       rubric: context.rubric,
       context,

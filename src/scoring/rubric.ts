@@ -1,4 +1,4 @@
-// Rubric shape shared by the plugin's shipped rubric files and Quiver's rubric artifact type.
+// Rubric shape shared by the catalog's shipped rubric files and Quiver's rubric artifact type.
 import matter from "gray-matter";
 
 export interface RubricDimension {
@@ -22,7 +22,7 @@ export interface Rubric {
   max: number;
 }
 
-/** Parses a rubric markdown file in the plugin's format (frontmatter plus ## sections). */
+/** Parses a rubric markdown file in the catalog's format (frontmatter plus ## sections). */
 export function parseRubricMarkdown(text: string): Rubric {
   const parsed = matter(text);
   const fm = parsed.data as Record<string, unknown>;

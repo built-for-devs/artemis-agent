@@ -5,7 +5,7 @@ import { Gateway } from "../src/gateway/index.ts";
 import type { Message } from "../src/gateway/types.ts";
 import { runJob } from "../src/runner/index.ts";
 import { MemorySink } from "../src/telemetry/logger.ts";
-import { factoryFor, fakeQuiver, finish, fixedNow, judge, makeConfig, PLUGIN, ScriptedAdapter, text } from "./helpers.ts";
+import { factoryFor, fakeQuiver, finish, fixedNow, judge, makeConfig, ScriptedAdapter, text } from "./helpers.ts";
 
 const msg: Message[] = [{ role: "user", content: [{ type: "text", text: "hi" }] }];
 const limited = () => {
@@ -24,7 +24,7 @@ describe("gateway 429s", () => {
     const { fake, client } = await fakeQuiver();
     const job = defineJob({ name: "demo-post-job", skill: "demo-post", audience: "platform-engineers", schedule: "daily 07:00", tools: ["quiver.read"], timeoutSec: 600, hosted: true });
     const adapter = new ScriptedAdapter([], limited as never);
-    const out = await runJob({ job }, { config: makeConfig(), quiver: client, plugin: PLUGIN, adapterFactory: factoryFor(adapter), sink: new MemorySink(), now: fixedNow(), env: {}, sleep: async () => undefined });
+    const out = await runJob({ job }, { config: makeConfig(), quiver: client, adapterFactory: factoryFor(adapter), sink: new MemorySink(), now: fixedNow(), env: {}, sleep: async () => undefined });
     expect(out.status).toBe("failed");
     expect(adapter.requests).toHaveLength(3);
     expect(String(fake.decisions[0]!["question"])).toMatch(/rate limited/);
@@ -53,7 +53,7 @@ describe("Quiver client 429s", () => {
     const { fake, client } = await fakeQuiver({ sleep: async () => undefined });
     const job = defineJob({ name: "demo-post-job", skill: "demo-post", audience: "platform-engineers", schedule: "daily 07:00", tools: ["quiver.read"], timeoutSec: 60, hosted: true });
     fake.transient.set("get_context", { message: "429 Too Many Requests", times: 3 });
-    const out = await runJob({ job }, { config: makeConfig(), quiver: client, plugin: PLUGIN, adapterFactory: factoryFor(new ScriptedAdapter([finish({ output: "x" }), judge([5, 5]), text("ok")])), sink: new MemorySink(), now: fixedNow(), env: {} });
+    const out = await runJob({ job }, { config: makeConfig(), quiver: client, adapterFactory: factoryFor(new ScriptedAdapter([finish({ output: "x" }), judge([5, 5]), text("ok")])), sink: new MemorySink(), now: fixedNow(), env: {} });
     expect(out.status).toBe("failed");
     expect(fake.decisions).toHaveLength(1);
     expect(String(fake.decisions[0]!["question"])).toMatch(/rate limited/);

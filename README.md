@@ -1,33 +1,39 @@
 <h1 align="center">Artemis agent</h1>
 
 <p align="center">
-  Runs Artemis skills unattended against Quiver, and carries out the decisions your team answers there.
+  The self-host runner for Artemis: loads skills from Quiver over MCP, runs them unattended, and carries out the decisions your team answers there.
 </p>
 
 <p align="center">
   <a href="#jobs">11 shipped jobs</a> ·
-  <a href="https://github.com/built-for-devs/artemis">The Artemis plugin</a> ·
+  <a href="https://github.com/built-for-devs/artemis">The Artemis catalog</a> ·
   <a href="https://www.quivergtm.dev/docs/quiver/artemis-agent">Agent guide</a> ·
   <a href="LICENSE">MIT</a>
 </p>
 
 ---
 
-The Artemis agent is the unattended half of Artemis. It runs the plugin's skills on a schedule and when a deploy lands, scores each output against your workspace's rubric, and saves the results and decisions to Quiver. When a person answers a decision yes, the agent carries out the action.
+Quiver is the context layer and serves the [Artemis catalog](https://github.com/built-for-devs/artemis) over its MCP. Claude users run Artemis through that MCP: they connect Quiver in Claude, ask for work in plain words, and put recurring work on Claude scheduled tasks. They need nothing from this repo.
 
-It is for the team that runs Artemis on its own host (a laptop, Vercel, Netlify or Railway) with its own model keys. For interactive work, use the [Artemis plugin](https://github.com/built-for-devs/artemis).
+This repo is the self-host path. It is for:
+
+- teams on **OSS Quiver** who run their own deployment,
+- **self-hosters** who want Artemis on their own host (a laptop, Vercel, Netlify or Railway) with their own model keys and spend caps,
+- teams that **don't use Claude**: the runner works with Anthropic, OpenAI, Google or OpenRouter models.
+
+The runner loads each skill with Quiver's `get_skill`, so there is one copy of the catalog in play: the one the Quiver deployment pins. It runs skills on a schedule and when a deploy lands, scores each output against the workspace's rubric, and saves the results and decisions to Quiver. When a person answers a decision yes, the runner carries out the action.
 
 Five rules hold in the code:
 
-- **Context is read-only.** The Quiver client hides and refuses `apply_context_update`, `propose_context_update`, `action_proposal` and `restore_context_version`, and it never calls `answer_decision`. When a skill finds a reason to change context, it saves a research entry with the proposed wording and raises a `yes_no` decision. A person makes the change in a plugin session.
+- **Context is read-only.** The Quiver client hides and refuses `apply_context_update`, `propose_context_update`, `action_proposal` and `restore_context_version`, and it never calls `answer_decision`. When a skill finds a reason to change context, it saves a research entry with the proposed wording and raises a `yes_no` decision. A person makes the change in Quiver.
 - **Nothing leaves the workspace without a yes.** Runs draft, save to Quiver and raise decisions. Only carry-out calls outbound connectors (LinkedIn, X, email, GitHub pull requests), and only for a decision answered yes. The connector layer throws without a decision id.
-- **Score, don't gate.** Every scored output goes to the judge tier against the workspace rubric. At or above `high` it proceeds. Below `low` it gets one redraft, then a decision. Between the two lines it raises a decision. A sure-no hit is an automatic low. Public results always become decisions. A workspace with no rubric for an output type gets an `answer` decision asking for one, and the agent never scores against a rubric it wrote.
+- **Score, don't gate.** Every scored output goes to the judge tier against the workspace rubric. At or above `high` it proceeds. Below `low` it gets one redraft, then a decision. Between the two lines it raises a decision. A sure-no hit is an automatic low. Public results always become decisions. The rubric is the one `get_skill` returns: the workspace's own when Quiver has one, else the catalog's shipped rubric. A skill with an output type and neither rubric gets an `answer` decision asking for one, and the agent never scores against a rubric it wrote.
 - **One failure, one decision.** A 401 or 403 from Quiver, a model provider, Treg or a connector fails the run with `failed: auth <service>`, opens one `answer` decision naming the service, and pauses the job. `artemis doctor` resumes the job once the service passes its checks. Answering the decision resumes it through carry-out.
 - **It holds no state of its own.** Context, research, artifacts, decisions, memory, run locks, dedupe keys and spend all live in Quiver. The agent writes only its own run logs and the scheduler config that `artemis schedule install` writes.
 
 ## Quick start
 
-1. **Check the prerequisites.** You need Node.js 22.15.0 or later and git. `npm install` fetches the Artemis plugin over SSH (the lockfile pins `git+ssh://git@github.com/built-for-devs/artemis.git`), so your machine needs a GitHub SSH key.
+1. **Check the prerequisites.** You need Node.js 22.15.0 or later, git, and a Quiver deployment (Hosted or OSS) that serves the Artemis catalog through `list_skills` and `get_skill`.
 
 2. **Clone and install.**
 
@@ -54,7 +60,7 @@ Five rules hold in the code:
    node dist/src/cli.js doctor
    ```
 
-   `doctor` exits 1 until every check passes. Don't run a job or install a schedule before it exits 0. The checks cover the Quiver connection and the 22 tools the runner depends on, your model keys, Treg routing, the GitHub token and the host.
+   `doctor` exits 1 until every check passes. Don't run a job or install a schedule before it exits 0. The checks cover the Quiver connection and the 22 tools the runner depends on, the skill tools (`list_skills`, `get_skill`) and every job's skill in the catalog, your model keys, Treg routing, the GitHub token and the host.
 
 5. **Run one job by hand.** This calls the model and writes artifacts and decisions to your workspace.
 
@@ -75,9 +81,9 @@ Five rules hold in the code:
 
 `node dist/src/cli.js run daily-review` runs these steps. Each one is a span in the run's trace.
 
-1. **Start.** The agent calls `run_started`. Quiver refuses the run if the job already finished today and its schedule is daily or weekly (`--force` or `FORCE=1` overrides this), if another run holds an unexpired lock (never overridden), or if the job is paused.
-2. **Load.** It reads only what the skill declares: the context fields in `artemis-reads`, the lists in `artemis-pulls`, the audience entry and the rubric.
-3. **Prompt.** It builds the prompt from the agent rules, the conventions, the skill, the rubric, then the context, the `pre()` facts and the inputs.
+1. **Start.** The agent calls `get_skill(name, audience, host: "runner", job, timeout_sec, schedule, force)`. Quiver returns the skill and opens the run under the job's name, and the agent uses the `run_id` it returns. Quiver refuses the run (`run_id: null`, `refused: { reason }`) if the job already finished a run that day and its schedule is daily or weekly (`--force` or `FORCE=1` overrides this), if another run holds an unexpired lock (never overridden), or if the job is paused. A run whose lock expired is marked failed and returned in `expired_run_ids`; the agent opens one decision for each. When `get_skill` opens no run and refuses nothing (a local catalog, below), the agent calls `run_started` with the same arguments. A Quiver that doesn't list or know `get_skill` fails the run with one `answer` decision, "Quiver doesn't serve Artemis skills: upgrade Quiver or set ARTEMIS_SKILLS_DIR", and pauses the job until `doctor` sees the skill tools. If loading fails after `get_skill` opened a run, that run is closed as failed at `start`.
+2. **Load.** It reads only what the skill declares: the context fields in `artemis-reads`, the lists in `artemis-pulls` and the audience entry. The rubric came with `get_skill`. When the payload was too large for one tool result, `get_skill` lists the rubric and example as MCP resources and the agent reads them.
+3. **Prompt.** It builds the prompt from the agent rules, then what `get_skill` returned: the conventions, the skill, its template, the rubric, the example and the adapter for each category the workspace's integrations config names. Then the context, the `pre()` facts and the inputs. Reference files the skill cites are listed as resources the model reads with `read_skill_resource`.
 4. **Work.** It runs the agent loop through the gateway with the job's tools, within `timeoutSec`.
 5. **Score and decide.** It scores the output, redrafts once if the score is low, runs an independent review, and creates decisions with `create_decision`. Each decision carries the idempotency key `<run_id>:<artifact_id>:<n>`.
 6. **Finish.** It calls `run_finished` with the status, cost and finding.
@@ -103,7 +109,7 @@ When a decision is answered, `artemis carryout` handles it:
 | Answer | Action |
 |---|---|
 | `yes_no` yes with `action.params.connector` | The outbound action (`linkedin` or `x` `post`, `email` `send`, `github` `pull_request`), then `complete_decision` with the result URL. |
-| `yes_no` yes without a connector | The named skill runs with the params. |
+| `yes_no` yes without a connector | The named skill runs with the params, under its own run `carryout-rerun-<decision id>` (schedule `other`), so it never takes the scheduled job's lock. |
 | `yes_no` no | `complete_decision` with no result. |
 | `pick_one` | The originating skill runs with the chosen option. |
 | `answer` | The originating skill runs with the text. An auth-failure decision resumes its job. |
@@ -196,7 +202,7 @@ Every variable the config and code read. Secrets come only from the environment.
 | `ARTEMIS_NOTIFY_WEBHOOK` | `notify.webhook` | Summary webhook. |
 | `SWYTCHCODE_MCP_URL`, `SWYTCHCODE_TOKEN` | `connectors.governance` | Optional outbound checks, see [Governance](#governance-adapter-optional). |
 | `ARTEMIS_CONFIG` | config lookup | Path to a config file. |
-| `ARTEMIS_SKILLS_DIR` | skill loader | Use a local plugin checkout instead of the installed `artemis-plugin`. |
+| `ARTEMIS_SKILLS_DIR` | skill loader | Read skills from a local checkout of the Artemis catalog (`skills/` and `adapters/`) instead of Quiver's `get_skill`, for offline and air-gapped use. Workspace rubrics and integrations still come from Quiver. Required by `eval`. |
 | `FORCE` | `run` | `FORCE=1` is the same as `--force`. |
 | `CRON_SECRET` | Vercel | Cron calls are rejected without `Authorization: Bearer $CRON_SECRET`. |
 | `PORT` | Railway | Webhook server port (default 3000). |
@@ -234,7 +240,7 @@ Tool scopes a job can request:
 | `repo.read` | GitHub commits and compares. |
 | `browser.read` | Plain GET of public pages, as an AI crawler sees them. |
 
-Quiver tools are offered with the server's own schemas. Code-only tools (`create_decision`, `complete_decision`, `run_started`, `run_finished`, `pause_job`, `mark_seen`, `spend` and the rest) are never offered to the model.
+Quiver tools are offered with the server's own schemas. A Quiver tool reaches the model only when the job's scopes grant it and the skill's `quiver_tools` (from `get_skill`) name it. A skill with an empty `quiver_tools` calls no Quiver tools, so it gets only the read tools its job's scopes grant, never a write tool, and the run logs `tools.read_only`. `update_artifact` goes with `save_artifact` so a same-day rerun can replace its artifact. Tools a skill names that the job's scopes don't grant are logged as `tools.not_granted`. Code-only tools (`create_decision`, `complete_decision`, `run_started`, `run_finished`, `get_skill`, `list_skills`, `pause_job`, `mark_seen`, `spend` and the rest) are never offered to the model.
 
 Shipped jobs, one file each in `jobs/`:
 
@@ -252,7 +258,16 @@ Shipped jobs, one file each in `jobs/`:
 | `os-health` | `os-health` | `weekly 5 16:00` |
 | `change-pipeline` | `change-pipeline` | `every 30m` poll, plus the deploy webhook (`hosted: false`) |
 
-The skills come from the `artemis-plugin` package, so each skill has one copy. `doctor` checks that every job's skill exists in the plugin.
+The skills come from Quiver's `get_skill`, so each skill has one copy: the catalog version the Quiver deployment pins. `doctor` checks that every job's skill is in `list_skills`.
+
+### Offline and air-gapped use
+
+Set `ARTEMIS_SKILLS_DIR` to a checkout of the Artemis catalog and the runner reads skills from disk in the same shape `get_skill` returns. Quiver still supplies the workspace half: its rubric for the output type (else the shipped one) and the integrations config that picks the adapters. A local catalog opens no run, so the runner calls `run_started` under the job's name.
+
+```sh
+git clone https://github.com/built-for-devs/artemis.git ../artemis
+ARTEMIS_SKILLS_DIR=../artemis node dist/src/cli.js run daily-review
+```
 
 ## Commands
 
@@ -260,13 +275,13 @@ Run from a built checkout as `node dist/src/cli.js <command>`, `npm run artemis 
 
 | Command | What it does |
 |---|---|
-| `doctor` | Checks the config, the Quiver connection and agent key, the Part 1 tools, that context write tools are hidden, each tier's model price, provider keys, Treg routing, the GitHub token, every job's skill, the host's tooling and the telemetry mode. In OTLP mode it sends one test span. Resumes a job paused for `auth <service>` when that service passes. Exits 1 on any failure. |
+| `doctor` | Checks the config, the Quiver connection and agent key, the Part 1 tools, that context write tools are hidden, the skill tools and every job's skill in the catalog, each tier's model price, provider keys, Treg routing, the GitHub token, the host's tooling and the telemetry mode. In OTLP mode it sends one test span. Resumes a job paused for `auth <service>` when that service passes. Exits 1 on any failure. |
 | `run <job> [--force] [--audience <slug>]` | Runs one job now. `--audience` uses another audience entry than the job's. |
 | `carryout` | Handles answered decisions, one at a time, in the order they were answered. |
 | `schedule install [--dry-run \| --uninstall]` | Writes the host's scheduler config for every scheduled job and for carry-out. `--dry-run` prints each file and command and writes nothing. This is the only command that writes outside `runs/`. |
 | `report` | Per skill: how often answers matched the recommendation, the average score, the five lowest-scoring skills, and spend today and this month. |
 | `logs <run_id> [--follow]` | Prints a run log from the local `runs/` folder. `--follow` tails a running job and stops when the job's root span is written. |
-| `eval <skill> \| --all` | Runs a skill's evals against the fixture workspace and grades each assertion. Needs a model key. |
+| `eval <skill> \| --all` | Runs a skill's evals from the catalog checkout in `ARTEMIS_SKILLS_DIR` against the fixture workspace and grades each assertion. Needs a model key. |
 
 `schedule install` writes these targets by host:
 
@@ -280,9 +295,9 @@ Run from a built checkout as `node dist/src/cli.js <command>`, `npm run artemis 
 
 ### Eval
 
-`artemis eval <skill>` runs every prompt in the skill's `evals/evals.json`. It applies `evals/quiver-overrides.json` when present (`replace`, then `add`, then `new` evals appended). It runs them through the gateway against `fixtures/workspace/`, served by an in-process fake Quiver MCP server. The fixture holds five audiences, nine research entries, one rubric and five competitors. The judge tier grades each assertion from the tool calls, the Quiver writes and the final output. It prints pass or fail per assertion and the cost, and exits non-zero on any failure.
+`artemis eval <skill>` runs every prompt in the skill's `evals/evals.json` from the catalog checkout `ARTEMIS_SKILLS_DIR` names. It applies `evals/quiver-overrides.json` when present (`replace`, then `add`, then `new` evals appended). It runs them through the gateway against `fixtures/workspace/`, served by an in-process fake Quiver MCP server that also serves the checkout through `list_skills` and `get_skill`, so the skill loads the way the runner loads it. The fixture holds five audiences, nine research entries, one rubric and five competitors. The judge tier grades each assertion from the tool calls, the Quiver writes and the final output. It prints pass or fail per assertion and the cost, and exits non-zero on any failure.
 
-To run evals on every pull request in the plugin repo, copy this into `.github/workflows/artemis-eval.yml` there:
+To run evals on every pull request in the catalog repo, copy this into `.github/workflows/artemis-eval.yml` there:
 
 ```yaml
 name: artemis eval
@@ -295,7 +310,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          path: plugin
+          path: catalog
       - uses: actions/checkout@v4
         with:
           repository: built-for-devs/artemis-agent
@@ -310,7 +325,7 @@ jobs:
       - run: node dist/src/cli.js eval --all
         working-directory: agent
         env:
-          ARTEMIS_SKILLS_DIR: ${{ github.workspace }}/plugin
+          ARTEMIS_SKILLS_DIR: ${{ github.workspace }}/catalog
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           # eval reads the fixture workspace through the in-process fake Quiver; the key only satisfies config validation.
           QUIVER_AGENT_KEY: fixture-workspace
@@ -372,6 +387,7 @@ npm run build   # tsc to dist/
 src/           runtime: cli, config, runner, gateway, quiver client, carry-out, connectors, hosts, telemetry
 jobs/          one job definition per file
 fixtures/      workspace fixture for eval, and synthetic data
+src/skills/    skill loader: Quiver's list_skills and get_skill, or a local catalog checkout
 tests/         vitest suites
 scripts/       claude-code-eval harness
 artemis.config.example.ts   the environment-driven config
@@ -379,7 +395,7 @@ artemis.config.example.ts   the environment-driven config
 
 ## Contributing
 
-Read [CONTRIBUTING.md](CONTRIBUTING.md) first. Skills live in the [Artemis plugin](https://github.com/built-for-devs/artemis), not here, so changes to what a skill does go there.
+Read [CONTRIBUTING.md](CONTRIBUTING.md) first. Skills live in the [Artemis catalog](https://github.com/built-for-devs/artemis), not here, so changes to what a skill does go there.
 
 ## Security
 

@@ -1,6 +1,7 @@
 // `artemis eval <skill>`: runs each prompt in the skill's evals/evals.json (with
 // evals/quiver-overrides.json applied) through the gateway against the fixture workspace
-// served by the fake Quiver, and grades every assertion with the judge tier.
+// served by the fake Quiver, which serves the catalog checkout through list_skills and
+// get_skill, and grades every assertion with the judge tier.
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { z } from "zod";
@@ -8,8 +9,10 @@ import type { ArtemisConfig } from "../config.ts";
 import { Gateway, type AdapterFactory } from "../gateway/index.ts";
 import { createRedactor } from "../gateway/redact.ts";
 import { agentLoop } from "../runner/loop.ts";
+import { skillSections } from "../runner/prompt.ts";
 import { buildRegistry } from "../runner/tools.ts";
-import { loadSkill, type PluginPaths } from "../skills/loader.ts";
+import { Catalog } from "../skills/catalog.ts";
+import { loadSkill, QuiverSkillSource, rubricOf } from "../skills/loader.ts";
 import { startTelemetry } from "../telemetry/index.ts";
 import { MemorySink } from "../telemetry/logger.ts";
 import { extractJson } from "../util/json.ts";
@@ -91,32 +94,36 @@ const EVAL_SCOPES = ["quiver.read", "quiver.saveArtifact", "quiver.saveContent",
 export interface EvalOptions {
   config: ArtemisConfig;
   fixtureDir: string;
-  plugin?: PluginPaths;
+  /** The catalog checkout (skills/ and adapters/); defaults to ARTEMIS_SKILLS_DIR. */
+  catalogDir?: string;
   adapterFactory?: AdapterFactory;
   maxTurns?: number;
 }
 
 export async function evalSkill(skillName: string, opts: EvalOptions): Promise<SkillEvalResult> {
-  const skill = await loadSkill(skillName, opts.plugin);
-  const conventions = (await loadSkill("conventions", opts.plugin)).body;
-  const cases = loadEvalCases(skill.dir);
+  const catalogDir = opts.catalogDir ?? process.env["ARTEMIS_SKILLS_DIR"];
+  if (!catalogDir) throw new Error("artemis eval needs a catalog checkout: set ARTEMIS_SKILLS_DIR or pass catalogDir");
+  const cases = loadEvalCases(join(new Catalog(catalogDir).paths.skills, skillName));
   const ws = loadFixtureWorkspace(opts.fixtureDir);
   const tel = startTelemetry({ config: opts.config, job: `eval-${skillName}`, runId: `eval-${Date.now()}`, redact: createRedactor([]), sink: new MemorySink() });
   const gateway = new Gateway({ config: opts.config, telemetry: tel, ...(opts.adapterFactory ? { adapterFactory: opts.adapterFactory } : {}) });
   const results: CaseResult[] = [];
   for (const c of cases) {
-    const fake = new FakeQuiver(ws);
+    const fake = new FakeQuiver(ws, { catalogDir });
     const quiver = await fake.connect();
     try {
-      const registry = await buildRegistry({ scopes: EVAL_SCOPES, quiver, skill, config: opts.config, ...(opts.plugin ? { plugin: opts.plugin } : {}) });
+      const skills = new QuiverSkillSource(quiver);
+      const skill = await loadSkill(skills, skillName, { host: "runner" });
+      const registry = await buildRegistry({ scopes: EVAL_SCOPES, quiver, skill, config: opts.config, skills });
+      // The transcript shows the model's calls; loading the skill is the harness's own.
+      const loadCalls = quiver.calls.length;
       const system = [
-        "You are running an Artemis plugin skill. The Quiver tools are connected. Answer the message by following the skill. This run is unattended: no person will answer, so follow the conventions' section 11a (Unattended runs): never stop to ask; state each assumption in one line and continue, list the assumptions under Open decisions, and still end with the decision the skill declares.",
-        `# Conventions\n\n${conventions}`,
-        `# Skill: ${skill.name}\n\n${skill.body}`,
+        "You are running an Artemis skill. The Quiver tools are connected. Answer the message by following the skill. This run is unattended: no person will answer, so follow the conventions' section 11a (Unattended runs): never stop to ask; state each assumption in one line and continue, list the assumptions under Open decisions, and still end with the decision the skill declares.",
+        ...skillSections(skill, rubricOf(skill)),
       ].join("\n\n---\n\n");
       const loop = await agentLoop({ gateway, registry, system, user: c.prompt, maxTurns: opts.maxTurns ?? 20 });
       const transcript = [
-        `Tool calls in order: ${quiver.calls.join(", ") || "none"}`,
+        `Tool calls in order: ${quiver.calls.slice(loadCalls).join(", ") || "none"}`,
         `Quiver writes: ${JSON.stringify(fake.writes.map((w) => ({ tool: w.tool, args: w.args })), null, 1).slice(0, 8000)}`,
         `Decisions passed to finish: ${JSON.stringify(loop.finish.decisions)}`,
         `Final output:\n${loop.finish.output}`,

@@ -213,7 +213,7 @@ async function runEval(skill: string, c: EvalCase, opts: Options, prep: Prepared
     mcpConfig,
     JSON.stringify({
       mcpServers: {
-        quiver: { command: process.execPath, args: ["--no-warnings", STDIO_SERVER], env: { QUIVER_CALL_LOG: callLog, QUIVER_WORKSPACE_FILE: wsFile } },
+        quiver: { command: process.execPath, args: ["--no-warnings", STDIO_SERVER], env: { QUIVER_CALL_LOG: callLog, QUIVER_WORKSPACE_FILE: wsFile, QUIVER_CATALOG_DIR: opts.pluginDir } },
         ...(prep.treg ? { treg: { command: process.execPath, args: ["--no-warnings", TREG_SERVER], env: { TREG_CALL_LOG: callLog, TREG_BRANDS: brandNames(prep.workspace).join(",") } } } : {}),
         ...Object.fromEntries(prep.sources.map((k) => [k, { command: process.execPath, args: ["--no-warnings", SOURCE_SERVER], env: { SOURCE_KIND: k, SOURCE_CALL_LOG: callLog, QUIVER_WORKSPACE_FILE: wsFile } }])),
       },

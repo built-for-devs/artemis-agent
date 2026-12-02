@@ -5,20 +5,20 @@ import { buildRegistry } from "../src/runner/tools.ts";
 import { loadSkill } from "../src/skills/loader.ts";
 import { startTelemetry } from "../src/telemetry/index.ts";
 import { MemorySink } from "../src/telemetry/logger.ts";
-import { factoryFor, fakeQuiver, makeConfig, PLUGIN, ScriptedAdapter, text } from "./helpers.ts";
+import { factoryFor, fakeQuiver, LOCAL, makeConfig, ScriptedAdapter, text } from "./helpers.ts";
 
 const PATCH = `@@ -1 +1 @@\n-old line\n+SECRET_PATCH_LINE ${"x".repeat(20_000)}`;
 
 async function registry(log?: ReturnType<typeof startTelemetry>["log"]) {
   const { client } = await fakeQuiver();
-  const skill = await loadSkill("demo-report", PLUGIN);
+  const skill = await loadSkill(LOCAL, "demo-report");
   const urls: string[] = [];
   const fetch = async (url: string) => {
     urls.push(url);
     return Response.json({ sha: "abc", commit: { message: "m" }, files: [{ filename: "a.ts", status: "modified", patch: PATCH, additions: 1, deletions: 1 }], total_commits: 1 });
   };
   const config = makeConfig({ connectors: { github: "ghp_123456789012345678901234" }, watch: { repos: ["acme/app"], siteRepos: ["acme/site"] } });
-  const reg = await buildRegistry({ scopes: ["repo.read"], quiver: client, skill, config, plugin: PLUGIN, fetch, ...(log ? { log } : {}) });
+  const reg = await buildRegistry({ scopes: ["repo.read"], quiver: client, skill, config, fetch, ...(log ? { log } : {}) });
   return { reg, urls };
 }
 

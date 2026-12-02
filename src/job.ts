@@ -1,4 +1,4 @@
-// defineJob: a job file is a thin pointer to a plugin skill plus schedule, tools and limits.
+// defineJob: a job file is a thin pointer to an Artemis skill plus schedule, tools and limits.
 import { z } from "zod";
 import type { ArtemisConfig } from "./config.ts";
 import { ConfigError } from "./errors.ts";

@@ -22,7 +22,7 @@ node dist/src/cli.js schedule install
 
 This writes:
 
-- `vercel.json`: one `crons` entry per hosted job plus carry-out, each `{ "path": "/api/cron/<job>", "schedule": "<cron in UTC>" }`; `buildCommand: "npm run build"`; and `functions["api/**/*.js"]` with `maxDuration` (300 or 800) and `includeFiles` for `dist/` and the plugin's skills. Other keys and crons already in the file are kept.
+- `vercel.json`: one `crons` entry per hosted job plus carry-out, each `{ "path": "/api/cron/<job>", "schedule": "<cron in UTC>" }`; `buildCommand: "npm run build"`; and `functions["api/**/*.js"]` with `maxDuration` (300 or 800) and `includeFiles` for `dist/` (skills load from Quiver). Other keys and crons already in the file are kept.
 - `api/cron/[job].js` and `api/hooks/deploy.js`, which re-export the handlers in `dist/src/hosts/vercel/handler.js`.
 
 Vercel cron expressions are UTC. Install converts each schedule from the config timezone using the offset in force that day; re-run it when daylight saving changes the offset.

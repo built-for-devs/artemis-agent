@@ -6,7 +6,7 @@ import { ACK_SKILL } from "./carryout/route.ts";
 import { secretsOf, type ArtemisConfig } from "./config.ts";
 import { Outbound, type GovernanceCheck, type OutboundResult } from "./connectors/index.ts";
 import type { FetchLike } from "./connectors/http.ts";
-import { errorMessage } from "./errors.ts";
+import { errorMessage, SkillLoadError } from "./errors.ts";
 import { Gateway, type AdapterFactory } from "./gateway/index.ts";
 import { createRedactor } from "./gateway/redact.ts";
 import type { JobDefinition } from "./job.ts";
@@ -14,16 +14,17 @@ import { loadJobs } from "./jobs.ts";
 import { formatRunNotification, postWebhook } from "./notify/index.ts";
 import { QuiverClient } from "./quiver/client.ts";
 import { buildFinding } from "./runner/finding.ts";
-import { runJob, type RunOutcome } from "./runner/index.ts";
+import { closeFailedLoad, raiseExpiredRuns, runJob, type RunOutcome } from "./runner/index.ts";
 import { runSkill } from "./runner/skill.ts";
-import type { PluginPaths } from "./skills/loader.ts";
+import { loadSkill, skillSourceFor, type Skill, type SkillSource } from "./skills/loader.ts";
 import { startTelemetry } from "./telemetry/index.ts";
 import type { LogSink } from "./telemetry/logger.ts";
 import { acceptDeployWebhook, processDeployEvent, type DeployEvent, type WebhookResult } from "./triggers/webhook.ts";
 
 export interface RuntimeDeps {
   quiver?: QuiverClient;
-  plugin?: PluginPaths;
+  /** Where skills load from; defaults to Quiver's get_skill (or ARTEMIS_SKILLS_DIR). */
+  skills?: SkillSource;
   adapterFactory?: AdapterFactory;
   fetch?: FetchLike;
   governance?: GovernanceCheck;
@@ -42,7 +43,7 @@ export async function connectQuiver(config: ArtemisConfig, deps: RuntimeDeps = {
 
 function passDeps(deps: RuntimeDeps) {
   return {
-    ...(deps.plugin ? { plugin: deps.plugin } : {}),
+    ...(deps.skills ? { skills: deps.skills } : {}),
     ...(deps.adapterFactory ? { adapterFactory: deps.adapterFactory } : {}),
     ...(deps.fetch ? { fetch: deps.fetch } : {}),
     ...(deps.now ? { now: deps.now } : {}),
@@ -78,6 +79,12 @@ export async function runNamedJob(
 }
 
 const CARRYOUT_JOB = "carryout";
+
+/** The job name a carry-out rerun opens its run under: Quiver's job rule, lowercase slug of at most 64 characters. */
+export function rerunSkillJobName(decisionId: string): string {
+  const slug = decisionId.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+  return `carryout-rerun-${slug || "decision"}`.slice(0, 64).replace(/-+$/, "");
+}
 
 /** The cycle's time budget: what the host lets one invocation run (the lock covers it). */
 export function carryoutTimeoutSec(config: ArtemisConfig): number {
@@ -145,6 +152,7 @@ export async function runCarryoutCycle(config: ArtemisConfig, deps: RuntimeDeps 
       ...(deps.sleep ? { sleep: deps.sleep } : {}),
       ...(deps.adapterFactory ? { adapterFactory: deps.adapterFactory } : {}),
     });
+    const skills = deps.skills ?? skillSourceFor(quiver, deps.env);
     const outbound = new Outbound({ config, ...(deps.fetch ? { fetch: deps.fetch } : {}), ...(deps.governance ? { governance: deps.governance } : {}) });
     try {
       const summary = await runCarryout({
@@ -157,22 +165,49 @@ export async function runCarryoutCycle(config: ArtemisConfig, deps: RuntimeDeps 
         results: deps.results ?? carriedOut,
         rerunMs: (skill) => ([...jobs.values()].find((j) => j.skill === skill)?.timeoutSec ?? 600) * 1000,
         span: (name, attrs, fn) => tel.span(name, attrs, () => fn()),
-        rerunSkill: async (skill, inputs) => {
-          const job = [...jobs.values()].find((j) => j.skill === skill);
-          const res = await runSkill(
-            {
-              skillName: skill,
-              jobName: CARRYOUT_JOB,
-              runId: started.runId,
-              scopes: job?.tools ?? DEFAULT_RERUN_SCOPES,
-              audience: typeof inputs["audience"] === "string" ? inputs["audience"] : job?.audience,
-              facts: {},
-              inputs,
-              timeoutSec: job?.timeoutSec ?? 600,
-            },
-            { config, quiver, gateway, telemetry: tel, now, ...(deps.plugin ? { plugin: deps.plugin } : {}), ...(deps.fetch ? { fetch: deps.fetch } : {}) },
-          );
-          return res.finish.artifact_url ? { resultUrl: res.finish.artifact_url } : {};
+        rerunSkill: async (skillName, inputs, decision) => {
+          const job = [...jobs.values()].find((j) => j.skill === skillName);
+          const audience = typeof inputs["audience"] === "string" ? inputs["audience"] : job?.audience;
+          // A rerun runs under its own job name with schedule "other", so it never takes the
+          // scheduled job's lock or its once-a-day slot. get_skill opens that run; it is closed
+          // here. Its cost stays on the carry-out run, which paid for it, so it records none.
+          const rerunJob = rerunSkillJobName(decision.id);
+          let skill: Skill;
+          try {
+            skill = await loadSkill(skills, skillName, { host: "runner", job: rerunJob, timeoutSec: job?.timeoutSec ?? 600, schedule: "other", ...(audience ? { audience } : {}) });
+          } catch (err) {
+            if (err instanceof SkillLoadError && err.runId) await closeFailedLoad(quiver, tel.log, err.runId, errorMessage(err));
+            throw err;
+          }
+          await raiseExpiredRuns(quiver, tel.log, skill.expiredRunIds, rerunJob, skillName);
+          if (skill.refused) throw new Error(`${skillName} run refused: ${skill.refused}`);
+          try {
+            const res = await runSkill(
+              {
+                skill,
+                jobName: CARRYOUT_JOB,
+                runId: started.runId,
+                scopes: job?.tools ?? DEFAULT_RERUN_SCOPES,
+                audience,
+                facts: {},
+                inputs,
+                timeoutSec: job?.timeoutSec ?? 600,
+              },
+              { config, quiver, gateway, telemetry: tel, now, skills, ...(deps.fetch ? { fetch: deps.fetch } : {}) },
+            );
+            if (skill.runId) {
+              const finding = buildFinding({ headline: res.finish.headline, line: res.finish.line, produced: res.produced, costUsd: 0 });
+              await quiver.runFinished({ runId: skill.runId, status: "done", costUsd: 0, summary: finding, decisionsCreated: res.decisionIds.length });
+            }
+            return res.finish.artifact_url ? { resultUrl: res.finish.artifact_url } : {};
+          } catch (err) {
+            if (skill.runId) {
+              const error = errorMessage(err);
+              const finding = buildFinding({ headline: "0 outputs", line: `Carry-out rerun failed: ${error}.`, costUsd: 0, failedStep: "carryout" });
+              await quiver.runFinished({ runId: skill.runId, status: "failed", costUsd: 0, summary: finding, failedStep: "carryout", error }).catch(() => undefined);
+            }
+            throw err;
+          }
         },
       });
       const finding = buildFinding({

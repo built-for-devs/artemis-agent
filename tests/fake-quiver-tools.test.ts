@@ -1,4 +1,3 @@
-import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { FakeQuiver, loadFixtureWorkspace, loadShippedRubrics, mergeOverlay, withShippedRubrics } from "../src/eval/fake-quiver.ts";
 import { guideObject, normalizeRubric } from "../src/eval/fake-quiver-workspace.ts";
@@ -7,9 +6,7 @@ import { brandNames, buildEvalWorkspace, promptRulesOut, skillAdapters, stripFix
 import { answerSource, dailyValue, eventKind, sourceOperations } from "../scripts/claude-code-eval/fake-sources.ts";
 import { answerTreg } from "../scripts/claude-code-eval/fake-treg.ts";
 import { synthSlug, synthWorkspace } from "../scripts/claude-code-eval/synth.ts";
-import { FIXTURE_WORKSPACE, ROOT } from "./helpers.ts";
-
-const PLUGIN_DIR = join(ROOT, "node_modules", "artemis-plugin");
+import { CATALOG, FIXTURE_WORKSPACE } from "./helpers.ts";
 
 async function call(fake: FakeQuiver, tool: string, args: Record<string, unknown> = {}) {
   const res = await fake.callTool(tool, args);
@@ -98,18 +95,33 @@ describe("shipped rubrics as workspace rubrics", () => {
     expect(normalizeRubric({ output_type: "x", audience: "any", dimensions: [] })["audience"]).toBeNull();
   });
 
-  it("answers get_rubric for every output type the plugin ships", async () => {
-    const shipped = loadShippedRubrics(PLUGIN_DIR);
-    expect(shipped.length).toBeGreaterThan(150);
+  it("answers get_rubric for every output type the catalog ships", async () => {
+    const shipped = loadShippedRubrics(CATALOG);
+    expect(shipped.map((r) => r["output_type"])).toEqual(["demo-post"]);
     const f = new FakeQuiver(withShippedRubrics(loadFixtureWorkspace(FIXTURE_WORKSPACE), shipped));
-    for (const type of ["page-copy", "launch-kit", "cold-email-sequence", "comparison-page", "ai-visibility-report", "daily-review", "context-health-report"]) {
-      const r = (await call(f, "get_rubric", { output_type: type })).body;
-      expect(r.output_type, type).toBe(type);
-      expect(r.dimensions[0].guide).toHaveProperty("5");
-      expect(r.match).toBe("general");
-    }
-    const removed = new FakeQuiver(withShippedRubrics({ ...loadFixtureWorkspace(FIXTURE_WORKSPACE), settings: { removeRubrics: ["launch-kit"] } }, shipped));
-    expect((await call(removed, "get_rubric", { output_type: "launch-kit" })).text).toMatch(/No rubric for output type 'launch-kit'/);
+    const r = (await call(f, "get_rubric", { output_type: "demo-post" })).body;
+    expect(r.output_type).toBe("demo-post");
+    expect(r.match).toBe("general");
+    const removed = new FakeQuiver(withShippedRubrics({ ...loadFixtureWorkspace(FIXTURE_WORKSPACE), settings: { removeRubrics: ["demo-post"] } }, shipped));
+    expect((await call(removed, "get_rubric", { output_type: "demo-post" })).text).toMatch(/No rubric for output type 'demo-post'/);
+  });
+
+  it("serves list_skills and get_skill from a catalog directory per the contract", async () => {
+    const f = new FakeQuiver(loadFixtureWorkspace(FIXTURE_WORKSPACE), { catalogDir: CATALOG, now: () => new Date("2026-11-27T09:00:00Z") });
+    const listed = (await call(f, "list_skills", {})).body;
+    expect(listed.catalog_version).toBe("0.9.0");
+    expect(listed.skills.map((x: { name: string }) => x.name)).toEqual(["demo-post", "demo-report"]);
+    expect((await call(f, "list_skills", { kind: "adapter" })).body.skills.map((x: { name: string }) => x.name)).toEqual(["analytics-posthog", "treg"]);
+    const got = (await call(f, "get_skill", { name: "demo-report", host: "scheduled" })).body;
+    expect(Object.keys(got).sort()).toEqual(["adapters", "catalog_version", "conventions", "example", "expired_run_ids", "kind", "name", "quiver_tools", "resources", "rubric", "run_id", "skill", "template"]);
+    expect(got.adapters.map((a: { name: string }) => a.name)).toEqual(["analytics-posthog"]);
+    expect(got.quiver_tools).toEqual(["get_context", "get_metrics"]);
+    expect(f.runs.find((r) => r.id === got.run_id)).toMatchObject({ job: "demo-report", status: "running" });
+    expect((await call(f, "get_skill", { name: "demo-reprot" })).text).toMatch(/closest: demo-report/);
+    expect((await call(f, "get_skill", { name: "demo-post", host: "other" })).isError).toBe(true);
+    const bare = new FakeQuiver(loadFixtureWorkspace(FIXTURE_WORKSPACE));
+    expect((await call(bare, "list_skills")).text).toMatch(/No Artemis catalog/);
+    await expect(bare.readResource("artemis://skills/demo-report/references/method.md")).rejects.toThrow(/No Artemis catalog/);
   });
 });
 

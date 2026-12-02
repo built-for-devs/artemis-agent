@@ -77,6 +77,25 @@ export class GovernanceRefusedError extends ArtemisError {}
 
 export class TimeoutError extends ArtemisError {}
 
+/** The one message for a Quiver that does not serve list_skills and get_skill. */
+export const SKILLS_UNAVAILABLE = "Quiver doesn't serve Artemis skills: upgrade Quiver or set ARTEMIS_SKILLS_DIR";
+
+/** Quiver does not list, or does not know, the skill tools. */
+export class SkillsUnavailableError extends ArtemisError {
+  constructor(options?: { cause?: unknown }) {
+    super(SKILLS_UNAVAILABLE, options);
+  }
+}
+
+/** Loading a skill failed after get_skill may have opened a run; runId is that run, to close. */
+export class SkillLoadError extends ArtemisError {
+  readonly runId: string | null;
+  constructor(message: string, runId: string | null, options?: { cause?: unknown }) {
+    super(message, options);
+    this.runId = runId;
+  }
+}
+
 /** Retry-After as seconds: delta-seconds or an HTTP date (RFC 9110 §10.2.3). Undefined when absent or unreadable. */
 export function parseRetryAfter(value: string | null | undefined, now: Date = new Date()): number | undefined {
   if (!value) return undefined;

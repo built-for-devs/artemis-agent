@@ -4,7 +4,7 @@ import { cadenceOf, QuiverClient, unwrapList } from "../src/quiver/client.ts";
 import { CODE_ONLY_TOOLS, FORBIDDEN_TOOLS, QUIVER_SCOPES, quiverToolsForScopes } from "../src/quiver/tools.ts";
 import { buildRegistry } from "../src/runner/tools.ts";
 import { loadSkill } from "../src/skills/loader.ts";
-import { fakeQuiver, makeConfig, PLUGIN } from "./helpers.ts";
+import { fakeQuiver, LOCAL, makeConfig } from "./helpers.ts";
 
 describe("context is read-only to the agent", () => {
   it("the client never lists apply_context_update, propose_context_update or action_proposal", async () => {
@@ -25,8 +25,8 @@ describe("context is read-only to the agent", () => {
     const every = quiverToolsForScopes(Object.keys(QUIVER_SCOPES));
     for (const t of [...FORBIDDEN_TOOLS, ...CODE_ONLY_TOOLS]) expect(every).not.toContain(t);
     const { client } = await fakeQuiver();
-    const skill = await loadSkill("demo-post", PLUGIN);
-    const reg = await buildRegistry({ scopes: Object.keys(QUIVER_SCOPES), quiver: client, skill, config: makeConfig(), plugin: PLUGIN });
+    const skill = await loadSkill(LOCAL, "demo-post");
+    const reg = await buildRegistry({ scopes: Object.keys(QUIVER_SCOPES), quiver: client, skill, config: makeConfig() });
     const names = reg.names();
     expect(names).toContain("get_context");
     expect(names).toContain("finish");
