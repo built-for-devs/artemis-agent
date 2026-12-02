@@ -2,6 +2,7 @@
 // local catalog checkout named by ARTEMIS_SKILLS_DIR (offline and air-gapped use). Either
 // way the runner gets one shape: conventions, SKILL.md, template, rubric, example, the
 // workspace's adapters, the Quiver tools the skill calls, and the run get_skill opened.
+import { errorMessage, QuiverToolError, SkillLoadError, SkillsUnavailableError } from "../errors.ts";
 import type { QuiverClient } from "../quiver/client.ts";
 import { CODE_ONLY_TOOLS, QUIVER_SCOPES, READ_TOOLS } from "../quiver/tools.ts";
 import { parseRubricMarkdown, rubricFromQuiver, type Rubric } from "../scoring/rubric.ts";
@@ -66,12 +67,23 @@ export class QuiverSkillSource implements SkillSource {
   }
 
   async listSkills(opts: ListSkillsOptions = {}): Promise<ListSkillsResult> {
-    const raw = await this.quiver.call("list_skills", { ...(opts.kind ? { kind: opts.kind } : {}), ...(opts.filter ? { filter: opts.filter } : {}) });
+    const raw = await this.skillTool("list_skills", { ...(opts.kind ? { kind: opts.kind } : {}), ...(opts.filter ? { filter: opts.filter } : {}) });
     return ListSkillsSchema.parse(raw);
   }
 
+  /** Calls a skill tool; a Quiver that does not list it or does not know it raises SkillsUnavailableError. */
+  private async skillTool(tool: "list_skills" | "get_skill", args: Record<string, unknown>): Promise<unknown> {
+    if (!(await this.quiver.serverToolNames()).includes(tool)) throw new SkillsUnavailableError();
+    try {
+      return await this.quiver.call(tool, args);
+    } catch (err) {
+      if (err instanceof QuiverToolError && UNKNOWN_TOOL.test(err.message)) throw new SkillsUnavailableError({ cause: err });
+      throw err;
+    }
+  }
+
   async getSkill(name: string, opts: GetSkillOptions = {}): Promise<GetSkillResult> {
-    const raw = await this.quiver.call("get_skill", {
+    const raw = await this.skillTool("get_skill", {
       name,
       ...(opts.audience ? { audience: opts.audience } : {}),
       ...(opts.host ? { host: opts.host } : {}),
@@ -80,7 +92,11 @@ export class QuiverSkillSource implements SkillSource {
       ...(opts.schedule ? { schedule: opts.schedule } : {}),
       ...(opts.force !== undefined ? { force: opts.force } : {}),
     });
-    return GetSkillSchema.parse(raw);
+    const parsed = GetSkillSchema.safeParse(raw);
+    if (parsed.success) return parsed.data;
+    // The run may be open even though the payload is unusable: hand its id back to be closed.
+    const runId = raw && typeof raw === "object" && typeof (raw as Record<string, unknown>)["run_id"] === "string" ? ((raw as Record<string, unknown>)["run_id"] as string) : null;
+    throw new SkillLoadError(`get_skill returned an unusable payload: ${parsed.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`).join("; ")}`, runId);
   }
 
   readResource(uri: string): Promise<string> {
@@ -138,13 +154,24 @@ export function skillSourceFor(quiver: QuiverClient, env: NodeJS.ProcessEnv = pr
   return dir ? new LocalSkillSource(dir, workspaceViewOf(quiver)) : new QuiverSkillSource(quiver);
 }
 
+const UNKNOWN_TOOL = /unknown tool|tool .{0,40}not found|method not found/i;
+
 /**
  * Loads a skill with get_skill and assembles it. A payload split for size has its rubric and
  * example fetched from their resources here; references stay listed for the model to read.
  * A refused runner run still returns the skill, with runId null and the reason in refused.
+ * Any failure after get_skill answered is a SkillLoadError carrying the run it opened.
  */
 export async function loadSkill(source: SkillSource, name: string, opts: GetSkillOptions = {}): Promise<Skill> {
   const res: GetSkillResult = await source.getSkill(name, opts);
+  try {
+    return await assemble(source, res);
+  } catch (err) {
+    throw err instanceof SkillLoadError ? err : new SkillLoadError(errorMessage(err), res.run_id, { cause: err });
+  }
+}
+
+async function assemble(source: SkillSource, res: GetSkillResult): Promise<Skill> {
   const file = parseSkillFile(res.skill);
   const contract = parseContract(file.metadata);
   let rubric = res.rubric;

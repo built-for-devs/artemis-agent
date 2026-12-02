@@ -81,7 +81,7 @@ describe("skill loader", () => {
     expect(post.rubric).toMatchObject({ source: "shipped", output_type: "demo-post" });
     expect(rubricOf(post)).toMatchObject({ outputType: "demo-post", shipped: true, max: 10 });
     expect(post.example).toContain("thirty days");
-    expect(post.quiverTools).toEqual([]);
+    expect(post.quiverTools).toEqual(["get_context", "save_artifact"]);
   });
 
   it("lists skills and adapters, with the connectors a workspace has not configured", async () => {
@@ -108,6 +108,15 @@ describe("skill loader", () => {
     expect(closestNames("weekly-reprt", ["weekly-report", "daily-review", "brief", "web"])[0]).toBe("weekly-report");
     expect(closestNames("x", ["a", "b", "c", "d"])).toHaveLength(3);
     expect(() => new Catalog("/nope")).toThrow(/no skills directory/);
+    const pinned = mkdtempSync(join(tmpdir(), "artemis-pinned-"));
+    mkdirSync(join(pinned, "skills"));
+    writeFileSync(join(pinned, "skills", "PINNED_VERSION"), "v1.4.0\n");
+    writeFileSync(join(pinned, "package.json"), JSON.stringify({ version: "0.0.1" }));
+    expect(new Catalog(pinned).version()).toBe("v1.4.0");
+    rmSync(join(pinned, "skills", "PINNED_VERSION"));
+    writeFileSync(join(pinned, "PINNED_VERSION"), "v1.5.0");
+    expect(new Catalog(pinned).version()).toBe("v1.5.0");
+    rmSync(pinned, { recursive: true, force: true });
   });
 
   it("reads ARTEMIS_SKILLS_DIR as a catalog root or a skills directory, else uses Quiver", async () => {

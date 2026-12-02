@@ -75,8 +75,14 @@ export class Catalog {
     if (!existsSync(this.paths.skills)) throw new ConfigError(`no skills directory at ${this.paths.skills}`);
   }
 
-  /** The catalog's package version, else "local". */
+  /** The catalog's pinned version (PINNED_VERSION in skills/ or the root), else its package version, else "local". */
   version(): string {
+    for (const file of [join(this.paths.skills, "PINNED_VERSION"), join(this.paths.root, "PINNED_VERSION")]) {
+      if (existsSync(file)) {
+        const pinned = readFileSync(file, "utf8").trim();
+        if (pinned) return pinned;
+      }
+    }
     try {
       const pkg = JSON.parse(readFileSync(join(this.paths.root, "package.json"), "utf8")) as { version?: unknown };
       return typeof pkg.version === "string" ? pkg.version : "local";

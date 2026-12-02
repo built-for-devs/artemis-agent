@@ -81,7 +81,7 @@ Five rules hold in the code:
 
 `node dist/src/cli.js run daily-review` runs these steps. Each one is a span in the run's trace.
 
-1. **Start.** The agent calls `get_skill(name, audience, host: "runner", job, timeout_sec, schedule, force)`. Quiver returns the skill and opens the run under the job's name, and the agent uses the `run_id` it returns. Quiver refuses the run (`run_id: null`, `refused: { reason }`) if the job already finished a run that day and its schedule is daily or weekly (`--force` or `FORCE=1` overrides this), if another run holds an unexpired lock (never overridden), or if the job is paused. A run whose lock expired is marked failed and returned in `expired_run_ids`; the agent opens one decision for each. When `get_skill` opens no run and refuses nothing (a local catalog, below), the agent calls `run_started` with the same arguments.
+1. **Start.** The agent calls `get_skill(name, audience, host: "runner", job, timeout_sec, schedule, force)`. Quiver returns the skill and opens the run under the job's name, and the agent uses the `run_id` it returns. Quiver refuses the run (`run_id: null`, `refused: { reason }`) if the job already finished a run that day and its schedule is daily or weekly (`--force` or `FORCE=1` overrides this), if another run holds an unexpired lock (never overridden), or if the job is paused. A run whose lock expired is marked failed and returned in `expired_run_ids`; the agent opens one decision for each. When `get_skill` opens no run and refuses nothing (a local catalog, below), the agent calls `run_started` with the same arguments. A Quiver that doesn't list or know `get_skill` fails the run with one `answer` decision, "Quiver doesn't serve Artemis skills: upgrade Quiver or set ARTEMIS_SKILLS_DIR", and pauses the job until `doctor` sees the skill tools. If loading fails after `get_skill` opened a run, that run is closed as failed at `start`.
 2. **Load.** It reads only what the skill declares: the context fields in `artemis-reads`, the lists in `artemis-pulls` and the audience entry. The rubric came with `get_skill`. When the payload was too large for one tool result, `get_skill` lists the rubric and example as MCP resources and the agent reads them.
 3. **Prompt.** It builds the prompt from the agent rules, then what `get_skill` returned: the conventions, the skill, its template, the rubric, the example and the adapter for each category the workspace's integrations config names. Then the context, the `pre()` facts and the inputs. Reference files the skill cites are listed as resources the model reads with `read_skill_resource`.
 4. **Work.** It runs the agent loop through the gateway with the job's tools, within `timeoutSec`.
@@ -109,7 +109,7 @@ When a decision is answered, `artemis carryout` handles it:
 | Answer | Action |
 |---|---|
 | `yes_no` yes with `action.params.connector` | The outbound action (`linkedin` or `x` `post`, `email` `send`, `github` `pull_request`), then `complete_decision` with the result URL. |
-| `yes_no` yes without a connector | The named skill runs with the params. |
+| `yes_no` yes without a connector | The named skill runs with the params, under its own run `carryout-rerun-<decision id>` (schedule `other`), so it never takes the scheduled job's lock. |
 | `yes_no` no | `complete_decision` with no result. |
 | `pick_one` | The originating skill runs with the chosen option. |
 | `answer` | The originating skill runs with the text. An auth-failure decision resumes its job. |
@@ -240,7 +240,7 @@ Tool scopes a job can request:
 | `repo.read` | GitHub commits and compares. |
 | `browser.read` | Plain GET of public pages, as an AI crawler sees them. |
 
-Quiver tools are offered with the server's own schemas. A Quiver tool reaches the model only when the job's scopes grant it and the skill's `quiver_tools` (from `get_skill`) name it; a skill that names none is held to the job's scopes alone. `update_artifact` goes with `save_artifact` so a same-day rerun can replace its artifact. Tools a skill names that the job's scopes don't grant are logged as `tools.not_granted`. Code-only tools (`create_decision`, `complete_decision`, `run_started`, `run_finished`, `get_skill`, `list_skills`, `pause_job`, `mark_seen`, `spend` and the rest) are never offered to the model.
+Quiver tools are offered with the server's own schemas. A Quiver tool reaches the model only when the job's scopes grant it and the skill's `quiver_tools` (from `get_skill`) name it. A skill with an empty `quiver_tools` calls no Quiver tools, so it gets only the read tools its job's scopes grant, never a write tool, and the run logs `tools.read_only`. `update_artifact` goes with `save_artifact` so a same-day rerun can replace its artifact. Tools a skill names that the job's scopes don't grant are logged as `tools.not_granted`. Code-only tools (`create_decision`, `complete_decision`, `run_started`, `run_finished`, `get_skill`, `list_skills`, `pause_job`, `mark_seen`, `spend` and the rest) are never offered to the model.
 
 Shipped jobs, one file each in `jobs/`:
 

@@ -11,7 +11,7 @@ import type { FetchLike } from "../connectors/http.ts";
 import { errorMessage } from "../errors.ts";
 import type { ToolCall, ToolDef } from "../gateway/types.ts";
 import type { QuiverClient } from "../quiver/client.ts";
-import { QUIVER_SCOPES, quiverToolsForScopes } from "../quiver/tools.ts";
+import { QUIVER_SCOPES, quiverToolsForScopes, READ_TOOLS } from "../quiver/tools.ts";
 import type { Skill, SkillSource } from "../skills/loader.ts";
 import type { RunLog } from "../telemetry/logger.ts";
 import { safeFetch, type SafeFetchDeps } from "./safe-fetch.ts";
@@ -176,24 +176,34 @@ const TREG_SCOPES = ["treg.read", "analytics.read", "searchConsole.read", "socia
 
 /**
  * The Quiver tools the model may call: the job's scopes grant them, and the skill's
- * quiver_tools (from get_skill) must name them. A skill that names none is held to the job's
- * scopes alone. update_artifact rides with save_artifact for the same-day rerun rule.
+ * quiver_tools (from get_skill) must name them. A skill that names none calls no Quiver tools,
+ * so it gets only the read tools its job's scopes grant, never a write tool.
+ * update_artifact rides with save_artifact for the same-day rerun rule.
  */
-export function allowedQuiverTools(scopes: readonly string[], skillTools: readonly string[]): { allowed: Set<string>; notGranted: string[] } {
+export function allowedQuiverTools(scopes: readonly string[], skillTools: readonly string[]): { allowed: Set<string>; notGranted: string[]; readOnly: boolean } {
   const granted = quiverToolsForScopes(scopes);
-  if (skillTools.length === 0) return { allowed: new Set(granted), notGranted: [] };
+  if (skillTools.length === 0) return { allowed: new Set(granted.filter((t) => READ_TOOLS.includes(t))), notGranted: [], readOnly: true };
   const wanted = new Set(skillTools);
   if (wanted.has("save_artifact")) wanted.add("update_artifact");
   const grantable = new Set(quiverToolsForScopes(Object.keys(QUIVER_SCOPES)));
   return {
     allowed: new Set(granted.filter((t) => wanted.has(t))),
     notGranted: [...wanted].filter((t) => grantable.has(t) && !granted.includes(t)).sort(),
+    readOnly: false,
   };
+}
+
+/** A resource URI's path inside its skill (artemis://skills/<name>/references/x.md → references/x.md). */
+function referencePath(uri: string, skill: string): string | null {
+  const marker = `/${skill}/`;
+  const at = uri.indexOf(marker);
+  return at < 0 ? null : uri.slice(at + marker.length);
 }
 
 export async function buildRegistry(opts: RegistryOptions): Promise<ToolRegistry> {
   const reg = new ToolRegistry(opts.log);
-  const { allowed, notGranted } = allowedQuiverTools(opts.scopes, opts.skill.quiverTools);
+  const { allowed, notGranted, readOnly } = allowedQuiverTools(opts.scopes, opts.skill.quiverTools);
+  if (readOnly) opts.log?.event("tools.read_only", { skill: opts.skill.name, reason: "quiver_tools is empty", tools: [...allowed].sort() }, "warn");
   if (notGranted.length > 0) opts.log?.event("tools.not_granted", { skill: opts.skill.name, tools: notGranted }, "warn");
   for (const tool of await opts.quiver.listTools()) {
     if (!allowed.has(tool.name)) continue;
@@ -213,7 +223,7 @@ export async function buildRegistry(opts: RegistryOptions): Promise<ToolRegistry
       },
       async (input) => {
         const asked = String(input["uri"] ?? input["path"] ?? "").trim();
-        const hit = references.find((r) => r.uri === asked || (asked.length > 0 && r.uri.endsWith(`/${asked.replace(/^\/+/, "")}`)));
+        const hit = references.find((r) => r.uri === asked || referencePath(r.uri, opts.skill.name) === asked);
         if (!hit) throw new Error(`not a resource of ${opts.skill.name}: ${asked}; resources: ${references.map((r) => r.uri).join(", ")}`);
         return source.readResource(hit.uri);
       },

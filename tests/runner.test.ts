@@ -1,7 +1,9 @@
 import { rmSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
-import { toServiceError } from "../src/errors.ts";
+import { doctor } from "../src/commands/doctor.ts";
+import { SKILLS_UNAVAILABLE, toServiceError } from "../src/errors.ts";
+import { QuiverSkillSource, type SkillSource } from "../src/skills/loader.ts";
 import { defineJob } from "../src/job.ts";
 import { runJob } from "../src/runner/index.ts";
 import { MemorySink } from "../src/telemetry/logger.ts";
@@ -202,6 +204,64 @@ describe("runner: lock and crash recovery", () => {
     const b = await client.createDecision({ type: "yes_no", question: "Q?", idempotency_key: "run_1:art:0", created_by: "artemis:x" });
     expect(a).toBe(b);
     expect(fake.decisions).toHaveLength(1);
+  });
+});
+
+describe("runner: skill loading failures", () => {
+  it("a Quiver without the skill tools fails the run with one answer decision and pauses the job", async () => {
+    const { fake, client } = await fakeQuiver();
+    delete fake.tools["get_skill"];
+    const out = await runJob({ job: postJob }, deps(client, new ScriptedAdapter([])));
+    expect(out).toMatchObject({ status: "failed", reason: SKILLS_UNAVAILABLE });
+    expect(fake.decisions).toHaveLength(1);
+    expect(fake.decisions[0]).toMatchObject({ type: "answer", question: SKILLS_UNAVAILABLE });
+    expect(fake.paused.get("demo-post-job")).toMatch(/^skills unavailable/);
+    // Listed but answering "unknown tool" is the same failure; the decision is not repeated.
+    const second = await fakeQuiver();
+    second.fake.failures.set("get_skill", "unknown tool get_skill");
+    const again = await runJob({ job: postJob }, deps(second.client, new ScriptedAdapter([])));
+    expect(again.reason).toBe(SKILLS_UNAVAILABLE);
+    expect(second.fake.decisions.map((d) => d["question"])).toEqual([SKILLS_UNAVAILABLE]);
+    // doctor resumes the job once Quiver serves the skill tools.
+    second.fake.failures.delete("get_skill");
+    const checks = await doctor(makeConfig(), [postJob], { connectQuiver: async () => second.client, env: {}, which: () => true });
+    expect(checks.find((c) => c.name === "resumed demo-post-job")).toBeTruthy();
+    expect(second.fake.paused.size).toBe(0);
+  });
+
+  it("closes the run get_skill opened when loading fails after it (resource fetch, payload shape)", async () => {
+    const { fake, client } = await fakeQuiver();
+    const real = new QuiverSkillSource(client);
+    const split: SkillSource = {
+      origin: "quiver",
+      listSkills: (o) => real.listSkills(o),
+      getSkill: async (n, o) => ({ ...(await real.getSkill(n, o)), rubric: null, resources: [{ uri: "artemis://skills/demo-post/rubric", kind: "rubric" }] }),
+      readResource: async () => {
+        throw new Error("resource gone");
+      },
+    };
+    const out = await runJob({ job: postJob }, { ...deps(client, new ScriptedAdapter([])), skills: split });
+    expect(out.status).toBe("failed");
+    expect(out.runId).toBe(fake.runs[0]!.id);
+    expect(fake.runs[0]).toMatchObject({ status: "failed", failed_step: "start", error: "resource gone" });
+
+    const shape = await fakeQuiver();
+    const original = shape.fake.tools["get_skill"]!.handler;
+    shape.fake.tools["get_skill"]!.handler = async (a) => ({ ...((await original(a)) as Record<string, unknown>), skill: 42 });
+    const bad = await runJob({ job: postJob }, deps(shape.client, new ScriptedAdapter([])));
+    expect(bad.status).toBe("failed");
+    expect(shape.fake.runs[0]).toMatchObject({ status: "failed", failed_step: "start" });
+  });
+
+  it("logs where a refused run came from", async () => {
+    const { fake, client } = await fakeQuiver({ now: fixedNow() });
+    fake.runStarted("demo-post-job", 60, false);
+    const sink = new MemorySink();
+    await runJob({ job: postJob }, deps(client, new ScriptedAdapter([]), sink));
+    expect(sink.records().find((r) => r["event"] === "run.refused")?.["run_from"]).toBe("get_skill");
+    const local = new MemorySink();
+    await runJob({ job: postJob }, { ...deps(client, new ScriptedAdapter([]), local), env: { ARTEMIS_SKILLS_DIR: CATALOG } });
+    expect(local.records().find((r) => r["event"] === "run.refused")?.["run_from"]).toBe("run_started");
   });
 });
 

@@ -10,6 +10,7 @@ metadata:
   artemis-output-type: "demo-post"
   artemis-public: "true"
   artemis-decision: "yes_no"
+  artemis-quiver-tools: "get_context, save_artifact"
 ---
 
 # Demo post

@@ -1,16 +1,16 @@
 import { rmSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
-import { TimeoutError } from "../src/errors.ts";
+import { SKILLS_UNAVAILABLE, TimeoutError } from "../src/errors.ts";
 import { Gateway } from "../src/gateway/index.ts";
 import { defineJob } from "../src/job.ts";
 import { agentLoop } from "../src/runner/loop.ts";
-import { buildRegistry, fetchPage, idsIn, ToolRegistry } from "../src/runner/tools.ts";
+import { allowedQuiverTools, buildRegistry, fetchPage, idsIn, ToolRegistry } from "../src/runner/tools.ts";
 import { buildPrompt } from "../src/runner/prompt.ts";
 import { pickAudience } from "../src/runner/context.ts";
-import { carryoutTimeoutSec, deployWebhook, runCarryoutCycle, runNamedJob } from "../src/runtime.ts";
+import { carryoutTimeoutSec, deployWebhook, rerunSkillJobName, runCarryoutCycle, runNamedJob } from "../src/runtime.ts";
 import { loadSkill } from "../src/skills/loader.ts";
-import { MemorySink } from "../src/telemetry/logger.ts";
+import { MemorySink, type RunLog } from "../src/telemetry/logger.ts";
 import { sign } from "../src/triggers/webhook.ts";
 import { factoryFor, fakeQuiver, finish, fixedNow, judge, LOCAL, makeConfig, ROOT, ScriptedAdapter, text, toolCall } from "./helpers.ts";
 
@@ -56,8 +56,10 @@ describe("runtime wiring", () => {
     fake.answer(ok, { text: "last week" });
     const adapter = new ScriptedAdapter([finish({ output: "Post", artifact_url: "https://quiver.test/a/1" }), judge([5, 5]), text("1. ok")]);
     await runCarryoutCycle(makeConfig(), { quiver: client, jobs, adapterFactory: factoryFor(adapter), sink: new MemorySink(), env: {}, now: fixedNow(), sleep: async () => undefined });
-    const skillRun = fake.runs.find((r) => r.job === "demo-post-job")!;
+    // The rerun runs under its own carry-out job name, never the scheduled job's lock.
+    const skillRun = fake.runs.find((r) => r.job === `carryout-rerun-${ok.replace(/_/g, "-")}`)!;
     expect(skillRun).toMatchObject({ status: "done", cost: 0 });
+    expect(fake.runs.some((r) => r.job === "demo-post-job")).toBe(false);
 
     const bad = await fakeQuiver({ now: fixedNow() });
     const failing = await bad.client.createDecision({ type: "answer", question: "Which week?", idempotency_key: "k2", created_by: "artemis:demo-post", action: { skill: "demo-post", params: {} } });
@@ -66,16 +68,39 @@ describe("runtime wiring", () => {
       throw new Error("provider down");
     });
     await runCarryoutCycle(makeConfig(), { quiver: bad.client, jobs, adapterFactory: factoryFor(broken), sink: new MemorySink(), env: {}, now: fixedNow(), sleep: async () => undefined });
-    expect(bad.fake.runs.find((r) => r.job === "demo-post-job")).toMatchObject({ status: "failed", failed_step: "carryout", error: "provider down" });
+    expect(bad.fake.runs.find((r) => r.job.startsWith("carryout-rerun-"))).toMatchObject({ status: "failed", failed_step: "carryout", error: "provider down" });
 
-    // A rerun whose job holds its lock is refused by get_skill and fails that decision.
+    // The scheduled job holding its lock does not block a rerun.
     const held = await fakeQuiver({ now: fixedNow() });
     held.fake.runStarted("demo-post-job", 600, false);
-    const blocked = await held.client.createDecision({ type: "answer", question: "Which week?", idempotency_key: "k3", created_by: "artemis:demo-post", action: { skill: "demo-post", params: {} } });
-    held.fake.answer(blocked, { text: "last week" });
-    const res = await runCarryoutCycle(makeConfig(), { quiver: held.client, jobs, adapterFactory: factoryFor(new ScriptedAdapter([])), sink: new MemorySink(), env: {}, now: fixedNow(), sleep: async () => undefined });
-    expect(res.summary!.done).not.toContain(blocked);
-    expect(held.fake.runs.filter((r) => r.job === "demo-post-job")).toHaveLength(1);
+    const free = await held.client.createDecision({ type: "answer", question: "Which week?", idempotency_key: "k3", created_by: "artemis:demo-post", action: { skill: "demo-post", params: {} } });
+    held.fake.answer(free, { text: "last week" });
+    const res = await runCarryoutCycle(makeConfig(), { quiver: held.client, jobs, adapterFactory: factoryFor(new ScriptedAdapter([finish({ output: "Post" }), judge([5, 5]), text("1. ok")])), sink: new MemorySink(), env: {}, now: fixedNow(), sleep: async () => undefined });
+    expect(res.summary!.done).toContain(free);
+  });
+
+  it("a carry-out rerun passes schedule other, and raises the lock-expired decision for expired runs", async () => {
+    let now = new Date("2026-11-27T08:00:00Z");
+    const { fake, client } = await fakeQuiver({ now: () => now });
+    const id = await client.createDecision({ type: "answer", question: "Which week?", idempotency_key: "k4", created_by: "artemis:demo-post", action: { skill: "demo-post", params: {} } });
+    fake.answer(id, { text: "last week" });
+    const rerunJob = `carryout-rerun-${id.replace(/_/g, "-")}`;
+    const stale = fake.runStarted(rerunJob, 60, false)["run_id"] as string;
+    now = new Date("2026-11-27T10:00:00Z");
+    const adapter = new ScriptedAdapter([finish({ output: "Post" }), judge([5, 5]), text("1. ok")]);
+    await runCarryoutCycle(makeConfig(), { quiver: client, jobs, adapterFactory: factoryFor(adapter), sink: new MemorySink(), env: {}, now: () => now, sleep: async () => undefined });
+    expect(fake.runs.find((r) => r.id === stale)).toMatchObject({ status: "failed", error: "lock expired" });
+    expect(fake.decisions.find((d) => d.idempotency_key === `${stale}:lock-expired`)?.["type"]).toBe("answer");
+    expect(rerunSkillJobName("Dec_9:X")).toBe("carryout-rerun-dec-9-x");
+  });
+
+  it("a carry-out rerun against a Quiver without skill tools fails the decision with the upgrade message", async () => {
+    const { fake, client } = await fakeQuiver({ now: fixedNow() });
+    delete fake.tools["get_skill"];
+    const id = await client.createDecision({ type: "answer", question: "Which week?", idempotency_key: "k5", created_by: "artemis:demo-post", action: { skill: "demo-post", params: {} } });
+    fake.answer(id, { text: "last week" });
+    await runCarryoutCycle(makeConfig(), { quiver: client, jobs, adapterFactory: factoryFor(new ScriptedAdapter([])), sink: new MemorySink(), env: {}, now: fixedNow(), sleep: async () => undefined });
+    expect(fake.decisions.find((d) => d.id === id)).toMatchObject({ status: "failed", error: SKILLS_UNAVAILABLE });
   });
 
   it("budgets a carry-out cycle to the host's function limit", () => {
@@ -161,6 +186,9 @@ describe("agent loop and tools", () => {
     expect(reg.names()).not.toContain("list_research_entries");
     expect((await reg.execute({ id: "1", name: "read_skill_resource", input: { uri: "references/method.md" } })).output).toContain("usual range");
     expect((await reg.execute({ id: "2", name: "read_skill_resource", input: { uri: "artemis://skills/demo-report/references/method.md" } })).output).toContain("usual range");
+    // Only the exact reference path or URI: no suffix matching.
+    expect((await reg.execute({ id: "2b", name: "read_skill_resource", input: { uri: "method.md" } })).isError).toBe(true);
+    expect((await reg.execute({ id: "2c", name: "read_skill_resource", input: { uri: "x/references/method.md" } })).isError).toBe(true);
     expect((await reg.execute({ id: "3", name: "treg_call", input: { path: "dataforseo/serp/google/organic/live/advanced", method: "POST", body: [{ keyword: "k" }], query: { a: "1" } } })).isError).toBe(false);
     expect((await reg.execute({ id: "4", name: "github_commit", input: { repo: "o/r", sha: "s" } })).isError).toBe(false);
     expect((await reg.execute({ id: "5", name: "github_compare", input: { repo: "o/r", base: "a", head: "b" } })).isError).toBe(false);
@@ -172,6 +200,27 @@ describe("agent loop and tools", () => {
     await expect(fetchPage("http://localhost:3000/", undefined, { resolve: async () => [{ address: "127.0.0.1", family: 4 }] })).rejects.toThrow(/private/);
     await expect(fetchPage("file:///etc/passwd")).rejects.toThrow(/http/);
     expect(idsIn({ id: "a", nested: [{ artifact_id: "b" }], other: 1 })).toEqual(["a", "b"]);
+  });
+
+  it("an empty quiver_tools grants only the read tools in the job's scopes, never write tools", async () => {
+    const scopes = ["quiver.read", "quiver.saveArtifact", "quiver.research"];
+    const empty = allowedQuiverTools(scopes, []);
+    expect(empty.allowed.has("get_context")).toBe(true);
+    expect(empty.allowed.has("save_artifact")).toBe(false);
+    expect(empty.allowed.has("save_research_entry")).toBe(false);
+    expect(empty.readOnly).toBe(true);
+    const named = allowedQuiverTools(scopes, ["get_context", "save_artifact", "remember"]);
+    expect([...named.allowed].sort()).toEqual(["get_context", "save_artifact", "update_artifact"]);
+    expect(named.notGranted).toEqual(["remember"]);
+    expect(named.readOnly).toBe(false);
+    const { client } = await fakeQuiver();
+    const skill = { ...(await loadSkill(LOCAL, "demo-report")), quiverTools: [] };
+    const events: string[] = [];
+    const log = { event: (name: string) => void events.push(name) } as unknown as RunLog;
+    const reg = await buildRegistry({ scopes, quiver: client, skill, config: makeConfig(), log });
+    expect(reg.names()).toContain("get_context");
+    expect(reg.names()).not.toContain("save_artifact");
+    expect(events).toContain("tools.read_only");
   });
 
   it("builds the prompt from conventions, skill, rubric and run facts", async () => {

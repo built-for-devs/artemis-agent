@@ -133,7 +133,8 @@ export async function doctor(config: ArtemisConfig, jobs: JobDefinition[], deps:
       const failing = new Set(checks.filter((c) => !c.ok).map((c) => c.service));
       const verified = new Set(checks.filter((c) => c.ok && c.name === "token accepted").map((c) => c.service));
       for (const j of await quiver.listJobs()) {
-        const service = /^auth (\S+)/.exec(j.paused_reason ?? "")?.[1];
+        // A job paused because Quiver served no skill tools resumes once the skills checks pass.
+        const service = /^auth (\S+)/.exec(j.paused_reason ?? "")?.[1] ?? (/^skills unavailable/.test(j.paused_reason ?? "") ? "skills" : undefined);
         const connectorJob = /^carryout-(\w+)$/.exec(j.job)?.[1];
         if (j.paused && connectorJob && !verified.has(connectorJob)) {
           add(connectorJob, `${j.job} still paused`, false, `doctor cannot verify the ${connectorJob} key; answer the carry-out decision to resume`);
