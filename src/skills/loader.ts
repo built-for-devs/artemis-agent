@@ -2,7 +2,6 @@
 // local catalog checkout named by ARTEMIS_SKILLS_DIR (offline and air-gapped use). Either
 // way the runner gets one shape: conventions, SKILL.md, template, rubric, example, the
 // workspace's adapters, the Quiver tools the skill calls, and the run get_skill opened.
-import { QuiverToolError, RunRefusedError } from "../errors.ts";
 import type { QuiverClient } from "../quiver/client.ts";
 import { CODE_ONLY_TOOLS, QUIVER_SCOPES, READ_TOOLS } from "../quiver/tools.ts";
 import { parseRubricMarkdown, rubricFromQuiver, type Rubric } from "../scoring/rubric.ts";
@@ -10,6 +9,7 @@ import { Catalog, type WorkspaceView } from "./catalog.ts";
 import {
   GetSkillSchema,
   ListSkillsSchema,
+  RubricPayloadSchema,
   parseContract,
   parseSkillFile,
   type GetSkillOptions,
@@ -36,8 +36,12 @@ export interface Skill {
   name: string;
   kind: SkillKind;
   catalogVersion: string;
-  /** The run get_skill opened; null when the source opens none (adapters, a local catalog). */
+  /** The run get_skill opened; null when it opened none (adapters, a local catalog, a refusal). */
   runId: string | null;
+  /** Why Quiver refused the runner run (paused, locked, already_ran_today); null when not refused. */
+  refused: string | null;
+  /** Runs whose lock had expired when this one opened. */
+  expiredRunIds: string[];
   description: string;
   contract: SkillContract;
   body: string;
@@ -67,7 +71,15 @@ export class QuiverSkillSource implements SkillSource {
   }
 
   async getSkill(name: string, opts: GetSkillOptions = {}): Promise<GetSkillResult> {
-    const raw = await this.quiver.call("get_skill", { name, ...(opts.audience ? { audience: opts.audience } : {}), ...(opts.host ? { host: opts.host } : {}) });
+    const raw = await this.quiver.call("get_skill", {
+      name,
+      ...(opts.audience ? { audience: opts.audience } : {}),
+      ...(opts.host ? { host: opts.host } : {}),
+      ...(opts.job ? { job: opts.job } : {}),
+      ...(opts.timeoutSec !== undefined ? { timeout_sec: opts.timeoutSec } : {}),
+      ...(opts.schedule ? { schedule: opts.schedule } : {}),
+      ...(opts.force !== undefined ? { force: opts.force } : {}),
+    });
     return GetSkillSchema.parse(raw);
   }
 
@@ -126,28 +138,20 @@ export function skillSourceFor(quiver: QuiverClient, env: NodeJS.ProcessEnv = pr
   return dir ? new LocalSkillSource(dir, workspaceViewOf(quiver)) : new QuiverSkillSource(quiver);
 }
 
-const REFUSAL = /refus|already[ _]ran|locked|paused/i;
-
 /**
  * Loads a skill with get_skill and assembles it. A payload split for size has its rubric and
  * example fetched from their resources here; references stay listed for the model to read.
- * A refusal to open the run (paused, locked, already ran today) is a RunRefusedError.
+ * A refused runner run still returns the skill, with runId null and the reason in refused.
  */
 export async function loadSkill(source: SkillSource, name: string, opts: GetSkillOptions = {}): Promise<Skill> {
-  let res: GetSkillResult;
-  try {
-    res = await source.getSkill(name, opts);
-  } catch (err) {
-    if (err instanceof QuiverToolError && REFUSAL.test(err.message)) throw new RunRefusedError(err.message.replace(/^get_skill:\s*(refused:\s*)?/i, ""), { cause: err });
-    throw err;
-  }
+  const res: GetSkillResult = await source.getSkill(name, opts);
   const file = parseSkillFile(res.skill);
   const contract = parseContract(file.metadata);
   let rubric = res.rubric;
   let example = res.example;
   const references: SkillResource[] = [];
   for (const r of res.resources) {
-    if (r.kind === "rubric" && !rubric) rubric = rubricFromResource(await source.readResource(r.uri), contract.outputType);
+    if (r.kind === "rubric" && !rubric) rubric = RubricPayloadSchema.parse(JSON.parse(await source.readResource(r.uri)));
     else if (r.kind === "example" && example === null) example = await source.readResource(r.uri);
     else if (r.kind === "reference") references.push(r);
   }
@@ -156,6 +160,8 @@ export async function loadSkill(source: SkillSource, name: string, opts: GetSkil
     kind: res.kind,
     catalogVersion: res.catalog_version,
     runId: res.run_id,
+    refused: res.refused?.reason ?? null,
+    expiredRunIds: res.expired_run_ids,
     description: file.description,
     contract: rubric?.output_type && !contract.outputType ? { ...contract, outputType: rubric.output_type } : contract,
     body: file.body,
@@ -167,20 +173,6 @@ export async function loadSkill(source: SkillSource, name: string, opts: GetSkil
     references,
     quiverTools: res.quiver_tools,
   };
-}
-
-/**
- * A rubric fetched from a resource carries no source. Quiver stores a workspace rubric as JSON
- * and ships rubrics as markdown, so JSON is read as the workspace's and markdown as shipped.
- */
-function rubricFromResource(text: string, outputType: string | null): RubricPayload {
-  try {
-    const parsed: unknown = JSON.parse(text);
-    if (parsed && typeof parsed === "object") return { source: "workspace", output_type: outputType, content: parsed };
-  } catch {
-    // markdown
-  }
-  return { source: "shipped", output_type: outputType, content: text };
 }
 
 /** The scoring rubric a skill carries: the workspace's when Quiver has one, else the shipped one. */

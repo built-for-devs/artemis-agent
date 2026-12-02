@@ -77,9 +77,6 @@ export class GovernanceRefusedError extends ArtemisError {}
 
 export class TimeoutError extends ArtemisError {}
 
-/** Quiver refused to open a run for a skill (paused, locked, or already ran today). */
-export class RunRefusedError extends ArtemisError {}
-
 /** Retry-After as seconds: delta-seconds or an HTTP date (RFC 9110 §10.2.3). Undefined when absent or unreadable. */
 export function parseRetryAfter(value: string | null | undefined, now: Date = new Date()): number | undefined {
   if (!value) return undefined;

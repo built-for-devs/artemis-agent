@@ -49,13 +49,24 @@ export const GetSkillSchema = z
     adapters: z.array(z.object({ name: z.string(), content: z.string() }).loose()).default([]),
     resources: z.array(ResourceSchema).default([]),
     quiver_tools: z.array(z.string()).default([]),
+    expired_run_ids: z.array(z.string()).default([]),
+    /** Set when a runner run was refused; run_id is then null. */
+    refused: z.object({ reason: z.string() }).loose().nullish(),
   })
   .loose();
 export type GetSkillResult = z.infer<typeof GetSkillSchema>;
 
+export type RunSchedule = "daily" | "weekly" | "other";
+
 export interface GetSkillOptions {
   audience?: string;
   host?: SkillHost;
+  /** The run's name (the job); Quiver defaults it to the skill name. */
+  job?: string;
+  timeoutSec?: number;
+  schedule?: RunSchedule;
+  /** Runner only: overrides the once-a-day refusal, as run_started's force does. */
+  force?: boolean;
 }
 
 export interface ListSkillsOptions {

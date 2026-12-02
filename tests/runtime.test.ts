@@ -56,7 +56,7 @@ describe("runtime wiring", () => {
     fake.answer(ok, { text: "last week" });
     const adapter = new ScriptedAdapter([finish({ output: "Post", artifact_url: "https://quiver.test/a/1" }), judge([5, 5]), text("1. ok")]);
     await runCarryoutCycle(makeConfig(), { quiver: client, jobs, adapterFactory: factoryFor(adapter), sink: new MemorySink(), env: {}, now: fixedNow(), sleep: async () => undefined });
-    const skillRun = fake.runs.find((r) => r.job === "demo-post")!;
+    const skillRun = fake.runs.find((r) => r.job === "demo-post-job")!;
     expect(skillRun).toMatchObject({ status: "done", cost: 0 });
 
     const bad = await fakeQuiver({ now: fixedNow() });
@@ -66,7 +66,16 @@ describe("runtime wiring", () => {
       throw new Error("provider down");
     });
     await runCarryoutCycle(makeConfig(), { quiver: bad.client, jobs, adapterFactory: factoryFor(broken), sink: new MemorySink(), env: {}, now: fixedNow(), sleep: async () => undefined });
-    expect(bad.fake.runs.find((r) => r.job === "demo-post")).toMatchObject({ status: "failed", failed_step: "carryout", error: "provider down" });
+    expect(bad.fake.runs.find((r) => r.job === "demo-post-job")).toMatchObject({ status: "failed", failed_step: "carryout", error: "provider down" });
+
+    // A rerun whose job holds its lock is refused by get_skill and fails that decision.
+    const held = await fakeQuiver({ now: fixedNow() });
+    held.fake.runStarted("demo-post-job", 600, false);
+    const blocked = await held.client.createDecision({ type: "answer", question: "Which week?", idempotency_key: "k3", created_by: "artemis:demo-post", action: { skill: "demo-post", params: {} } });
+    held.fake.answer(blocked, { text: "last week" });
+    const res = await runCarryoutCycle(makeConfig(), { quiver: held.client, jobs, adapterFactory: factoryFor(new ScriptedAdapter([])), sink: new MemorySink(), env: {}, now: fixedNow(), sleep: async () => undefined });
+    expect(res.summary!.done).not.toContain(blocked);
+    expect(held.fake.runs.filter((r) => r.job === "demo-post-job")).toHaveLength(1);
   });
 
   it("budgets a carry-out cycle to the host's function limit", () => {

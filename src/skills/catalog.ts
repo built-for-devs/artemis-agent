@@ -145,7 +145,7 @@ export class Catalog {
     const kind = this.kindOf(name);
     const f = this.read(kind, name);
     const conventions = this.conventions();
-    const base = { name, kind, catalog_version: this.version(), conventions, skill: f.text, adapters: [] as { name: string; content: string }[] };
+    const base = { name, kind, catalog_version: this.version(), conventions, skill: f.text, adapters: [] as { name: string; content: string }[], expired_run_ids: [] as string[] };
     if (kind === "adapter") {
       return { ...base, run_id: null, template: null, rubric: null, example: null, resources: this.references(f, new Set()), quiver_tools: [] };
     }
@@ -207,7 +207,7 @@ export class Catalog {
     return out;
   }
 
-  /** Serves a resource URI from get_skill: a reference file, or a split rubric or example. */
+  /** Serves a resource URI from get_skill: a reference file, a split example, or a split rubric as { source, output_type, content } JSON. */
   async readResource(uri: string, ws: WorkspaceView = EMPTY_WORKSPACE): Promise<string> {
     const m = URI.exec(uri);
     if (!m) throw new ConfigError(`not an Artemis resource: ${uri}`);
@@ -231,10 +231,10 @@ export class Catalog {
     }
     const outputType = parseContract(f.metadata).outputType;
     const own = outputType ? await ws.rubric(outputType) : null;
-    if (own) return JSON.stringify(own);
+    if (own) return JSON.stringify({ source: "workspace", output_type: outputType, content: own } satisfies RubricPayload);
     const shipped = pick(refs, `${f.name}-rubric.md`, /-rubric\.md$/);
     if (!shipped) throw new ConfigError(`${f.name} has no rubric`);
-    return this.ref(f, shipped);
+    return JSON.stringify({ source: "shipped", output_type: outputType, content: this.ref(f, shipped) } satisfies RubricPayload);
   }
 }
 
@@ -242,12 +242,12 @@ function pick(files: string[], exact: string, pattern: RegExp): string | null {
   return files.includes(exact) ? exact : (files.find((f) => pattern.test(f)) ?? null);
 }
 
-/** The Quiver tools a skill calls: `artemis-quiver-tools` when declared, else the known names its body cites. */
+/** The Quiver tools a skill calls: `artemis-quiver-tools` when declared, else every known tool name in its SKILL.md. */
 function quiverToolsOf(f: SkillFile, known: readonly string[]): string[] {
   const declared = splitList(f.metadata["artemis-quiver-tools"]);
   if (declared.length > 0) return declared;
-  const cited = new Set([...f.body.matchAll(/`([a-z][a-z0-9_]*)[`(]/g)].map((m) => m[1]!));
-  return known.filter((t) => cited.has(t)).sort();
+  const words = new Set(f.text.match(/[a-z][a-z0-9_]*/g) ?? []);
+  return known.filter((t) => words.has(t)).sort();
 }
 
 export function rubricText(r: RubricPayload): string {

@@ -2,7 +2,7 @@
 // auth-failure handling. Quiver holds run state; the agent holds nothing between runs.
 import { secretsOf, type ArtemisConfig } from "../config.ts";
 import type { FetchLike } from "../connectors/http.ts";
-import { AuthError, errorMessage, QuiverUnreachableError, RunRefusedError, SpendCapError, SpendUnavailableError } from "../errors.ts";
+import { AuthError, errorMessage, QuiverUnreachableError, SpendCapError, SpendUnavailableError } from "../errors.ts";
 import { Gateway, type AdapterFactory } from "../gateway/index.ts";
 import { createRedactor } from "../gateway/redact.ts";
 import type { JobDefinition, PreResult } from "../job.ts";
@@ -57,11 +57,8 @@ export async function handleFailure(opts: {
   runId: string;
   stepName: string;
   err: unknown;
-  /** The name Quiver keeps the run's lock and pause under (the skill when get_skill opened the run). */
-  lockName?: string;
 }): Promise<{ error: string; decisionId: string | null }> {
   const { quiver, tel, job, runId, stepName, err } = opts;
-  const lockName = opts.lockName ?? job.name;
   const original = err instanceof StepError ? err.original : err;
   let error = errorMessage(original);
   let question = `${job.name} failed at ${stepName}: ${error}. What should the agent do?`;
@@ -69,7 +66,7 @@ export async function handleFailure(opts: {
   if (original instanceof AuthError) {
     error = `auth ${original.service}`;
     question = `${job.name} is paused: ${original.service} rejected the agent's credentials (${original.status ?? "auth"}). Fix the key, run artemis doctor, then answer to resume?`;
-    action = { skill: "artemis:resume-job", params: { job: lockName, service: original.service } };
+    action = { skill: "artemis:resume-job", params: { job: job.name, service: original.service } };
   } else if (original instanceof SpendCapError) {
     question = `${job.name} stopped at the ${original.scope} spend cap ($${original.capUsd.toFixed(2)}). Raise the cap in artemis.config.ts or leave it?`;
   }
@@ -89,7 +86,7 @@ export async function handleFailure(opts: {
       tel.log.event("failure.decision_failed", { error: errorMessage(e) }, "error");
     }
     if (original instanceof AuthError) {
-      await quiver.pauseJob(lockName, error).catch((e: unknown) => tel.log.event("pause.failed", { error: errorMessage(e) }, "error"));
+      await quiver.pauseJob(job.name, error).catch((e: unknown) => tel.log.event("pause.failed", { error: errorMessage(e) }, "error"));
     }
   }
   return { error, decisionId };
@@ -115,7 +112,6 @@ export async function runJob(req: RunRequest, deps: RunDeps): Promise<RunOutcome
   const skills = deps.skills ?? skillSourceFor(quiver, deps.env);
   let runId: string;
   let skill: Skill;
-  let lockName = job.name;
   try {
     const started = await tel.span("step start", { "artemis.force": Boolean(req.force) }, () => openRun(skills, quiver, job, audience, Boolean(req.force)));
     for (const expiredRunId of started.expiredRunIds) {
@@ -138,7 +134,6 @@ export async function runJob(req: RunRequest, deps: RunDeps): Promise<RunOutcome
     }
     runId = started.runId;
     skill = started.skill;
-    lockName = started.lockName;
   } catch (err) {
     tel.log.event("run.start_failed", { error: errorMessage(err) }, "error");
     await tel.end("failed");
@@ -172,7 +167,7 @@ export async function runJob(req: RunRequest, deps: RunDeps): Promise<RunOutcome
 
   async function finishFailed(err: unknown): Promise<RunOutcome> {
     const stepName = err instanceof StepError ? err.step : "agent";
-    const { error, decisionId } = await handleFailure({ quiver, tel, job, runId, stepName, err, lockName });
+    const { error, decisionId } = await handleFailure({ quiver, tel, job, runId, stepName, err });
     const finding = buildFinding({
       headline: "0 outputs",
       line: `Failed at ${stepName}: ${error}.`,
@@ -246,23 +241,20 @@ export async function runJob(req: RunRequest, deps: RunDeps): Promise<RunOutcome
 }
 
 type Opened =
-  | { status: "started"; runId: string; expiredRunIds: string[]; skill: Skill; lockName: string }
+  | { status: "started"; runId: string; expiredRunIds: string[]; skill: Skill }
   | { status: "refused"; reason: string; expiredRunIds: string[] };
 
 /**
- * Loads the job's skill with get_skill(host: "runner"), which opens the run and returns its
- * run_id. When it returns none (a local catalog, or a server that opens no run for the skill)
- * the runner falls back to run_started under the job's name.
+ * Loads the job's skill with get_skill(host: "runner"), which opens the run under the job's
+ * name with its timeout, schedule and force, and returns its run_id (or refused { reason }) and
+ * any expired run ids. When it opens no run and refuses nothing (a local catalog), the runner
+ * falls back to run_started.
  */
 async function openRun(skills: SkillSource, quiver: QuiverClient, job: JobDefinition, audience: string | undefined, force: boolean): Promise<Opened> {
-  let skill: Skill;
-  try {
-    skill = await loadSkill(skills, job.skill, { host: "runner", ...(audience ? { audience } : {}) });
-  } catch (err) {
-    if (err instanceof RunRefusedError) return { status: "refused", reason: err.message, expiredRunIds: [] };
-    throw err;
-  }
-  if (skill.runId) return { status: "started", runId: skill.runId, expiredRunIds: [], skill, lockName: job.skill };
-  const started = await quiver.runStarted(job.name, job.timeoutSec, force, cadenceOf(job.schedule));
-  return started.status === "refused" ? started : { ...started, skill, lockName: job.name };
+  const schedule = cadenceOf(job.schedule);
+  const skill = await loadSkill(skills, job.skill, { host: "runner", job: job.name, timeoutSec: job.timeoutSec, schedule, force, ...(audience ? { audience } : {}) });
+  if (skill.refused) return { status: "refused", reason: skill.refused, expiredRunIds: skill.expiredRunIds };
+  if (skill.runId) return { status: "started", runId: skill.runId, expiredRunIds: skill.expiredRunIds, skill };
+  const started = await quiver.runStarted(job.name, job.timeoutSec, force, schedule);
+  return started.status === "refused" ? started : { ...started, skill };
 }

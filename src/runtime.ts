@@ -164,7 +164,8 @@ export async function runCarryoutCycle(config: ArtemisConfig, deps: RuntimeDeps 
           const audience = typeof inputs["audience"] === "string" ? inputs["audience"] : job?.audience;
           // get_skill opens the skill's own run; it is closed here. Its cost stays on the
           // carry-out run, which paid for it, so the skill run records none.
-          const skill = await loadSkill(skills, skillName, { host: "runner", ...(audience ? { audience } : {}) });
+          const skill = await loadSkill(skills, skillName, { host: "runner", job: job?.name ?? skillName, timeoutSec: job?.timeoutSec ?? 600, ...(audience ? { audience } : {}) });
+          if (skill.refused) throw new Error(`${skillName} run refused: ${skill.refused}`);
           try {
             const res = await runSkill(
               {

@@ -113,7 +113,7 @@ describe("shipped rubrics as workspace rubrics", () => {
     expect(listed.skills.map((x: { name: string }) => x.name)).toEqual(["demo-post", "demo-report"]);
     expect((await call(f, "list_skills", { kind: "adapter" })).body.skills.map((x: { name: string }) => x.name)).toEqual(["analytics-posthog", "treg"]);
     const got = (await call(f, "get_skill", { name: "demo-report", host: "scheduled" })).body;
-    expect(Object.keys(got).sort()).toEqual(["adapters", "catalog_version", "conventions", "example", "kind", "name", "quiver_tools", "resources", "rubric", "run_id", "skill", "template"]);
+    expect(Object.keys(got).sort()).toEqual(["adapters", "catalog_version", "conventions", "example", "expired_run_ids", "kind", "name", "quiver_tools", "resources", "rubric", "run_id", "skill", "template"]);
     expect(got.adapters.map((a: { name: string }) => a.name)).toEqual(["analytics-posthog"]);
     expect(got.quiver_tools).toEqual(["get_context", "get_metrics"]);
     expect(f.runs.find((r) => r.id === got.run_id)).toMatchObject({ job: "demo-report", status: "running" });

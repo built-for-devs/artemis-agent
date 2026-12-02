@@ -2,7 +2,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "nod
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { ConfigError, RunRefusedError } from "../src/errors.ts";
+import { ConfigError } from "../src/errors.ts";
 import { Catalog, catalogPaths } from "../src/skills/catalog.ts";
 import { closestNames } from "../src/skills/contract.ts";
 import { loadSkill, LocalSkillSource, parseContract, QuiverSkillSource, rubricOf, skillSourceFor, splitList } from "../src/skills/loader.ts";
@@ -129,13 +129,20 @@ describe("skill loader", () => {
     const listed = await source.listSkills({ kind: "skill" });
     expect(listed.skills.map((x) => x.name)).toEqual(["demo-post", "demo-report"]);
     expect(listed.skills[1]!.needs_connector).toEqual(["treg"]);
-    const s = await loadSkill(source, "demo-report", { host: "runner", audience: "platform-engineers" });
+    const s = await loadSkill(source, "demo-report", { host: "runner", audience: "platform-engineers", job: "weekly-demo", timeoutSec: 60, schedule: "weekly", force: false });
     expect(s.runId).toMatch(/^run_/);
+    expect(s.refused).toBeNull();
+    expect(s.expiredRunIds).toEqual([]);
     expect(s.rubric).toMatchObject({ source: "workspace", output_type: "demo-report" });
     expect(s.quiverTools).toEqual(["get_context", "get_metrics"]);
-    expect(fake.runs.find((r) => r.id === s.runId)).toMatchObject({ job: "demo-report", status: "running" });
-    // The runner lock: a second runner load is refused while the first run holds it.
-    await expect(loadSkill(source, "demo-report", { host: "runner" })).rejects.toBeInstanceOf(RunRefusedError);
+    expect(fake.runs.find((r) => r.id === s.runId)).toMatchObject({ job: "weekly-demo", status: "running" });
+    // The runner lock: a second runner load under the same job still returns the skill, refused.
+    const locked = await loadSkill(source, "demo-report", { host: "runner", job: "weekly-demo" });
+    expect(locked).toMatchObject({ runId: null, refused: "locked", name: "demo-report" });
+    expect(locked.body).toContain("Write the report.");
+    // Another job on the same skill has its own lock; the job defaults to the skill name.
+    expect((await loadSkill(source, "demo-report", { host: "runner" })).runId).toMatch(/^run_/);
+    expect(fake.runs.at(-1)!.job).toBe("demo-report");
     // claude-app and scheduled runs are recorded, never locked or refused.
     const app = await loadSkill(source, "demo-report", { host: "claude-app" });
     expect(app.runId).toMatch(/^run_/);
@@ -164,12 +171,14 @@ describe("skill loader", () => {
     expect(raw.template).toBe("# Template");
     expect(raw.resources.map((r) => r.kind)).toEqual(["rubric", "example"]);
     expect(raw.quiver_tools).toEqual(["get_context", "save_artifact"]);
+    // A rubric resource has the inline rubric's shape.
+    expect(JSON.parse(await local.readResource(raw.resources[0]!.uri))).toMatchObject({ source: "shipped", output_type: "big-plan" });
     const s = await loadSkill(local, "big-plan");
     expect(s.rubric).toMatchObject({ source: "shipped", output_type: "big-plan" });
     expect(rubricOf(s)).toMatchObject({ outputType: "big-plan", shipped: true });
     expect(s.example).toBe("An example.");
     expect(s.references).toEqual([]);
-    // A workspace rubric fetched from the split resource is JSON.
+    // The workspace's rubric wins in the split resource too, and keeps its source.
     const ws = { rubric: async () => ({ output_type: "big-plan", dimensions: [{ name: "A", scored: "a", score_guide: "0..5" }], high: 8, low: 5 }), integrations: async () => ({}) };
     const own = await loadSkill(new LocalSkillSource(dir, ws), "big-plan");
     expect(own.rubric).toMatchObject({ source: "workspace" });

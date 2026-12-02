@@ -339,7 +339,7 @@ export class FakeQuiver {
       catalog: this.catalog,
       workspace: () => this.workspaceView(),
       toolNames: () => Object.keys(this.tools),
-      startRunnerRun: (job) => this.runStarted(job, 600, false),
+      startRunnerRun: (job, timeoutSec, force, schedule) => this.runStarted(job, timeoutSec, force, schedule),
       recordRun: (job) => {
         const now = this.now().toISOString();
         const run: FakeRun = { id: this.id("run"), job, status: "running", started_at: now, lock_until: now };
