@@ -1,10 +1,12 @@
 // Vercel function entry points (Web-standard Request/Response signature).
 // GET /api/cron/<job>: Vercel cron invocation, authorised by CRON_SECRET ("Bearer <secret>").
-// POST /api/hooks/deploy: GitHub webhook, authorised by X-Hub-Signature-256; answers 202 and
+// POST /api/hooks/deploy: GitHub webhook, authorised by X-Hub-Signature-256 (a missing or
+// malformed header is refused before the config loads); answers 202 and
 // runs change-pipeline after the response with waitUntil.
 import { createHash, timingSafeEqual } from "node:crypto";
 import { loadConfig } from "../../config.ts";
 import { deployWebhook, runCarryoutCycle, runNamedJob, type Defer } from "../../runtime.ts";
+import { BAD_SIGNATURE, signatureWellFormed } from "../../triggers/webhook.ts";
 
 /** Constant-time: both sides are hashed to equal length before comparing. */
 export function cronAuthorized(header: string | null, secret: string | undefined): boolean {
@@ -44,6 +46,8 @@ export async function GET(request: Request): Promise<Response> {
 }
 
 export async function POST(request: Request): Promise<Response> {
+  // Refuse a missing or malformed signature before loading the config, which holds the secret.
+  if (!signatureWellFormed(request.headers.get("x-hub-signature-256"))) return Response.json(BAD_SIGNATURE.body, { status: BAD_SIGNATURE.status });
   const config = await loadConfig();
   const rawBody = await request.text();
   const headers: Record<string, string> = {};
