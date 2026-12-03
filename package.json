@@ -28,7 +28,7 @@
     "LICENSE"
   ],
   "engines": {
-    "node": ">=22.15.0"
+    "node": ">=22.18.0"
   },
   "bin": {
     "artemis": "dist/src/cli.js"

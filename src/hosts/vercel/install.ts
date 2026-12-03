@@ -5,6 +5,7 @@
 // import the installed package, and the config and jobs folder ship through includeFiles.
 import { join } from "node:path";
 import type { ArtemisConfig } from "../../config.ts";
+import { ConfigError } from "../../errors.ts";
 import type { JobDefinition } from "../../job.ts";
 import { isSubDaily, shiftSchedule, toCron } from "../../triggers/schedule.ts";
 import { CHECKOUT_LAYOUT, emptyPlan, scheduledEntries, type InstallPlan, type PackageLayout } from "../plan.ts";
@@ -26,9 +27,18 @@ export const VERCEL_FILES = vercelFiles("../../dist/src/hosts/vercel/handler.js"
 /** Function files in a client repo: they re-export the installed package's handler. */
 export const VERCEL_PACKAGE_FILES = vercelFiles("artemis-agent/hosts/vercel");
 
-/** One includeFiles glob for every file the functions load at runtime. */
+/** vercel.json caps functions[].includeFiles at 256 characters. */
+export const INCLUDE_FILES_MAX = 256;
+
+/** One includeFiles glob for every file the functions load at runtime; throws when it passes Vercel's cap. */
 export function includeGlob(files: string[]): string {
-  return files.length === 1 ? files[0]! : `{${files.join(",")}}`;
+  const glob = files.length === 1 ? files[0]! : `{${files.join(",")}}`;
+  if (glob.length > INCLUDE_FILES_MAX) {
+    throw new ConfigError(
+      `vercel.json includeFiles would be ${glob.length} characters (${glob}); Vercel allows ${INCLUDE_FILES_MAX}. Shorten the config file path or jobsDir. Nothing was written.`,
+    );
+  }
+  return glob;
 }
 
 interface VercelJson {

@@ -6,7 +6,7 @@ import { homedir, userInfo } from "node:os";
 import { join } from "node:path";
 import type { ArtemisConfig } from "../config.ts";
 import type { JobDefinition } from "../job.ts";
-import { resolveJobsDir, runningAsDependency } from "../paths.ts";
+import { packageRoot, resolveJobsDir, runningAsDependency } from "../paths.ts";
 import { cronPlan, launchdPlan, readCrontab, type CrontabList, type LocalEnv } from "./local/install.ts";
 import { netlifyPlan } from "./netlify/install.ts";
 import {
@@ -35,20 +35,24 @@ export interface ScheduleOptions {
   crontabList?: CrontabList;
   /** The config file in use (default: artemis.config.ts in cwd); bundled by hosted functions in a client repo. */
   configFile?: string;
-  /** Overrides detection of the agent's checkout or a client repo (tests). */
-  layout?: PackageLayout;
+  /** The agent's package root (default: where this code runs from); decides checkout or client repo. */
+  root?: string;
 }
 
 /** The checkout layout in the agent's own repo; the client layout where it is a dependency. */
-export function layoutFor(config: ArtemisConfig, opts: Pick<ScheduleOptions, "layout" | "configFile">, cwd: string): { layout: PackageLayout; notes: string[] } {
-  if (opts.layout) return { layout: opts.layout, notes: [] };
-  if (!runningAsDependency(cwd)) return { layout: CHECKOUT_LAYOUT, notes: [] };
-  return dependencyLayout(cwd, opts.configFile ?? join(cwd, "artemis.config.ts"), resolveJobsDir({ configured: config.jobsDir, cwd }));
+export function layoutFor(config: ArtemisConfig, opts: Pick<ScheduleOptions, "root" | "configFile">, cwd: string): { layout: PackageLayout; notes: string[] } {
+  const root = opts.root ?? packageRoot();
+  if (!runningAsDependency(root)) return { layout: CHECKOUT_LAYOUT, notes: [] };
+  return dependencyLayout(cwd, {
+    configFile: opts.configFile ?? join(cwd, "artemis.config.ts"),
+    jobsDir: resolveJobsDir({ configured: config.jobsDir, cwd, root }),
+    packageDir: root,
+  });
 }
 
 /** Railway's start command: the built server in the checkout, or the installed package's. */
 export function railwayStartCommand(layout: PackageLayout): string {
-  return `node ${layout.asDependency ? `${PACKAGE_DIR}/` : ""}dist/src/hosts/railway/server.js`;
+  return `node ${layout.asDependency ? `${layout.packagePath ?? PACKAGE_DIR}/` : ""}dist/src/hosts/railway/server.js`;
 }
 
 function readIfExists(path: string): string | undefined {
@@ -59,7 +63,7 @@ export function buildPlan(config: ArtemisConfig, jobs: JobDefinition[], opts: Sc
   const cwd = opts.cwd ?? process.cwd();
   const { layout, notes } = layoutFor(config, opts, cwd);
   const plan = hostPlan(config, jobs, opts, cwd, layout);
-  if (config.host === "vercel" || config.host === "netlify") plan.notes.push(...notes);
+  if (config.host !== "local") plan.notes.push(...notes);
   return plan;
 }
 
@@ -75,7 +79,7 @@ function hostPlan(config: ArtemisConfig, jobs: JobDefinition[], opts: ScheduleOp
         shell: process.env["SHELL"] ?? "/bin/sh",
         machineTz: Intl.DateTimeFormat().resolvedOptions().timeZone,
         now,
-        asDependency: layout.asDependency,
+        ...(layout.cli ? { cli: layout.cli } : {}),
         ...opts.local,
       };
       if (platform === "darwin") return launchdPlan(config, jobs, env, opts.uninstall);

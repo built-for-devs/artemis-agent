@@ -8,7 +8,7 @@ import { pathToFileURL } from "node:url";
 import { z } from "zod";
 import { ConfigError } from "./errors.ts";
 import { isCompiled, packageRoot, runningAsDependency } from "./paths.ts";
-import { assertCanImport } from "./typescript.ts";
+import { assertCanImport, quietTypeStrippingWarning } from "./typescript.ts";
 
 const missingEnv = new Set<string>();
 
@@ -167,7 +167,7 @@ export function configCandidates(explicit?: string, opts: { cwd?: string; root?:
   if (explicit) list.push(resolve(cwd, explicit));
   if (process.env["ARTEMIS_CONFIG"]) list.push(resolve(cwd, process.env["ARTEMIS_CONFIG"]));
   const ts = resolve(cwd, "artemis.config.ts");
-  if (runningAsDependency(cwd, root)) {
+  if (runningAsDependency(root)) {
     list.push(ts, resolve(cwd, "artemis.config.js"));
     return [...new Set(list)];
   }
@@ -193,6 +193,7 @@ export function findConfigFile(explicit?: string): string {
 export async function loadConfig(explicit?: string): Promise<ArtemisConfig> {
   const file = findConfigFile(explicit);
   assertCanImport(file, { compiled: isCompiled() });
+  quietTypeStrippingWarning(file);
   const mod = (await import(pathToFileURL(file).href)) as { default?: unknown };
   if (!mod.default) throw new ConfigError(`${file} has no default export`);
   return parseConfig(mod.default);

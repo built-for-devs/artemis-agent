@@ -11,7 +11,7 @@ import { errorMessage } from "./errors.ts";
 import { evalSkill, formatEvalResult } from "./eval/index.ts";
 import { installSchedule } from "./hosts/index.ts";
 import { jobsDirFor, loadJobs } from "./jobs.ts";
-import { packageRoot } from "./paths.ts";
+import { evalFixturesDir } from "./paths.ts";
 import { connectQuiver, runCarryoutCycle, runNamedJob } from "./runtime.ts";
 import { Catalog } from "./skills/catalog.ts";
 
@@ -116,9 +116,10 @@ program
   .command("eval [skill]")
   .description("run a skill's evals from the catalog checkout ARTEMIS_SKILLS_DIR names against the fixture workspace and grade each assertion")
   .option("--all", "every skill that has evals/evals.json")
-  .option("--fixtures <dir>", "fixture workspace", resolve(packageRoot(), "fixtures", "workspace"))
-  .action(async (skill: string | undefined, opts: { all?: boolean; fixtures: string }) => {
+  .option("--fixtures <dir>", "fixture workspace (default: fixtures/workspace in the agent's checkout; required in a client repo)")
+  .action(async (skill: string | undefined, opts: { all?: boolean; fixtures?: string }) => {
     const cfg = await config();
+    const fixtureDir = evalFixturesDir(opts.fixtures);
     const dir = process.env["ARTEMIS_SKILLS_DIR"];
     if (!dir) {
       out("set ARTEMIS_SKILLS_DIR to a checkout of the Artemis catalog");
@@ -136,7 +137,7 @@ program
     let cost = 0;
     for (const name of names) {
       try {
-        const res = await evalSkill(name, { config: cfg, fixtureDir: opts.fixtures });
+        const res = await evalSkill(name, { config: cfg, fixtureDir });
         cost += res.costUsd;
         if (!res.passed) failed += 1;
         out(formatEvalResult(res));

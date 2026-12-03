@@ -21,6 +21,36 @@ export function assertCanImport(path: string, opts: { compiled: boolean; feature
   if (typeStrippingEnabled(opts.features)) return;
   const version = opts.nodeVersion ?? process.versions.node;
   throw new ConfigError(
-    `${path} is TypeScript, and Node.js ${version} does not strip types. Use Node.js ${TYPE_STRIPPING_NODE} or later, or run with --experimental-strip-types.`,
+    `${path} is TypeScript, and Node.js ${version} does not strip types. Use Node.js ${TYPE_STRIPPING_NODE} or later, or set NODE_OPTIONS=--experimental-strip-types.`,
   );
+}
+
+type EmitWarning = typeof process.emitWarning;
+
+/** True for Node's "Type Stripping is an experimental feature" warning, and nothing else. */
+export function isTypeStrippingWarning(warning: unknown, typeOrOptions: unknown): boolean {
+  const message = typeof warning === "string" ? warning : warning instanceof Error ? warning.message : "";
+  const type =
+    typeof typeOrOptions === "string"
+      ? typeOrOptions
+      : ((typeOrOptions as { type?: string } | undefined)?.type ?? (warning instanceof Error ? warning.name : undefined));
+  return type === "ExperimentalWarning" && /^Type Stripping is an experimental feature/.test(message);
+}
+
+const quieted = new WeakSet<object>();
+
+/**
+ * Drops Node's one-time "Type Stripping is an experimental feature" warning before a
+ * TypeScript job or config file is imported, so it does not land in every run log. Every
+ * other warning, experimental or not, still reaches stderr. Node emits it through
+ * process.emitWarning (lib/internal/util.js emitExperimentalWarning).
+ */
+export function quietTypeStrippingWarning(path: string, proc: { emitWarning: EmitWarning } = process): void {
+  if (!TS_FILE.test(path) || quieted.has(proc)) return;
+  quieted.add(proc);
+  const original = proc.emitWarning.bind(proc) as (...args: unknown[]) => void;
+  proc.emitWarning = ((warning: unknown, ...rest: unknown[]) => {
+    if (isTypeStrippingWarning(warning, rest[0])) return;
+    original(warning, ...rest);
+  }) as EmitWarning;
 }

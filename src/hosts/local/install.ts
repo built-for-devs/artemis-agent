@@ -1,8 +1,8 @@
 // Local host: launchd plists on macOS (~/Library/LaunchAgents), a crontab block elsewhere.
 // Each entry runs the CLI through a login shell so the operator's profile supplies the
 // secrets; no secret is written into a plist or the crontab. In the agent's checkout the entry
-// runs `node dist/src/cli.js`; in a client repo it runs the package's `artemis` bin from
-// node_modules/.bin.
+// runs `node dist/src/cli.js`; in a client repo it runs the installed package's CLI (the file
+// the `artemis` bin links to) by absolute path, wherever npm placed the package.
 import { join, resolve } from "node:path";
 import type { ArtemisConfig } from "../../config.ts";
 import type { JobDefinition } from "../../job.ts";
@@ -22,13 +22,13 @@ export interface LocalEnv {
   now: Date;
   /** Current crontab contents (crontab -l), for the cron path. */
   currentCrontab?: string;
-  /** True in a client repo that installs artemis-agent as a package. */
-  asDependency?: boolean;
+  /** In a client repo: the installed package's CLI, absolute. Unset in the agent's checkout. */
+  cli?: string;
 }
 
-/** What each entry executes, relative to the working directory. */
-export function cliCommand(env: Pick<LocalEnv, "asDependency">): string {
-  return env.asDependency ? "./node_modules/.bin/artemis" : "node dist/src/cli.js";
+/** What each entry executes: the checkout's built CLI, or the installed package's. */
+export function cliCommand(env: Pick<LocalEnv, "cli">): string {
+  return env.cli ? `node ${shellQuote(env.cli)}` : "node dist/src/cli.js";
 }
 
 /** runs/ under the working directory (logs.dir may also be absolute). */

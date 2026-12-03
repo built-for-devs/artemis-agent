@@ -2,8 +2,12 @@
 // only jobs/, artemis.config.ts and package.json, then run the installed `artemis` bin
 // there. Proves the job and config are found, the TypeScript job loads through Node's type
 // stripping, the public types resolve, and schedule install points host files at the package.
-import { execFileSync, type ExecFileSyncOptions } from "node:child_process";
-import { chmodSync, mkdirSync, mkdtempSync, readdirSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+//
+// The install fetches the package's dependencies from the npm registry. In CI (CI set) the
+// suite always runs. Elsewhere it is skipped, with a message, when `npm ping` cannot reach
+// the registry. ARTEMIS_E2E=1 forces it on; ARTEMIS_E2E=0 turns it off.
+import { execFileSync, spawnSync, type ExecFileSyncOptions } from "node:child_process";
+import { chmodSync, cpSync, mkdirSync, mkdtempSync, readdirSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -13,9 +17,14 @@ import { ROOT } from "./helpers.ts";
 const SETUP_TIMEOUT_MS = 300_000;
 const STEP_TIMEOUT_MS = 60_000;
 
-const JOB = `import { defineJob, type JobContext } from "artemis-agent";
+// A helper beside the jobs: imported with its .ts extension, never loaded as a job.
+const HELPER = `import type { JobContext } from "artemis-agent";
 
-const today = (ctx: JobContext): string => ctx.now.toISOString().slice(0, 10);
+export const today = (ctx: JobContext): string => ctx.now.toISOString().slice(0, 10);
+`;
+
+const JOB = `import { defineJob } from "artemis-agent";
+import { today } from "./_helpers.ts";
 
 export default defineJob({
   name: "client-hello",
@@ -59,6 +68,22 @@ const TSCONFIG = {
   include: ["jobs", "artemis.config.ts", "type-probe.ts"],
 };
 
+/** Why the suite is skipped, or undefined to run it. */
+function skipReason(): string | undefined {
+  if (!typeStrippingEnabled()) return `Node.js ${process.versions.node} does not strip types`;
+  const flag = process.env["ARTEMIS_E2E"];
+  if (flag === "0") return "ARTEMIS_E2E=0";
+  if (flag === "1" || process.env["CI"]) return undefined;
+  const ping = spawnSync("npm", ["ping"], { stdio: "ignore", timeout: 15_000 });
+  return ping.status === 0 ? undefined : "the npm registry is unreachable (npm ping failed); set ARTEMIS_E2E=1 to run it anyway";
+}
+
+const SKIP = skipReason();
+if (SKIP) process.stderr.write(`skipping the client-repo end-to-end test: ${SKIP}\n`);
+
+/** The files npm pack needs, copied so the build writes dist/ in the copy, not in this repo. */
+const PACK_SOURCES = ["package.json", "tsconfig.json", "tsconfig.build.json", "README.md", "LICENSE", "artemis.config.example.ts", "src", "jobs"];
+
 let work: string;
 let client: string;
 let bin: string;
@@ -69,8 +94,17 @@ function run(cmd: string, args: string[], opts: ExecFileSyncOptions = {}): strin
 
 /** Runs the client's installed artemis bin, with a stub crontab first on PATH so nothing real is read. */
 function artemis(args: string[], extraEnv: Record<string, string> = {}): string {
-  return run(bin, args, {
+  const res = artemisRaw(args, extraEnv);
+  if (res.status !== 0) throw new Error(`artemis ${args.join(" ")} exited ${res.status}: ${res.stderr}`);
+  expect(res.stderr).not.toContain("Type Stripping");
+  return res.stdout;
+}
+
+function artemisRaw(args: string[], extraEnv: Record<string, string> = {}): { status: number | null; stdout: string; stderr: string } {
+  return spawnSync(bin, args, {
     cwd: client,
+    encoding: "utf8",
+    timeout: STEP_TIMEOUT_MS,
     env: {
       ...process.env,
       PATH: `${join(work, "stub-bin")}:${process.env["PATH"] ?? ""}`,
@@ -84,14 +118,17 @@ function artemis(args: string[], extraEnv: Record<string, string> = {}): string 
   });
 }
 
-describe.skipIf(!typeStrippingEnabled())("client repo with artemis-agent installed as a package", () => {
+describe.skipIf(SKIP !== undefined)("client repo with artemis-agent installed as a package", () => {
   beforeAll(() => {
     work = realpathSync(mkdtempSync(join(tmpdir(), "artemis-e2e-")));
     client = join(work, "client");
     const packDir = join(work, "pack");
+    const source = join(work, "source");
     mkdirSync(packDir);
+    for (const entry of PACK_SOURCES) cpSync(join(ROOT, entry), join(source, entry), { recursive: true });
+    symlinkSync(join(ROOT, "node_modules"), join(source, "node_modules"));
     // npm pack runs the prepare script, which builds dist/ just as a GitHub install does.
-    run("npm", ["pack", "--pack-destination", packDir, "--silent"], { cwd: ROOT });
+    run("npm", ["pack", "--pack-destination", packDir, "--silent"], { cwd: source });
     const tarball = readdirSync(packDir).find((f) => f.endsWith(".tgz"));
     if (!tarball) throw new Error("npm pack wrote no tarball");
 
@@ -101,6 +138,8 @@ describe.skipIf(!typeStrippingEnabled())("client repo with artemis-agent install
       JSON.stringify({ name: "e2e-client", private: true, type: "module", dependencies: { "artemis-agent": `file:${join(packDir, tarball)}` } }, null, 2),
     );
     writeFileSync(join(client, "jobs", "client-hello.ts"), JOB);
+    writeFileSync(join(client, "jobs", "_helpers.ts"), HELPER);
+    writeFileSync(join(client, "jobs", "client-hello.test.ts"), "throw new Error('a test file must not load as a job');\n");
     writeFileSync(join(client, "artemis.config.ts"), CONFIG);
     writeFileSync(join(client, "type-probe.ts"), TYPE_PROBE);
     writeFileSync(join(client, "tsconfig.json"), JSON.stringify(TSCONFIG, null, 2));
@@ -133,6 +172,7 @@ describe.skipIf(!typeStrippingEnabled())("client repo with artemis-agent install
   it("reads the jobs folder from ARTEMIS_JOBS_DIR", () => {
     mkdirSync(join(client, "other-jobs"), { recursive: true });
     writeFileSync(join(client, "other-jobs", "other.ts"), JOB.replace("client-hello", "client-other"));
+    writeFileSync(join(client, "other-jobs", "_helpers.ts"), HELPER);
     const out = artemis(["jobs"], { ARTEMIS_JOBS_DIR: "other-jobs" });
     expect(out).toContain(`jobs   ${join(client, "other-jobs")}`);
     expect(out).toMatch(/^client-other\t/m);
@@ -153,11 +193,19 @@ describe.skipIf(!typeStrippingEnabled())("client repo with artemis-agent install
     expect(out).not.toContain("buildCommand");
   }, STEP_TIMEOUT_MS);
 
-  it("schedules the local entries through the package's artemis bin", () => {
+  it("schedules the local entries through the installed package's CLI", () => {
     const out = artemis(["schedule", "install", "--dry-run"], { ARTEMIS_HOST: "local" });
-    expect(out).toContain(`exec ./node_modules/.bin/artemis`);
+    const cli = join(client, "node_modules", "artemis-agent", "dist", "src", "cli.js");
+    // launchd writes the line XML-escaped; cron writes it shell-quoted inside $SHELL -lc '...'.
+    expect(out).toContain(process.platform === "darwin" ? `exec node '${cli}' 'run' 'client-hello'` : `exec node '\\''${cli}'\\'' '\\''run'\\''`);
     expect(out).toContain("client-hello");
-    expect(out).not.toContain("dist/src/cli.js");
+    expect(out).not.toContain("exec node dist/src/cli.js");
+  }, STEP_TIMEOUT_MS);
+
+  it("asks for --fixtures before eval runs in a client repo", () => {
+    const res = artemisRaw(["eval", "daily-review"], { ARTEMIS_SKILLS_DIR: client });
+    expect(res.status).toBe(1);
+    expect(res.stderr).toContain("artemis eval needs --fixtures <dir> in a client repo");
   }, STEP_TIMEOUT_MS);
 
   it("resolves the Vercel and Netlify entry points through the package exports", () => {

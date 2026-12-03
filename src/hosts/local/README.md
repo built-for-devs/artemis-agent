@@ -17,7 +17,7 @@ node dist/src/cli.js schedule install
 
 Each entry runs `node dist/src/cli.js run <job>` through your login shell (`$SHELL -lc`), so the environment variables in your shell profile supply the secrets. No secret is written into a plist or the crontab. Times in job files are in the config's `timezone`; on macOS they are converted to the machine's timezone at install, so re-run `schedule install` when daylight saving changes either offset.
 
-In a client repo that installs the agent as a package, run `npx artemis schedule install` instead; each entry then runs `./node_modules/.bin/artemis run <job>` from the client repo. See [Use as a dependency](../../../README.md#use-as-a-dependency).
+In a client repo that installs the agent as a package, run `npx artemis schedule install` instead; each entry then runs the installed package's CLI (`node <package>/dist/src/cli.js run <job>`, the file the `artemis` bin links to) from the client repo. See [Use as a dependency](../../../README.md#use-as-a-dependency).
 
 Remove everything install wrote:
 
