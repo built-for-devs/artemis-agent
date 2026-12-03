@@ -13,7 +13,7 @@
 
 ---
 
-**Contents:** [How it works](#how-it-works) · [Quick start](#quick-start) · [What a run looks like](#what-a-run-looks-like) · [Config](#config) · [Commands](#commands) · [Hosts](#hosts) · [Use as a dependency](#use-as-a-dependency) · [Gateway](#gateway) · [Treg](#treg-data-adapter) · [Observability](#observability) · [Governance](#governance-adapter-optional) · [Troubleshooting](#troubleshooting) · [Development](#development)
+**Contents:** [How it works](#how-it-works) · [Quick start](#quick-start) · [What a run looks like](#what-a-run-looks-like) · [Config](#config) · [Commands](#commands) · [Hosts](#hosts) · [Use as a dependency](#use-as-a-dependency) · [Gateway](#gateway) · [Treg](#treg-data-adapter) · [Observability](#observability) · [Bug reports](#bug-reports) · [Governance](#governance-adapter-optional) · [Troubleshooting](#troubleshooting) · [Development](#development)
 
 Quiver is the context layer and serves the [Artemis catalog](https://github.com/built-for-devs/artemis) over its MCP. Claude users run Artemis through that MCP: they connect Quiver in Claude, ask for work in plain words, and put recurring work on Claude scheduled tasks. They need nothing from this repo.
 
@@ -238,6 +238,7 @@ The config file is searched in this order: `--config`, `ARTEMIS_CONFIG`, `./arte
 | `connectors` | Outbound connectors used by carry-out. LinkedIn needs `linkedinAuthor` (`urn:li:person:<id>` or `urn:li:organization:<id>`); `linkedinVersion` defaults to `202611`. Email needs `emailFrom`; `emailLists` names the recipient lists the agent may email, besides addresses already in Quiver context or integrations. `governance` is below. |
 | `treg` | Optional. Unlocks the data adapter. |
 | `notify.webhook` | Slack-compatible incoming webhook, sent as `{ "text": ... }`. |
+| `bugReports` | `mode`: `ask` (default), `auto` or `off`, and `maxPerDay` (default 10). See [Bug reports](#bug-reports). |
 | `logs` | `dir` (default `runs`), `retentionDays` (default 30) and `content` (default `false`: model calls are logged as sizes and sha256 hashes; `true` logs prompts and output). |
 | `http.timeoutMs` | Timeout for every outbound HTTP call: connectors, Treg, notify, governance and Quiver (default 30000). |
 | `vercel.plan` | `hobby` (default) or `pro`. |
@@ -347,6 +348,7 @@ Run from a built checkout as `node dist/src/cli.js <command>`, `npm run artemis 
 | `schedule install [--dry-run \| --uninstall]` | Writes the host's scheduler config for every scheduled job and for carry-out. `--dry-run` prints each file and command and writes nothing. This is the only command that writes outside `runs/`. |
 | `report` | Per skill: how often answers matched the recommendation, the average score, the five lowest-scoring skills, and spend today and this month. |
 | `logs <run_id> [--follow]` | Prints a run log from the local `runs/` folder. `--follow` tails a running job and stops when the job's root span is written. |
+| `report-bug [--dry-run] [--run <run_id>]` | Prints the bug report prepared for the last failed run (or `--run`), read from the local run logs: the exact `report_bug` payload and the GitHub issue link. `--dry-run` sends nothing. Without it, the report is sent now. |
 | `eval <skill> \| --all [--fixtures <dir>]` | Runs a skill's evals from the catalog checkout in `ARTEMIS_SKILLS_DIR` against the fixture workspace (`fixtures/workspace/`, or `--fixtures`) and grades each assertion. Needs a model key. |
 
 `schedule install` writes these targets by host:
@@ -497,6 +499,41 @@ Every run emits one trace: a root span for the job, and a child span for each st
 - **Nothing configured.** On local and Railway, each run writes `runs/<job>/<run_id>.jsonl`, pruned after 30 days. On Vercel and Netlify the same lines go to stdout and the host's log stream. Nothing is sent elsewhere. `run_finished` writes the finding, status, cost and, on failure, the failed step and error.
 - **What is logged.** Timings, tool names and Quiver ids, plus prompts and model output when `logs.content` is `true`. Keys and tokens are redacted before anything is written. Connector data is logged as ids and counts, never as payloads.
 - **OpenTelemetry.** With `OTEL_EXPORTER_OTLP_ENDPOINT` set, the same spans and logs also export over OTLP/HTTP to any OTLP backend. Only the OpenTelemetry SDK is used.
+
+## Bug reports
+
+When the agent hits what looks like a product bug, it prepares a report for Built for Devs. These count as bugs:
+
+- a Quiver tool returns an error that is not one of its documented refusals (`missing_sections`, door limits, a locked, paused or already-run job, not found, auth and rate limits are not bugs; nor are the model's own bad arguments)
+- a run fails for a reason other than a normal outcome (spend caps, auth failures, rate limits, timeouts, outages and refusals are normal)
+- the agent crashes with an uncaught exception
+- a run is refused with a reason that reads like a server fault
+
+Each report names an area: `quiver` for Quiver tool errors and refusals, `artemis` for skill or catalog problems such as an unusable `get_skill` payload, `artemis-agent` for the agent itself, and `unknown` for anything else (a client job's own `pre` step, for one).
+
+**What is sent.** A title, the area, the kind (`tool_error`, `run_failed`, `crash` or `refusal`), the tool, skill and job names, the error message, short details (the step, the error type and, for the agent's own code, stack frames trimmed to paths inside the package), the catalog, agent and Node.js versions, and a fingerprint. The fingerprint hashes the area, kind, tool, skill or job, and the error with ids, numbers, timestamps and URLs removed, so the same bug has the same fingerprint everywhere. Prompts, model output, workspace content and connector data are never part of a report.
+
+**What is stripped first.** Every key and token in the config, and key shapes (`sk-`, `ghp_`, `xox`, `Bearer` and others); `Authorization` values; emails; URLs with credentials and secret query parameters; long base64 and hex strings; your Quiver workspace host; home folder paths; and product and company names from the config (repo owners and names, the sender domain) and from Quiver's context (name fields, the org slug, the subject of the positioning statement). Then a leak scan checks the result for all of the above, plus private key blocks, AWS access keys and JWTs. A hit blocks the report: nothing is sent, and the run log records `bug.blocked` with the rule that matched, never the value.
+
+**Modes.** Set `bugReports.mode` in `artemis.config.ts`:
+
+| Mode | What happens |
+|---|---|
+| `ask` (default) | A `yes_no` decision in Quiver, "Report this bug to Built for Devs?", with the redacted report as its summary. A yes is carried out by the next carry-out cycle, which calls `report_bug` with exactly that report, after redacting and scanning it again. |
+| `auto` | The report is filed with Quiver's `report_bug` when the run ends. |
+| `off` | Nothing is captured or sent. |
+
+The same fingerprint is reported at most once in 7 days, and at most `bugReports.maxPerDay` reports go out a day. On local and Railway hosts this is kept in `runs/bug-reports.json` (the `logs.dir` folder); on Vercel and Netlify it lasts one invocation, and Quiver's own dedupe by fingerprint and the decision's `idempotency_key` (`bug:<fingerprint>`) stop repeats.
+
+**Without `report_bug`.** A Quiver that does not serve `report_bug` (the open-source server, for one) gets a draft instead: the redacted report goes into the run log as a `bug.report` event, and the agent prints a prefilled new-issue link for `built-for-devs/quiver`, `built-for-devs/artemis` or `built-for-devs/artemis-agent`. The agent never calls GitHub; you open the link and file it.
+
+**Check before you trust it.** `npx artemis doctor` shows the mode and whether Quiver serves `report_bug`. `npx artemis report-bug --dry-run` prints the exact payload prepared for the last failed run, and sends nothing.
+
+**Turn it off.**
+
+```ts
+bugReports: { mode: "off" },
+```
 
 ## Governance adapter (optional)
 
