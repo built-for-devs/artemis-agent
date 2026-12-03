@@ -1,15 +1,17 @@
 // Prints how the bug-report redactor handles each attack string from the security review:
 // PASS when no leak survives and every kept phrase does. `--round 3` runs the third round's
-// cases and times redact and scan on 16 KB pathological inputs. The same script runs on older
+// cases (`--round cli` the command-line flag cases) and times redact and scan on 16 KB pathological inputs. The same script runs on older
 // code (for the PR's before/after table), so it only uses what every version exports.
 import * as redaction from "../src/bugs/redact.ts";
 import { parseConfig } from "../src/config.ts";
 import { ATTACK_CONFIG, ATTACK_CONTEXT, ATTACKS } from "../tests/fixtures/bug-attacks.ts";
+import { CLI_ATTACKS } from "../tests/fixtures/bug-attacks-cli.ts";
 import { PATHOLOGICAL, R3_ATTACKS, R3_CONTEXT_EXTRA } from "../tests/fixtures/bug-attacks-r3.ts";
 
-const round3 = process.argv.includes("--round") && process.argv[process.argv.indexOf("--round") + 1] === "3";
+const round = process.argv.includes("--round") ? process.argv[process.argv.indexOf("--round") + 1] : "2";
+const round3 = round === "3";
 const context = round3 ? { ...ATTACK_CONTEXT, ...R3_CONTEXT_EXTRA } : ATTACK_CONTEXT;
-const attacks = round3 ? R3_ATTACKS : ATTACKS;
+const attacks = round === "cli" ? CLI_ATTACKS : round3 ? R3_ATTACKS : ATTACKS;
 const config = parseConfig({ models: { keys: { anthropic: "sk-ant-test-key-0000000000" } }, ...ATTACK_CONFIG });
 // domainsFrom exists only after the round 2 fixes.
 const domainsFrom = (redaction as { domainsFrom?: typeof redaction.domainsFrom }).domainsFrom;

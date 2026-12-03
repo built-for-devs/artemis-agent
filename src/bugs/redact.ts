@@ -34,7 +34,7 @@ const CUT_MARK = " [cut at 16 KB]";
 
 /** What the redactor strips, in words: the README and the fallback issue footer use this. */
 export const STRIPPED =
-  "Stripped before this report left the machine: keys and tokens from the config and key shapes (Stripe, GitHub, Slack, SendGrid, OpenAI, Anthropic, Google, Resend), PEM blocks and Slack webhook paths; Authorization, Cookie, Set-Cookie and x-api-key values; URL parameters and key=value, key: value and JSON pairs (escaped or not) whose name looks secret; URL credentials; emails; base64 and hex runs of 24 or more characters; IP addresses; phone numbers; the Quiver workspace host; the client's domains and subdomains and internal hostnames; file paths and ~user paths; quoted values; and product, company, customer, competitor and case-study names from the config and Quiver's context, including spaced, split and affixed spellings.";
+  "Stripped before this report left the machine: keys and tokens from the config and key shapes (Stripe, GitHub, Slack, SendGrid, OpenAI, Anthropic, Google, Resend), PEM blocks and Slack webhook paths; Authorization, Cookie, Set-Cookie and x-api-key values; values of credential command-line flags (-u and --user, --password, --pass, --token, --secret, --api-key, --key, -p after mysql, mysqldump, mysqladmin and mariadb) and PGPASSWORD; URL parameters and key=value, key: value and JSON pairs (escaped or not) whose name looks secret; URL credentials; emails; base64 and hex runs of 24 or more characters; IP addresses; phone numbers; the Quiver workspace host; the client's domains and subdomains and internal hostnames; file paths and ~user paths; quoted values; and product, company, customer, competitor and case-study names from the config and Quiver's context, including spaced, split and affixed spellings.";
 
 const SECRET_WORD = "(?:secret|token|pass|pwd|creds?|credential|private|key|sig|signature|auth|session|cookie|pat(?![a-z]))";
 const NAME_CH = "[A-Za-z0-9_.-]{0,64}";
@@ -46,6 +46,15 @@ const PEM_BLOCK = /-----BEGIN [A-Z0-9 ]{1,60}-----[\s\S]{0,12000}?-----END [A-Z0
 const PEM_OPEN = /-----BEGIN [A-Z0-9 ]{1,60}-----[\s\S]*$/;
 const PEM_HEADER = /-----(?:BEGIN|END) [A-Z0-9 ]{1,60}-----/;
 const HEADER = /\b(authorization|proxy-authorization|x-api-key|x-auth-token|set-cookie|cookie)(["']?\s{0,8}[:=]\s{0,8})[^\n]*/gi;
+/** A shell argument: quoted, or a run of non-space characters. */
+const ARG = `("[^"\\n]{0,1024}"|'[^'\\n]{0,1024}'|[^\\s"']{1,1024})`;
+/** Credential flags in "--flag value" and "--flag=value" forms (hosted Quiver's CLI-flag rule); -u takes the whole user:pass. */
+const CLI_FLAG = new RegExp(`(^|[\\s;|&(])(-u|--user|--password|--pass|--token|--secret|--api-key|--key)(=|[ \\t]{1,8})(?!-)${ARG}`, "g");
+/** A MySQL-family command, up to the end of that command. Only there is -p a password; elsewhere it is a port. */
+const MYSQL_COMMAND = /\b(?:mysql|mysqldump|mysqladmin|mariadb)\b[^\n;|&]{0,2048}/g;
+const MYSQL_P_SPACED = new RegExp(`(\\s-p[ \\t]{1,8})(?!-)${ARG}`, "g");
+const MYSQL_P_ATTACHED = /(\s-p)(?=[^\s-])\S{1,1024}/g;
+const PGPASSWORD = new RegExp(`\\b(PGPASSWORD=)${ARG}`, "g");
 const URL_PARAM = new RegExp(`([?&;]${PARAM_NAME}=)[^&\\s#"']{0,2048}`, "gi");
 const ESCAPED_JSON_PAIR = new RegExp(`(\\\\["']${SECRET_NAME}\\\\["']\\s{0,8}:\\s{0,8})(\\\\"(?:(?!\\\\")[^\\n]){0,2048}\\\\"|[^\\s,}\\]\\\\]{1,2048})`, "gi");
 const JSON_PAIR = new RegExp(`(["']${SECRET_NAME}["']\\s{0,8}:\\s{0,8})("(?:[^"\\\\\\n]|\\\\.){0,2048}"|'[^'\\n]{0,2048}'|[^\\s,}\\]]{1,2048})`, "gi");
@@ -288,6 +297,14 @@ export function createRedaction(input: RedactionInput): Redaction {
     { rule: "pem block", apply: (t) => t.replace(PEM_BLOCK, "[redacted]").replace(PEM_OPEN, "[redacted]") },
     { rule: "secret", apply: (t) => fragments.reduce((s, f) => s.split(f).join("[redacted]"), String(logRedact(t))) },
     { rule: "auth header", apply: (t) => t.replace(HEADER, "$1$2[redacted]") },
+    {
+      rule: "cli flag",
+      apply: (t) =>
+        t
+          .replace(CLI_FLAG, "$1$2$3[redacted]")
+          .replace(MYSQL_COMMAND, (cmd) => cmd.replace(MYSQL_P_SPACED, "$1[redacted]").replace(MYSQL_P_ATTACHED, "$1[redacted]"))
+          .replace(PGPASSWORD, "$1[redacted]"),
+    },
     { rule: "secret parameter", apply: (t) => t.replace(URL_PARAM, "$1[redacted]") },
     {
       rule: "secret pair",
