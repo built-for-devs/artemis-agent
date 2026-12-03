@@ -54,7 +54,7 @@ A job runs a skill and leaves its results in Quiver. Anything that would leave t
 
 ## Quick start
 
-1. **Check the prerequisites.** You need Node.js 22.15.0 or later, git, and a Quiver deployment that exposes the runner's tools, including `run_started` for run tracking and `create_decision` for results that need a human decision. Hosted Quiver and open-source Quiver both serve these tools, and `doctor` in step 4 confirms that your deployment has them. You also need the Artemis catalog through `list_skills` and `get_skill` or a [local catalog](#offline-and-air-gapped-use).
+1. **Check the prerequisites.** You need Node.js 22.18.0 or later, git, and a Quiver deployment that exposes the runner's tools, including `run_started` for run tracking and `create_decision` for results that need a human decision. Hosted Quiver and open-source Quiver both serve these tools, and `doctor` in step 4 confirms that your deployment has them. You also need the Artemis catalog through `list_skills` and `get_skill` or a [local catalog](#offline-and-air-gapped-use).
 
 2. **Clone and install.**
 
@@ -412,7 +412,7 @@ The deploy webhook is `POST /api/hooks/deploy` on every hosted target. It accept
 
 A client repo can hold only its `jobs/` folder, `artemis.config.ts`, its host files and a README, and install the agent as a package pinned to a git ref. Nothing from this repo is copied into it. When npm installs the package from GitHub, the `prepare` script builds `dist/`. To update, change the ref in the client's `package.json` and run `npm install`.
 
-The client repo needs Node.js 22.18.0 or later and `"type": "module"`. The agent loads the client's TypeScript job and config files with Node's built-in type stripping, so there is no build step in the client.
+The client repo needs Node.js 22.18.0 or later and `"type": "module"`. The agent loads the client's TypeScript job and config files with Node's built-in type stripping, so there is no build step in the client. On Node.js 22.15 to 22.17, set `NODE_OPTIONS=--experimental-strip-types` in the environment that runs the agent. Node's one-time "Type Stripping is an experimental feature" warning is dropped before a TypeScript file loads, so it does not reach run logs; every other warning is kept.
 
 ```sh
 mkdir my-artemis && cd my-artemis
@@ -437,7 +437,7 @@ export default defineConfig({
 });
 ```
 
-So does each job, for example `jobs/daily-review.ts`:
+Each job file imports from the package too. For example, `jobs/daily-review.ts`:
 
 ```ts
 import { defineJob, localDate } from "artemis-agent";
@@ -467,12 +467,16 @@ npx artemis schedule install --dry-run
 
 `npx artemis jobs` prints the config file and jobs folder in use. Jobs load from `ARTEMIS_JOBS_DIR`, then the config's `jobsDir`, then `./jobs`. The agent's own shipped jobs are not in the package.
 
+Every `.ts`, `.mts`, `.js` or `.mjs` file in the jobs folder is loaded as a job, except names that start with `_` or `.` (helpers the jobs import, such as `jobs/_helpers.ts`), test files (`*.test.*`, `*.spec.*`), declaration files (`*.d.ts`) and anything that is not a file. The same rule applies in this checkout.
+
+The agent counts as installed when its package folder is inside a `node_modules` folder. A `file:` dependency is a link to a checkout, so it runs as that checkout, with its own jobs and config. `artemis eval` needs `--fixtures <dir>` in a client repo, because the package ships no fixture workspace.
+
 `schedule install` in a client repo points the host files at the package:
 
 | Host | What changes |
 |---|---|
-| local | Each launchd or cron entry runs `cd <client repo> && exec ./node_modules/.bin/artemis run <job>`. |
-| vercel | `api/cron/[job].js` and `api/hooks/deploy.js` re-export `artemis-agent/hosts/vercel`. `includeFiles` bundles `artemis.config.ts`, the jobs folder and `node_modules/artemis-agent`, since both files load by dynamic import. No `buildCommand` is added. Vercel takes the Node.js major from the client's `engines.node`; `npm pkg set engines.node=24.x` selects one that strips types by default. |
+| local | Each launchd or cron entry runs `cd <client repo> && exec node <package>/dist/src/cli.js run <job>`, where `<package>` is the absolute path npm installed the package to (the file the `artemis` bin links to), so a package hoisted to a workspace root still runs. |
+| vercel | `api/cron/[job].js` and `api/hooks/deploy.js` re-export `artemis-agent/hosts/vercel`. `includeFiles` bundles `artemis.config.ts`, the jobs folder and `node_modules/artemis-agent`, since both files load by dynamic import. Vercel caps `includeFiles` at 256 characters; `schedule install` fails and writes nothing when the glob is longer. No `buildCommand` is added. Vercel takes the Node.js major from the client's `engines.node`; `npm pkg set engines.node=24.x` selects one that strips types by default. |
 | netlify | The functions import `artemis-agent/hosts/netlify`, and `included_files` lists the same three paths. The managed block has no `[build]` command. |
 | railway | Start command `node node_modules/artemis-agent/dist/src/hosts/railway/server.js`. |
 
@@ -514,7 +518,7 @@ Start with `node dist/src/cli.js doctor`. Every `FAIL` line names the service an
 |---|---|
 | `artemis config is invalid` with `quiver.key` or `models.keys` | `QUIVER_AGENT_KEY` or the key for `models.provider` isn't set in this shell. Export it, or add it to the profile your scheduler's login shell reads. |
 | `No artemis.config.ts found` | Run from the checkout or the client repo, or pass `--config` or `ARTEMIS_CONFIG`. |
-| `... is TypeScript, and Node.js ... does not strip types` | A client repo's job or config file needs Node.js 22.18.0 or later. Upgrade Node, or run with `--experimental-strip-types`. |
+| `... is TypeScript, and Node.js ... does not strip types` | A TypeScript job or config file needs Node.js 22.18.0 or later. Upgrade Node, or on 22.15 to 22.17 set `NODE_OPTIONS=--experimental-strip-types`. |
 | `no jobs folder at ...` | Create `jobs/` in the working directory, or set `jobsDir` or `ARTEMIS_JOBS_DIR`. |
 | `FAIL quiver reachable with the agent key: auth quiver` (401) | The key is wrong, revoked or not an MCP key. Create an agent key in **Settings → API tokens** and check `QUIVER_MCP_URL` ends in `/api/mcp`. |
 | `FAIL quiver Part 1 tools listed: missing: ...` | The Quiver deployment is older than the runner. Upgrade it; Hosted Quiver serves every tool. |
@@ -531,7 +535,7 @@ Still stuck? Open an [issue](https://github.com/built-for-devs/artemis-agent/iss
 
 ## Development
 
-Requires Node.js 22.15.0 or later (`engines.node` is `>=22.15.0`). CI tests on Node.js 22. Running the TypeScript sources directly (`node src/cli.ts`) needs Node.js 22.18.0 or later. The build emits runnable JavaScript for older versions.
+Requires Node.js 22.18.0 or later (`engines.node` is `>=22.18.0`), the first 22.x release that strips TypeScript types by default. CI tests on Node.js 22. The built checkout (`node dist/src/cli.js`) also runs on 22.15 to 22.17, where npm warns `EBADENGINE` on install; TypeScript job or config files there need `NODE_OPTIONS=--experimental-strip-types`.
 
 ```sh
 npm ci
