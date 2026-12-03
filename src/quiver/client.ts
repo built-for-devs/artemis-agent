@@ -92,6 +92,14 @@ export function unwrapList(value: unknown, key: string): unknown[] {
   return [];
 }
 
+/** A tool error Quiver returned: from a call the model made, or from the agent's own code. */
+export interface ToolErrorEvent {
+  tool: string;
+  message: string;
+  via: "model" | "code";
+}
+export type ToolErrorListener = (event: ToolErrorEvent) => void;
+
 const RATE_TEXT = /\b(429|too many requests|rate limit(ed)?)\b/i;
 const AUTH_TEXT = /\b(401|403|unauthori[sz]ed|forbidden|invalid api key|invalid token)\b/i;
 const NETWORK = /(ECONNREFUSED|ENOTFOUND|ETIMEDOUT|EAI_AGAIN|fetch failed|network|socket hang up|request timed out|timed out after)/i;
@@ -101,6 +109,7 @@ export class QuiverClient {
   private toolCache: ToolInfo[] | undefined;
   /** Every tool name actually invoked, for tests and the run log. */
   readonly calls: string[] = [];
+  private readonly toolErrorListeners = new Set<ToolErrorListener>();
 
   private readonly sleep: Sleep;
   /** Whether a 429 wait of ms still fits (set by the run or cycle holding a lock). */
@@ -139,6 +148,29 @@ export class QuiverClient {
     return err instanceof Error ? err : new Error(message);
   }
 
+  /** Calls fn with every tool error Quiver returns (bug capture); returns the unsubscribe. */
+  onToolError(fn: ToolErrorListener): () => void {
+    this.toolErrorListeners.add(fn);
+    return () => this.toolErrorListeners.delete(fn);
+  }
+
+  /** Tells listeners about a tool error; a listener that throws never breaks the call. */
+  private notifyToolError(event: ToolErrorEvent): void {
+    for (const fn of this.toolErrorListeners) {
+      try {
+        fn(event);
+      } catch {
+        // Bug capture must never change what a tool call returns.
+      }
+    }
+  }
+
+  /** A response Quiver should not have sent: an error for the caller, and a tool error for listeners. */
+  private malformed(tool: string, message: string): QuiverToolError {
+    this.notifyToolError({ tool, message, via: "code" });
+    return new QuiverToolError(tool, message);
+  }
+
   /** Tools the server lists, minus the ones the agent never calls. */
   async listTools(): Promise<ToolInfo[]> {
     if (!this.toolCache) {
@@ -157,14 +189,15 @@ export class QuiverClient {
     return (this.toolCache ?? []).map((t) => t.name);
   }
 
-  async call(name: string, args: Record<string, unknown> = {}): Promise<unknown> {
+  /** Calls a tool. via "model" marks a call the model made (its errors are judged differently by bug capture). */
+  async call(name: string, args: Record<string, unknown> = {}, opts: { via?: "model" | "code" } = {}): Promise<unknown> {
     if (isForbidden(name)) throw new ForbiddenToolError(name);
     this.calls.push(name);
     // A 429 backs off 1 then 5 minutes (same policy as carry-out), then fails.
-    return withBackoff(() => this.callOnce(name, args), { sleep: this.sleep, canWait: (ms) => this.canWait(ms) });
+    return withBackoff(() => this.callOnce(name, args, opts.via ?? "code"), { sleep: this.sleep, canWait: (ms) => this.canWait(ms) });
   }
 
-  private async callOnce(name: string, args: Record<string, unknown>): Promise<unknown> {
+  private async callOnce(name: string, args: Record<string, unknown>, via: "model" | "code"): Promise<unknown> {
     let res;
     try {
       res = await this.conn.callTool(name, args);
@@ -174,6 +207,7 @@ export class QuiverClient {
     if (res.isError) {
       if (AUTH_TEXT.test(res.text)) throw new AuthError("quiver", 403, `auth quiver: ${name}: ${res.text}`);
       if (RATE_TEXT.test(res.text)) throw new RateLimitError("quiver", undefined, `rate limited by quiver: ${name}: ${res.text}`);
+      this.notifyToolError({ tool: name, message: res.text || "tool error", via });
       throw new QuiverToolError(name, res.text || "tool error");
     }
     return res.structured ?? parseJson(res.text);
@@ -230,7 +264,7 @@ export class QuiverClient {
       return { status: "refused", reason: String(r["reason"] ?? "refused"), expiredRunIds };
     }
     const runId = (r["run_id"] ?? r["id"]) as string | undefined;
-    if (!runId) throw new QuiverToolError("run_started", `no run_id in response: ${JSON.stringify(raw)}`);
+    if (!runId) throw this.malformed("run_started", `no run_id in response: ${JSON.stringify(raw)}`);
     return { status: "started", runId, expiredRunIds };
   }
 
@@ -296,7 +330,7 @@ export class QuiverClient {
   async spend(period: SpendPeriod): Promise<number> {
     const raw = (await this.call("spend", { period })) as Record<string, unknown> | number | null;
     const value = typeof raw === "number" ? raw : Number(raw?.["total_usd"] ?? raw?.["cost_usd"]);
-    if (!Number.isFinite(value) || value < 0) throw new QuiverToolError("spend", `no total_usd in response: ${JSON.stringify(raw)}`);
+    if (!Number.isFinite(value) || value < 0) throw this.malformed("spend", `no total_usd in response: ${JSON.stringify(raw)}`);
     return value;
   }
 
@@ -310,7 +344,7 @@ export class QuiverClient {
     if (options) args["options"] = options.map((label) => ({ key: optionKey(label), label }));
     const raw = (await this.call("create_decision", args)) as Record<string, unknown> | null;
     const id = (raw?.["id"] ?? (raw?.["decision"] as Record<string, unknown> | undefined)?.["id"]) as string | undefined;
-    if (!id) throw new QuiverToolError("create_decision", `no id in response: ${JSON.stringify(raw)}`);
+    if (!id) throw this.malformed("create_decision", `no id in response: ${JSON.stringify(raw)}`);
     return id;
   }
 

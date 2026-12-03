@@ -208,7 +208,7 @@ export async function buildRegistry(opts: RegistryOptions): Promise<ToolRegistry
   for (const tool of await opts.quiver.listTools()) {
     if (!allowed.has(tool.name)) continue;
     reg.add({ name: tool.name, description: tool.description, inputSchema: stripSchema(tool.inputSchema) }, (input) =>
-      opts.quiver.call(tool.name, input),
+      opts.quiver.call(tool.name, input, { via: "model" }),
     );
   }
 

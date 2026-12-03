@@ -29,6 +29,9 @@ export function attemptMs(plan: CarryPlan, opts: { callTimeoutMs: number; rerunM
       return opts.rerunMs(plan.skill);
     case "resume_job":
       return opts.callTimeoutMs;
+    case "report_bug":
+      // get_context, the tool list and report_bug itself.
+      return 3 * opts.callTimeoutMs;
     case "complete_no":
     case "invalid":
       return opts.callTimeoutMs;

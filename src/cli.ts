@@ -1,9 +1,12 @@
 #!/usr/bin/env node
-// artemis: doctor, jobs, run, carryout, schedule install, report, logs, eval.
+// artemis: doctor, jobs, run, carryout, schedule install, report, logs, eval, report-bug.
 import { existsSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { Command } from "commander";
+import { reportCliCrash } from "./bugs/crash.ts";
+import { BugReporter } from "./bugs/reporter.ts";
 import { doctor, formatChecks } from "./commands/doctor.ts";
+import { formatBugPreview, lastBugReport } from "./commands/report-bug.ts";
 import { findRunLog, followLog, printLog } from "./commands/logs.ts";
 import { buildReport, formatReport } from "./commands/report.ts";
 import { findConfigFile, loadConfig } from "./config.ts";
@@ -150,7 +153,44 @@ program
     process.exitCode = failed > 0 ? 1 : 0;
   });
 
-program.parseAsync(process.argv).catch((err: unknown) => {
-  process.stderr.write(`${errorMessage(err)}\n`);
-  process.exitCode = 1;
-});
+program
+  .command("report-bug")
+  .description("show, or send, the bug report prepared for the last failed run (from the local run logs)")
+  .option("--dry-run", "print exactly what would be sent; send nothing")
+  .option("--run <runId>", "a specific run instead of the last failed one")
+  .action(async (opts: { dryRun?: boolean; run?: string }) => {
+    const cfg = await config();
+    const dir = resolve(cfg.logs.dir);
+    const found = lastBugReport(dir, opts.run);
+    if (!found) {
+      out(`no failed run with a log in ${dir}`);
+      process.exitCode = 1;
+      return;
+    }
+    out(formatBugPreview(found, cfg));
+    if (opts.dryRun || !found.report) return;
+    if (cfg.bugReports.mode === "off") {
+      out("bugReports.mode is off; nothing sent.");
+      return;
+    }
+    const quiver = await connectQuiver(cfg);
+    try {
+      const res = await new BugReporter({ config: cfg, quiver, print: out }).send(found.report);
+      out(`Sent: ${res.outcome}${res.resultUrl ? ` ${res.resultUrl}` : ""}`);
+    } finally {
+      await quiver.close();
+    }
+  });
+
+/** An exception that escaped a command is an agent crash: report it, then exit 1. */
+async function crashed(err: unknown, uncaught: boolean): Promise<never> {
+  process.stderr.write(`${uncaught && err instanceof Error && err.stack ? err.stack : errorMessage(err)}\n`);
+  await reportCliCrash(err, { loadConfig: config, connect: (cfg) => connectQuiver(cfg) }).catch(() => undefined);
+  // A connection still open after the report's timeout must not keep the process alive.
+  process.exit(1);
+}
+
+process.on("uncaughtException", (err) => void crashed(err, true));
+process.on("unhandledRejection", (err) => void crashed(err, true));
+
+program.parseAsync(process.argv).catch((err: unknown) => crashed(err, false));
