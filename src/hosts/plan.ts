@@ -1,7 +1,7 @@
 // What `artemis schedule install` writes, as a plan of files and commands, so --dry-run
 // can print exactly what a real install does.
 import { existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
-import { dirname, isAbsolute, join, relative } from "node:path";
+import { dirname, isAbsolute, join, relative, sep } from "node:path";
 import { execFileSync } from "node:child_process";
 import type { ArtemisConfig } from "../config.ts";
 import type { JobDefinition } from "../job.ts";
@@ -52,7 +52,7 @@ export const CHECKOUT_LAYOUT: PackageLayout = Object.freeze({ asDependency: fals
 /** A path relative to `cwd` with forward slashes, or undefined when it lies outside `cwd`. */
 export function insideCwd(cwd: string, path: string): string | undefined {
   const rel = relative(cwd, path).split("\\").join("/");
-  if (rel === "" || rel.startsWith("..") || isAbsolute(rel)) return undefined;
+  if (rel === "" || rel === ".." || rel.startsWith(`..${sep}`) || isAbsolute(rel)) return undefined;
   return rel;
 }
 
