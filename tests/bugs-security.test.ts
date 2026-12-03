@@ -81,15 +81,16 @@ const multiLine = {
 };
 
 describe("auto mode sends only structured fields", () => {
-  it("first line of the error, normalized, the error type and package frames; no free-form details", async () => {
+  it("the error type and package frames; no message and no free-form details", async () => {
     const { fake, client } = await fakeQuiver();
     const calls = serveReportBug(fake);
     const { reporter } = reporterFor(client, "auto", {}, fake);
     reporter.capture(multiLine);
     await reporter.flush();
     const sent = BugReportSchema.parse(calls[0]);
-    expect(sent.error).toBe(normalizeError("Cannot read properties of undefined (reading [value]) at row 42"));
-    expect(sent.error).not.toContain("second line");
+    // Round 3: auto sends the error class, never the message line.
+    expect(sent.error).toBe("TypeError");
+    expect(sent.title).toBe("s run failed at agent: TypeError");
     expect(sent.details).toBe("Step: agent\nError type: TypeError\nStack:\nat planDecisions (dist/src/runner/skill.js:240:31)");
     expect(JSON.stringify(sent)).not.toMatch(/globex|hello from|mine\.js|\/srv/i);
   });

@@ -1,8 +1,9 @@
 // Captures bugs during a run and reports them when the run ends. Nothing leaves the machine
 // before it is redacted and passes the leak scan, and nothing is sent unless Quiver's context
 // was read and gave names to strip. Then, by bugReports.mode:
-//   auto  report_bug is called directly, with structured fields only: the error's first line,
-//         normalized, its type, the step and the package's own stack frames
+//   auto  report_bug is called directly, with structured fields only: the error type or class,
+//         its code, the tool, skill and job names, the step, the package's own stack frames and
+//         the fingerprint; never the message, since quoting cannot be trusted to find echoed content
 //   ask   a yes_no decision carries the report (with the full redacted error, for a person to
 //         read); carry-out calls report_bug on a yes
 //   off   nothing is captured
@@ -20,7 +21,7 @@ import { classify, firstLine, type BugDraft, type BugEvent } from "./classify.ts
 import { BugReportResultSchema, BugReportSchema, DETAILS_MAX, ERROR_MAX, REPORT_BUG_SKILL, REPORT_BUG_TOOL, TITLE_MAX, TITLE_MIN, type BugReport } from "./contract.ts";
 import { newIssueUrl } from "./fallback.ts";
 import { fingerprintOf, normalizeError } from "./fingerprint.ts";
-import { createRedaction, domainsFrom, namesFrom, namesFromContext, type Redaction, type RedactionInput } from "./redact.ts";
+import { createRedaction, domainsFrom, MAX_REDACT_INPUT, namesFrom, namesFromContext, type Redaction, type RedactionInput } from "./redact.ts";
 import { defaultBugStore, reserve, settle, type BugStore } from "./store.ts";
 
 export const REPORT_QUESTION = "Report this bug to Built for Devs?";
@@ -105,6 +106,7 @@ function structuredDetails(draft: BugDraft): string | undefined {
     ...(draft.step ? [`Step: ${draft.step}`] : []),
     ...(draft.source ? [`Source: ${draft.source}`] : []),
     ...(draft.errorType ? [`Error type: ${draft.errorType}`] : []),
+    ...(draft.code ? [`Code: ${draft.code}`] : []),
     ...(draft.frames && draft.frames.length > 0 ? ["Stack:", ...draft.frames] : []),
   ];
   return lines.length > 0 ? lines.join("\n") : undefined;
@@ -169,7 +171,7 @@ export class BugReporter {
         }
         if (done.has(report.fingerprint)) continue;
         done.add(report.fingerprint);
-        outcomes.push(await this.handle(report, state.redaction, served));
+        outcomes.push(await this.handle(report, state.redaction, served, !state.unusable));
       }
       return outcomes;
     } catch (err) {
@@ -222,7 +224,7 @@ export class BugReporter {
     }
   }
 
-  private async handle(report: BugReport, redaction: Redaction, served: boolean): Promise<BugOutcome> {
+  private async handle(report: BugReport, redaction: Redaction, served: boolean, namesStripped: boolean): Promise<BugOutcome> {
     const fingerprint = report.fingerprint;
     const hit = redaction.scan(scanText(report));
     if (hit) {
@@ -240,7 +242,7 @@ export class BugReporter {
       this.log("bug.skipped", { fingerprint, reason: gate });
       return { fingerprint, outcome: gate };
     }
-    const outcome = await this.dispatch(report, served);
+    const outcome = await this.dispatch(report, served, namesStripped);
     try {
       settle(this.store, fingerprint, outcome.outcome);
     } catch (err) {
@@ -249,7 +251,7 @@ export class BugReporter {
     return outcome;
   }
 
-  private async dispatch(report: BugReport, served: boolean): Promise<BugOutcome> {
+  private async dispatch(report: BugReport, served: boolean, namesStripped: boolean): Promise<BugOutcome> {
     const fingerprint = report.fingerprint;
     const quiver = this.opts.quiver;
     if (served && quiver) {
@@ -275,23 +277,28 @@ export class BugReporter {
         this.log("bug.send_failed", { fingerprint, error: errorMessage(err) }, "warn");
       }
     }
-    return { fingerprint, outcome: "drafted", issueUrl: this.draft(report) };
+    return { fingerprint, outcome: "drafted", issueUrl: this.draft(report, namesStripped) };
   }
 
   /** Writes the report to the run log and prints the prefilled issue link. */
-  private draft(report: BugReport): string {
-    const issueUrl = newIssueUrl(report);
-    this.log("bug.report", { outcome: "drafted", report, issue_url: issueUrl });
+  private draft(report: BugReport, namesStripped = true): string {
+    const issueUrl = newIssueUrl(report, { namesStripped });
+    this.log("bug.report", { outcome: "drafted", report, issue_url: issueUrl, names_stripped: namesStripped });
     const print = this.opts.print ?? ((line: string) => process.stderr.write(`${line}\n`));
-    print(`artemis: drafted a bug report (${report.fingerprint}); it was not sent. Read it, then file it here if you want to: ${issueUrl}`);
+    const caveat = namesStripped ? "" : " Quiver's context was not available, so names from Quiver's context were not stripped.";
+    print(`artemis: drafted a bug report (${report.fingerprint}); it was not sent.${caveat} Read it, then file it here if you want to: ${issueUrl}`);
     return issueUrl;
   }
 
-  /** The report for a draft. In auto mode the error is its first line, normalized; ask keeps the whole redacted error. */
+  /**
+   * The report for a draft. Auto sends no message at all: its error is the error type and code.
+   * Ask keeps the whole redacted error, for the person who approves it.
+   */
   private build(draft: BugDraft, redaction: Redaction): BugReport {
-    const redacted = redaction.redact(draft.error || "(no message)");
+    const redacted = redaction.redact((draft.error || "(no message)").slice(0, MAX_REDACT_INPUT));
     const line = normalizeError(firstLine(redacted)) || "(no message)";
-    const error = this.mode === "auto" ? line : redacted;
+    const structured = [draft.errorType ?? draft.kind, draft.code].filter(Boolean).join(" ");
+    const error = this.mode === "auto" ? structured : redacted;
     const details = structuredDetails(draft);
     const versions = {
       ...(this.catalogVersion ? { quiver_catalog: this.catalogVersion } : {}),
@@ -299,7 +306,7 @@ export class BugReporter {
       node: process.version,
     };
     const raw: BugReport = {
-      title: `${draft.summary}: ${this.mode === "auto" ? line : firstLine(redacted)}`,
+      title: `${draft.summary}: ${this.mode === "auto" ? structured : firstLine(redacted)}`,
       area: draft.area,
       kind: draft.kind,
       ...(draft.tool ? { tool: draft.tool } : {}),
@@ -318,7 +325,7 @@ export class BugReporter {
 
   /** A new report with every string redacted and cut to report_bug's limits. */
   private redactReport(report: BugReport, redaction: Redaction): BugReport {
-    const r = (s: string | undefined, max: number) => (s === undefined ? undefined : clamp(redaction.redact(s), max));
+    const r = (s: string | undefined, max: number) => (s === undefined ? undefined : clamp(redaction.redact(s.slice(0, MAX_REDACT_INPUT)), max));
     let title = r(report.title, TITLE_MAX)!.replace(/\s+/g, " ");
     if (title.length < TITLE_MIN) title = `${report.kind}: ${title}`.padEnd(TITLE_MIN, ".");
     const tool = r(report.tool, 200);

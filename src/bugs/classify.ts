@@ -2,11 +2,14 @@
 // limits, spend caps, outages, timeouts, the model's own mistakes and the local environment
 // (system, filesystem and JSON errors, a client's own code) are not. A run failure or crash is
 // a bug only when it is a programming error (TypeError, ReferenceError, RangeError) or was
-// thrown inside the artemis-agent package. Pure: an event in, a draft (or null) out.
+// thrown inside the artemis-agent package; a programming error thrown in the client's own code
+// (its jobs or config) is area "unknown", not an artemis-agent bug. Pure: an event in, a draft
+// (or null) out.
 import { join, relative, sep } from "node:path";
 import { AuthError, ConfigError, DecisionRequiredError, GovernanceRefusedError, QuiverToolError, QuiverUnreachableError, RateLimitError, SkillLoadError, SkillsUnavailableError, SpendCapError, SpendUnavailableError, statusOf, TimeoutError } from "../errors.ts";
 import { packageRoot } from "../paths.ts";
 import { REPORT_BUG_TOOL, type BugArea, type BugKind } from "./contract.ts";
+import { MAX_REDACT_INPUT } from "./redact.ts";
 
 export type BugEvent =
   | { source: "tool_error"; tool: string; message: string; via: "model" | "code"; skill?: string | undefined; job?: string | undefined }
@@ -31,7 +34,32 @@ export interface BugDraft {
   /** "a tool call the model made" or "agent code". */
   source?: string | undefined;
   errorType?: string | undefined;
+  /** An error code (Node's code, Quiver's error code or an HTTP status), when there is one. */
+  code?: string | undefined;
   frames?: string[] | undefined;
+}
+
+const CODE_SHAPE = /^[A-Za-z0-9][A-Za-z0-9_.-]{0,48}$/;
+/** A code Quiver put in its error text: {"code":"internal_error"}, code=..., error_code: ... */
+const TEXT_CODE = /["']?(?:error_?code|errorCode|code)["']?\s{0,4}[:=]\s{0,4}["']?([A-Za-z][A-Za-z0-9_.-]{1,48})/;
+const TEXT_STATUS = /\b(?:status|http)\W{0,3}([1-5]\d\d)\b/i;
+
+/** The code in a tool error's text, or its HTTP status. */
+function codeInText(message: string): string | undefined {
+  return TEXT_CODE.exec(message)?.[1] ?? TEXT_STATUS.exec(message)?.[1];
+}
+
+/** An error object's code (string or number), or its HTTP status. */
+function codeOf(err: unknown): string | undefined {
+  const raw = (err as { code?: unknown } | null)?.code;
+  const code = typeof raw === "string" || typeof raw === "number" ? String(raw) : undefined;
+  if (code && CODE_SHAPE.test(code)) return code;
+  const status = statusOf(err);
+  return status === undefined ? undefined : String(status);
+}
+
+function clampText(s: string): string {
+  return s.length > MAX_REDACT_INPUT ? s.slice(0, MAX_REDACT_INPUT) : s;
 }
 
 /** Quiver answers that are working as designed. */
@@ -64,8 +92,9 @@ const NORMAL_REFUSAL_EXACT = /^(paused|locked|already_ran_today|refused)$/i;
  * True when a Quiver tool error is expected. A model-made call reports only a server fault:
  * anything else (bad arguments, a refusal, a missing id) is the model's to fix.
  */
-export function isExpectedToolError(tool: string, message: string, via: "model" | "code"): boolean {
+export function isExpectedToolError(tool: string, rawMessage: string, via: "model" | "code"): boolean {
   if (tool === REPORT_BUG_TOOL) return true;
+  const message = clampText(rawMessage);
   if (via === "model" && !SERVER_FAULT.test(message)) return true;
   if (VALIDATION.test(message) && !SERVER_FAULT.test(message)) {
     // create_decision's arguments come from the model's finish payload: its validation errors are the model's.
@@ -91,7 +120,7 @@ function isNormal(err: unknown): boolean {
   // Node system and filesystem errors: ENOENT, EACCES, EADDRINUSE, EPIPE...
   const code = (err as { code?: unknown } | null)?.code;
   if (typeof code === "string" && /^E[A-Z]+$/.test(code)) return true;
-  const message = err instanceof Error ? err.message : String(err);
+  const message = messageOf(err);
   return NETWORK.test(message) || /\brun refused\b/i.test(message);
 }
 
@@ -100,7 +129,7 @@ function isProgrammingError(err: unknown): boolean {
 }
 
 function messageOf(err: unknown): string {
-  return err instanceof Error ? err.message : String(err);
+  return clampText(err instanceof Error ? err.message : String(err));
 }
 
 interface Frame {
@@ -154,7 +183,8 @@ function firstLine(s: string): string {
   return (s.split("\n")[0] ?? "").trim();
 }
 
-function toolDraft(tool: string, message: string, ctx: { skill?: string | undefined; job?: string | undefined; step?: string | undefined }, source: string): BugDraft {
+function toolDraft(tool: string, rawMessage: string, ctx: { skill?: string | undefined; job?: string | undefined; step?: string | undefined }, source: string): BugDraft {
+  const message = clampText(rawMessage);
   return {
     summary: `${tool} returned an unexpected error`,
     area: tool === "get_skill" || tool === "list_skills" ? "artemis" : "quiver",
@@ -165,14 +195,20 @@ function toolDraft(tool: string, message: string, ctx: { skill?: string | undefi
     error: message,
     step: ctx.step,
     source,
+    errorType: "tool_error",
+    code: codeInText(message),
   };
 }
 
-/** A failure that is the agent's bug: a programming error (not in a client's pre step), or anything thrown inside the package. */
-function isAgentBug(err: unknown, step: string | undefined): boolean {
-  if (isNormal(err)) return false;
-  if (thrownInPackage(err)) return true;
-  return isProgrammingError(err) && step !== "pre";
+/**
+ * Where a failure belongs, or null when it is not a bug: anything thrown inside the package is
+ * the agent's; a programming error thrown in the client's own code (its jobs, its config) is
+ * "unknown"; anything else from outside the package is the client's environment.
+ */
+function bugArea(err: unknown): BugArea | null {
+  if (isNormal(err)) return null;
+  if (thrownInPackage(err)) return "artemis-agent";
+  return isProgrammingError(err) ? "unknown" : null;
 }
 
 function runFailed(event: Extract<BugEvent, { source: "run_failed" }>): BugDraft | null {
@@ -186,18 +222,20 @@ function runFailed(event: Extract<BugEvent, { source: "run_failed" }>): BugDraft
   if (err instanceof SkillLoadError) {
     const cause = err.cause;
     if (cause !== undefined && isNormal(unwrap(cause))) return null;
-    return { summary: `${subject} could not load its skill`, area: "artemis", kind: "run_failed", skill: event.skill, job: event.job, error: err.message, step: event.step, errorType: "SkillLoadError" };
+    return { summary: `${subject} could not load its skill`, area: "artemis", kind: "run_failed", skill: event.skill, job: event.job, error: messageOf(err), step: event.step, errorType: "SkillLoadError" };
   }
-  if (!isAgentBug(err, event.step)) return null;
+  const area = bugArea(err);
+  if (!area) return null;
   return {
     summary: `${subject} run failed at ${event.step}`,
-    area: "artemis-agent",
+    area,
     kind: isProgrammingError(err) ? "crash" : "run_failed",
     skill: event.skill,
     job: event.job,
     error: messageOf(err),
     step: event.step,
     errorType: err instanceof Error ? err.name : typeof err,
+    code: codeOf(err),
     frames: packageFrames(err),
   };
 }
@@ -211,15 +249,16 @@ export function classify(event: BugEvent): BugDraft | null {
       return runFailed(event);
     case "crash": {
       const err = unwrap(event.error);
-      if (!isAgentBug(err, undefined)) return null;
-      return { summary: "artemis-agent crashed", area: "artemis-agent", kind: "crash", skill: event.skill, job: event.job, error: messageOf(err), errorType: err instanceof Error ? err.name : typeof err, frames: packageFrames(err) };
+      const area = bugArea(err);
+      if (!area) return null;
+      return { summary: "artemis-agent crashed", area, kind: "crash", skill: event.skill, job: event.job, error: messageOf(err), errorType: err instanceof Error ? err.name : typeof err, code: codeOf(err), frames: packageFrames(err) };
     }
     case "refusal": {
-      const reason = event.reason.trim();
+      const reason = clampText(event.reason).trim();
       // Only a reason that reads like a server fault; paused, locked, limits and anything unfamiliar are left alone.
       if (!SERVER_FAULT.test(reason) || NORMAL_REFUSAL_EXACT.test(reason)) return null;
       const tool = event.tool ?? "run_started";
-      return { summary: `${tool} refused a run`, area: "quiver", kind: "refusal", tool, skill: event.skill, job: event.job, error: reason };
+      return { summary: `${tool} refused a run`, area: "quiver", kind: "refusal", tool, skill: event.skill, job: event.job, error: reason, errorType: "refusal", code: codeInText(reason) };
     }
   }
 }

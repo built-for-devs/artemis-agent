@@ -3,7 +3,8 @@
 // hosts with a disk, under a lock file and written atomically, so two processes cannot both
 // send the same report. On serverless hosts it is in memory for one invocation: there, Quiver's
 // own fingerprint dedupe and global cap are what hold.
-import { closeSync, existsSync, mkdirSync, openSync, readFileSync, renameSync, statSync, unlinkSync, writeFileSync, writeSync } from "node:fs";
+import { randomBytes } from "node:crypto";
+import { closeSync, existsSync, linkSync, mkdirSync, openSync, readFileSync, renameSync, statSync, unlinkSync, writeFileSync, writeSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import type { ArtemisConfig } from "../config.ts";
 import { hasDisk } from "../telemetry/index.ts";
@@ -33,6 +34,25 @@ export type Admission = "ok" | "seen_recently" | "capped";
 function isRecord(v: unknown): v is BugRecord {
   const r = v as Record<string, unknown> | null;
   return !!r && typeof r["fingerprint"] === "string" && typeof r["at"] === "string" && typeof r["outcome"] === "string";
+}
+
+/** True while a process with this id is running (EPERM still means it exists). */
+function processAlive(pid: number): boolean {
+  if (!Number.isInteger(pid) || pid <= 0) return false;
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch (err) {
+    return (err as NodeJS.ErrnoException).code === "EPERM";
+  }
+}
+
+function readOrNull(path: string): string | null {
+  try {
+    return readFileSync(path, "utf8");
+  } catch {
+    return null;
+  }
 }
 
 function pause(ms: number): void {
@@ -67,38 +87,69 @@ export class FileBugStore implements BugStore {
   }
 
   update(fn: (records: readonly BugRecord[]) => readonly BugRecord[]): void {
-    const lock = this.lock();
+    const { fd, token } = this.lock();
+    const lockPath = `${this.path}.lock`;
     try {
       this.write(fn(this.read()));
     } finally {
-      closeSync(lock);
-      unlinkSync(`${this.path}.lock`);
+      closeSync(fd);
+      // Release only our own lock.
+      if (readOrNull(lockPath) === token) unlinkSync(lockPath);
     }
   }
 
-  private lock(): number {
+  /** Takes the lock; its content is "<pid>:<random>", so a steal can tell one holder from the next. */
+  private lock(): { fd: number; token: string } {
     const lockPath = `${this.path}.lock`;
     mkdirSync(dirname(lockPath), { recursive: true });
+    const token = `${process.pid}:${randomBytes(8).toString("hex")}`;
     const until = Date.now() + this.lockWaitMs;
     for (;;) {
       try {
         const fd = openSync(lockPath, "wx");
-        writeSync(fd, String(process.pid));
-        return fd;
+        writeSync(fd, token);
+        return { fd, token };
       } catch (err) {
         if ((err as NodeJS.ErrnoException).code !== "EEXIST") throw err;
       }
-      try {
-        if (Date.now() - statSync(lockPath).mtimeMs > LOCK_STALE_MS) {
-          unlinkSync(lockPath);
-          continue;
-        }
-      } catch {
-        continue; // Released between the open and the stat.
-      }
+      if (this.stealStale(lockPath)) continue;
       if (Date.now() >= until) throw new Error(`bug report store is locked: ${lockPath}`);
       pause(20);
     }
+  }
+
+  /**
+   * Removes a lock left by a process that died: older than the stale window, its holder no
+   * longer running, and unchanged between the check and the removal. The removal is a rename,
+   * so of two processes stealing at once only one moves the lock; if what it moved is not the
+   * lock it checked (a new holder took it in between), it puts it back. True when the lock is gone.
+   */
+  private stealStale(lockPath: string): boolean {
+    let checked: string | null;
+    try {
+      if (Date.now() - statSync(lockPath).mtimeMs <= LOCK_STALE_MS) return false;
+      checked = readOrNull(lockPath);
+    } catch {
+      return true; // Released between the open and the stat.
+    }
+    if (checked === null) return true;
+    if (processAlive(Number.parseInt(checked.split(":")[0] ?? "", 10))) return false;
+    const moved = `${lockPath}.stale-${process.pid}-${randomBytes(4).toString("hex")}`;
+    try {
+      renameSync(lockPath, moved);
+    } catch {
+      return true; // Someone else moved or released it first.
+    }
+    if (readOrNull(moved) !== checked) {
+      // A new holder took the lock between the check and the rename: give it back.
+      try {
+        linkSync(moved, lockPath);
+      } catch {
+        // The lock path is taken again; that holder wins.
+      }
+    }
+    unlinkSync(moved);
+    return true;
   }
 }
 

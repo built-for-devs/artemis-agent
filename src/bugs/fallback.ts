@@ -24,8 +24,13 @@ function fenced(text: string, max: number): string[] {
   return ["```", body.replace(/```/g, "'''"), "```"];
 }
 
+export interface IssueOptions {
+  /** False when Quiver's context was unusable, so its names were not stripped. */
+  namesStripped?: boolean;
+}
+
 /** The report as a markdown issue body. Error and details are cut to the given lengths, inside closed fences. */
-export function issueBody(report: BugReport, limits: { error?: number; details?: number } = {}): string {
+export function issueBody(report: BugReport, limits: { error?: number; details?: number } = {}, opts: IssueOptions = {}): string {
   const lines = [
     `**Area:** ${report.area}`,
     `**Kind:** ${report.kind}`,
@@ -40,20 +45,23 @@ export function issueBody(report: BugReport, limits: { error?: number; details?:
     ...fenced(report.error, limits.error ?? Number.POSITIVE_INFINITY),
     ...(report.details ? ["", "### Details", "", ...fenced(report.details, limits.details ?? Number.POSITIVE_INFINITY)] : []),
     "",
-    `Drafted by artemis-agent. ${STRIPPED} Read it before you file it.`,
+    `Drafted by artemis-agent. ${STRIPPED}`,
+    ...(opts.namesStripped === false ? ["", "**Names from Quiver's context were not stripped:** the context was not available when this was drafted. Product, company, customer and competitor names may remain."] : []),
+    "",
+    "Review it before you file it.",
   ];
   return lines.join("\n");
 }
 
-export function newIssueUrl(report: BugReport): string {
+export function newIssueUrl(report: BugReport, opts: IssueOptions = {}): string {
   const base = `https://github.com/${issueRepo(report.area)}/issues/new`;
   const build = (body: string) => `${base}?${new URLSearchParams({ title: report.title, body, labels: "bug" }).toString()}`;
   let limits = { error: report.error.length, details: report.details?.length ?? 0 };
-  let url = build(issueBody(report, limits));
+  let url = build(issueBody(report, limits, opts));
   // Cut the details first, then the error, until the link fits.
   while (url.length > MAX_URL && (limits.details > 0 || limits.error > 200)) {
     limits = limits.details > 0 ? { ...limits, details: Math.floor(limits.details * 0.6) } : { ...limits, error: Math.floor(limits.error * 0.7) };
-    url = build(issueBody(report, limits));
+    url = build(issueBody(report, limits, opts));
   }
   return url;
 }

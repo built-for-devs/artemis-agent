@@ -86,7 +86,7 @@ describe("redaction", () => {
     // Shapes the redactor does not strip are caught here.
     expect(r.scan("AKIAIOSFODNN7EXAMPLE")).toEqual({ rule: "aws key" });
     expect(r.scan("eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0In0.c2lnbmF0dXJl")).toEqual({ rule: "jwt" });
-    expect(r.scan("-----BEGIN RSA PRIVATE KEY-----")).toEqual({ rule: "private key" });
+    expect(r.scan("-----BEGIN RSA PRIVATE KEY-----")).toEqual({ rule: "pem block" });
     expect(r.scan("a plain error")).toBeNull();
   });
 
@@ -96,7 +96,7 @@ describe("redaction", () => {
       orgId: "org_relaywire",
       positioningStatement: "Relaywire Cloud is the webhook layer.",
     });
-    expect(found).toEqual(expect.arrayContaining(["Acme Inc", "acme", "relaywire", "Relaywire Cloud"]));
+    expect(found.map((n) => n.toLowerCase())).toEqual(expect.arrayContaining(["acme inc", "acme", "relaywire", "relaywire cloud"]));
     expect(found).not.toContain("app");
     expect(found.some((n) => /quiver/i.test(n))).toBe(false);
   });
@@ -135,7 +135,8 @@ describe("classify", () => {
     expect(classify({ source: "run_failed", step: "decisions", error: step("decisions", inPackage), job: "j", skill: "s" })).toMatchObject({ area: "artemis-agent", kind: "run_failed", skill: "s" });
     // The same message thrown outside the package (a client's code) is not the agent's bug.
     expect(classify({ source: "run_failed", step: "decisions", error: step("decisions", new Error("planned decision lost its key")) })).toBeNull();
-    expect(classify({ source: "run_failed", step: "context", error: step("context", new TypeError("x.map is not a function")) })).toMatchObject({ area: "artemis-agent", kind: "crash" });
+    // A programming error thrown outside the package (here, this test file) is of unknown area.
+    expect(classify({ source: "run_failed", step: "context", error: step("context", new TypeError("x.map is not a function")) })).toMatchObject({ area: "unknown", kind: "crash" });
     expect(classify({ source: "run_failed", step: "start", error: new SkillLoadError("get_skill returned an unusable payload: skill: Required", "run_1"), skill: "s" })).toMatchObject({ area: "artemis", kind: "run_failed" });
     expect(classify({ source: "run_failed", step: "start", error: new SkillLoadError("load failed", "run_1", { cause: new QuiverUnreachableError("down") }) })).toBeNull();
     expect(classify({ source: "run_failed", step: "pre", error: step("pre", new Error("client hook broke")) })).toBeNull();
@@ -143,7 +144,9 @@ describe("classify", () => {
   });
 
   it("drafts a crash and ignores config problems", () => {
-    expect(classify({ source: "crash", error: new RangeError("Invalid time value") })).toMatchObject({ area: "artemis-agent", kind: "crash" });
+    expect(classify({ source: "crash", error: new RangeError("Invalid time value") })).toMatchObject({ area: "unknown", kind: "crash" });
+    const inPackage = Object.assign(new RangeError("Invalid time value"), { stack: "RangeError: Invalid time value\n    at f (/srv/app/node_modules/artemis-agent/dist/src/util/dates.js:3:3)" });
+    expect(classify({ source: "crash", error: inPackage })).toMatchObject({ area: "artemis-agent", kind: "crash" });
     expect(classify({ source: "crash", error: new ConfigError("artemis config is invalid") })).toBeNull();
   });
 

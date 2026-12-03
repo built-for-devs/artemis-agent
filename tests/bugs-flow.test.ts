@@ -196,13 +196,15 @@ describe("bug reporter modes", () => {
   it("strips names Quiver's context provides", async () => {
     const { fake, client } = await fakeQuiver();
     const calls = serveReportBug(fake);
-    const s = setup("auto");
+    // Ask carries the redacted message, so the name is stripped there; auto sends no message at all.
+    const s = setup("ask");
     const reporter = new BugReporter(s.opts(client));
     reporter.capture({ ...toolError, message: "Internal error: Relaywire workspace row missing" });
     await reporter.flush();
-    expect(JSON.stringify(calls[0])).not.toMatch(/relaywire/i);
-    // Auto sends the normalized first line: the stripped name is a placeholder there.
-    expect(String(calls[0]!["error"])).toBe("internal error: <value> workspace row missing");
+    expect(calls).toHaveLength(0);
+    const report = (fake.decisions[0]!["action"] as { params: { report: { error: string } } }).params.report;
+    expect(JSON.stringify(report)).not.toMatch(/relaywire/i);
+    expect(report.error).toBe("Internal error: [product] workspace row missing");
   });
 });
 
@@ -250,7 +252,8 @@ describe("capture in the runner", () => {
     const crashing = new ScriptedAdapter([() => { throw new TypeError("Cannot read properties of undefined (reading 'content')"); }]);
     const out = await runJob({ job: defineJob({ ...job, name: "typed-job" }) }, runDeps(client, crashing, "auto"));
     expect(out.status).toBe("failed");
-    expect(calls).toEqual([expect.objectContaining({ kind: "crash", job: "typed-job", skill: "demo-post", area: "artemis-agent" })]);
+    // The adapter is test code, outside the package: a programming error of unknown area.
+    expect(calls).toEqual([expect.objectContaining({ kind: "crash", job: "typed-job", skill: "demo-post", area: "unknown", error: "TypeError" })]);
     expect(String(calls[0]!["details"])).toContain("Step: agent");
     expect(String(calls[0]!["details"])).toContain("Error type: TypeError");
   });
@@ -354,7 +357,8 @@ describe("doctor and the dry run", () => {
     expect(connected).toBe(0);
     const config = makeConfig({ bugReports: { mode: "auto" }, logs: { dir: join(tmp, "crash-runs") } });
     await reportCliCrash(new TypeError("boom in the agent"), { loadConfig: async () => config, connect: async () => client });
-    expect(calls).toEqual([expect.objectContaining({ kind: "crash", area: "artemis-agent" })]);
+    // Thrown here, in code outside the package: a programming error of unknown area.
+    expect(calls).toEqual([expect.objectContaining({ kind: "crash", area: "unknown", error: "TypeError" })]);
     expect(lastBugReport(join(tmp, "crash-runs"))).toMatchObject({ job: "crash", outcome: "filed" });
     // Quiver unreachable: the crash is drafted to the crash log instead.
     const offline = makeConfig({ bugReports: { mode: "auto" }, logs: { dir: join(tmp, "crash-offline") } });
