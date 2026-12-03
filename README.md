@@ -408,7 +408,7 @@ Each host has its own README with the detail.
 - **Netlify** ([src/hosts/netlify/README.md](src/hosts/netlify/README.md)): a scheduled function per job enqueues the run (30-second limit), and a background function runs it (15-minute ceiling). Works on the Free plan.
 - **Railway** ([src/hosts/railway/README.md](src/hosts/railway/README.md)): one persistent process with the webhook server and an in-process scheduler. No function limits. Railway caps the body at 1 MB.
 
-The deploy webhook is `POST /api/hooks/deploy` on every hosted target. It accepts GitHub `push` (to `watch.branch`), merged `pull_request` and successful `deployment_status` events, or any body `{ "repo": "owner/name", "sha": "..." }` signed the same way. It verifies `X-Hub-Signature-256` (`sha256=` plus the HMAC-SHA256 of the raw body), dedupes by SHA with `last_seen` and `mark_seen`, answers `202`, and runs `change-pipeline` with the event. A run refused because the job's lock is held leaves the SHA unseen, so the next delivery or poll retries it.
+The deploy webhook is `POST /api/hooks/deploy` on every hosted target. It accepts GitHub `push` (to `watch.branch`), merged `pull_request` and successful `deployment_status` events, or any body `{ "repo": "owner/name", "sha": "..." }` signed the same way. It verifies `X-Hub-Signature-256` (`sha256=` plus the HMAC-SHA256 of the raw body), dedupes by SHA with `last_seen` and `mark_seen`, answers `202`, and runs `change-pipeline` with the event. On Vercel and Netlify a missing or malformed signature header gets `401` before the config loads; a well-formed one is then checked against `watch.deployHookSecret`, and the route answers `503` while no secret is set. A run refused because the job's lock is held leaves the SHA unseen, so the next delivery or poll retries it.
 
 ## Use as a dependency
 
@@ -470,6 +470,12 @@ npx artemis schedule install --dry-run
 `npx artemis jobs` prints the config file and jobs folder in use. Jobs load from `ARTEMIS_JOBS_DIR`, then the config's `jobsDir`, then `./jobs`. The agent's own shipped jobs are not in the package.
 
 Every `.ts`, `.mts`, `.js` or `.mjs` file in the jobs folder is loaded as a job, except names that start with `_` or `.` (helpers the jobs import, such as `jobs/_helpers.ts`), test files (`*.test.*`, `*.spec.*`), declaration files (`*.d.ts`) and anything that is not a file. The same rule applies in this checkout.
+
+npm applies `overrides` only from the root `package.json`, so the agent's own overrides do not reach a client repo. `npm audit` in a client repo flags `@stablelib/ed25519` (GHSA-x3ff-w252-2g7j), which arrives through the Anthropic SDK; add the same override to the client's `package.json` and run `npm install`:
+
+```json
+"overrides": { "@stablelib/ed25519": "^2.1.1" }
+```
 
 The agent counts as installed when its package folder is inside a `node_modules` folder. A `file:` dependency is a link to a checkout, so it runs as that checkout, with its own jobs and config. `artemis eval` needs `--fixtures <dir>` in a client repo, because the package ships no fixture workspace.
 
@@ -605,6 +611,7 @@ Start with `node dist/src/cli.js doctor`. Every `FAIL` line names the service an
 
 | Symptom | Cause and fix |
 |---|---|
+| `artemis config is invalid` | Read the `- path: message` lines: each names a setting and what is wrong with it. The last line lists only the unset environment variables that feed those settings; optional variables left unset are not listed. |
 | `artemis config is invalid` with `quiver.key` or `models.keys` | `QUIVER_AGENT_KEY` or the key for `models.provider` isn't set in this shell. Export it, or add it to the profile your scheduler's login shell reads. |
 | `No artemis.config.ts found` | Run from the checkout or the client repo, or pass `--config` or `ARTEMIS_CONFIG`. |
 | `... is TypeScript, and Node.js ... does not strip types` | A TypeScript job or config file needs Node.js 22.18.0 or later. Upgrade Node, or on 22.15 to 22.17 set `NODE_OPTIONS=--experimental-strip-types`. |

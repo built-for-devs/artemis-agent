@@ -13,6 +13,19 @@ export function sign(secret: string, rawBody: string | Buffer): string {
   return `sha256=${createHmac("sha256", secret).update(rawBody).digest("hex")}`;
 }
 
+const SIGNATURE_SHAPE = /^sha256=[0-9a-f]{64}$/;
+
+/**
+ * Whether the signature header has the shape GitHub sends. Hosts check this before loading the
+ * config (where the secret lives), so unsigned or garbled requests are refused without that work.
+ */
+export function signatureWellFormed(header: string | null | undefined): boolean {
+  return typeof header === "string" && SIGNATURE_SHAPE.test(header);
+}
+
+/** The 401 answer for a delivery whose signature header is missing or malformed. */
+export const BAD_SIGNATURE: WebhookResult = Object.freeze({ status: 401, body: Object.freeze({ error: "bad signature" }) });
+
 export function verifySignature(secret: string | undefined, rawBody: string | Buffer, header: string | null | undefined): boolean {
   if (!secret || !header || !header.startsWith("sha256=")) return false;
   const expected = Buffer.from(sign(secret, rawBody));
@@ -89,7 +102,7 @@ export async function acceptDeployWebhook(
   const h = Object.fromEntries(Object.entries(req.headers).map(([k, v]) => [k.toLowerCase(), v]));
   if (!deps.config.watch.deployHookSecret) return { result: { status: 503, body: { error: "watch.deployHookSecret is not configured" } } };
   if (!verifySignature(deps.config.watch.deployHookSecret, req.rawBody, h["x-hub-signature-256"])) {
-    return { result: { status: 401, body: { error: "bad signature" } } };
+    return { result: BAD_SIGNATURE };
   }
   let body: unknown;
   try {

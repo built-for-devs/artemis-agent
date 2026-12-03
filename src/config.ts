@@ -6,6 +6,7 @@ import { existsSync, statSync } from "node:fs";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { z } from "zod";
+import { relevantUnsetEnv } from "./config-env.ts";
 import { ConfigError } from "./errors.ts";
 import { isCompiled, packageRoot, runningAsDependency } from "./paths.ts";
 import { assertCanImport, quietTypeStrippingWarning } from "./typescript.ts";
@@ -152,8 +153,11 @@ export function defineConfig(config: ArtemisConfigInput): ArtemisConfigInput {
 export function parseConfig(raw: unknown): ArtemisConfig {
   const result = ConfigSchema.safeParse(raw);
   if (result.success) return result.data;
-  const lines = result.error.issues.map((i) => `- ${i.path.join(".") || "(root)"}: ${i.message}`);
-  if (missingEnv.size > 0) lines.push(`Unset environment variables: ${[...missingEnv].sort().join(", ")}`);
+  const issues = result.error.issues;
+  const lines = issues.map((i) => `- ${i.path.join(".") || "(root)"}: ${i.message}`);
+  // Only the unset variables that feed a failing path: optional ones left unset are not the problem.
+  const unset = relevantUnsetEnv(missingEnv, issues.map((i) => i.path));
+  if (unset.length > 0) lines.push(`Unset environment variables for these settings: ${unset.join(", ")}`);
   throw new ConfigError(`artemis config is invalid:\n${lines.join("\n")}`);
 }
 
