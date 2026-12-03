@@ -1,18 +1,45 @@
 // Vercel host: `crons` entries in vercel.json (UTC), function files under api/ that call
 // the built handler. Hobby: once per day with hour-level precision, 300s functions.
 // Pro: per-minute cron, 800s. https://vercel.com/docs/cron-jobs/manage-cron-jobs
+// In the agent's checkout the function files import the built dist/; in a client repo they
+// import the installed package, and the config and jobs folder ship through includeFiles.
 import { join } from "node:path";
 import type { ArtemisConfig } from "../../config.ts";
+import { ConfigError } from "../../errors.ts";
 import type { JobDefinition } from "../../job.ts";
 import { isSubDaily, shiftSchedule, toCron } from "../../triggers/schedule.ts";
-import { emptyPlan, scheduledEntries, type InstallPlan } from "../plan.ts";
+import { CHECKOUT_LAYOUT, emptyPlan, scheduledEntries, type InstallPlan, type PackageLayout } from "../plan.ts";
 
 export const CRON_PATH = "/api/cron/";
 
-export const VERCEL_FILES: Readonly<Record<string, string>> = Object.freeze({
-  "api/cron/[job].js": `// Written by artemis schedule install. Runs one job (or carry-out) per cron invocation.\nexport { GET } from "../../dist/src/hosts/vercel/handler.js";\n`,
-  "api/hooks/deploy.js": `// Written by artemis schedule install. GitHub merge and deploy webhook.\nexport { POST } from "../../dist/src/hosts/vercel/handler.js";\n`,
-});
+const CRON_FILE = "api/cron/[job].js";
+const HOOK_FILE = "api/hooks/deploy.js";
+
+function vercelFiles(handler: string): Readonly<Record<string, string>> {
+  return Object.freeze({
+    [CRON_FILE]: `// Written by artemis schedule install. Runs one job (or carry-out) per cron invocation.\nexport { GET } from "${handler}";\n`,
+    [HOOK_FILE]: `// Written by artemis schedule install. GitHub merge and deploy webhook.\nexport { POST } from "${handler}";\n`,
+  });
+}
+
+/** Function files in the agent's checkout: they re-export the built handler. */
+export const VERCEL_FILES = vercelFiles("../../dist/src/hosts/vercel/handler.js");
+/** Function files in a client repo: they re-export the installed package's handler. */
+export const VERCEL_PACKAGE_FILES = vercelFiles("artemis-agent/hosts/vercel");
+
+/** vercel.json caps functions[].includeFiles at 256 characters. */
+export const INCLUDE_FILES_MAX = 256;
+
+/** One includeFiles glob for every file the functions load at runtime; throws when it passes Vercel's cap. */
+export function includeGlob(files: string[]): string {
+  const glob = files.length === 1 ? files[0]! : `{${files.join(",")}}`;
+  if (glob.length > INCLUDE_FILES_MAX) {
+    throw new ConfigError(
+      `vercel.json includeFiles would be ${glob.length} characters (${glob}); Vercel allows ${INCLUDE_FILES_MAX}. Shorten the config file path or jobsDir. Nothing was written.`,
+    );
+  }
+  return glob;
+}
 
 interface VercelJson {
   crons?: { path: string; schedule: string }[];
@@ -20,7 +47,13 @@ interface VercelJson {
   [key: string]: unknown;
 }
 
-export function vercelPlan(config: ArtemisConfig, jobs: Iterable<JobDefinition>, opts: { cwd: string; now: Date; current?: string; uninstall: boolean }): InstallPlan {
+export function vercelPlan(
+  config: ArtemisConfig,
+  jobs: Iterable<JobDefinition>,
+  opts: { cwd: string; now: Date; current?: string; uninstall: boolean; layout?: PackageLayout },
+): InstallPlan {
+  const layout = opts.layout ?? CHECKOUT_LAYOUT;
+  const files = layout.asDependency ? VERCEL_PACKAGE_FILES : VERCEL_FILES;
   const plan = emptyPlan();
   let json: VercelJson = {};
   if (opts.current) json = JSON.parse(opts.current) as VercelJson;
@@ -44,17 +77,19 @@ export function vercelPlan(config: ArtemisConfig, jobs: Iterable<JobDefinition>,
     plan.notes.push("set CRON_SECRET in the Vercel project; the handler rejects cron calls without it");
   }
   const maxDuration = config.vercel.plan === "pro" ? 800 : 300;
+  // A client repo has nothing to build: Node strips the types of its config and jobs at runtime.
+  const buildCommand = json["buildCommand"] ?? (layout.asDependency ? undefined : "npm run build");
   const next: VercelJson = {
     ...json,
-    buildCommand: json["buildCommand"] ?? "npm run build",
+    ...(buildCommand === undefined ? {} : { buildCommand }),
     crons: [...others, ...crons],
-    functions: { ...(json.functions ?? {}), "api/**/*.js": { maxDuration, includeFiles: "dist/**" } },
+    functions: { ...(json.functions ?? {}), "api/**/*.js": { maxDuration, includeFiles: includeGlob(layout.bundleFiles) } },
   };
   if (opts.uninstall) {
     next.crons = others;
-    for (const path of Object.keys(VERCEL_FILES)) plan.removes.push(join(opts.cwd, path));
+    for (const path of Object.keys(files)) plan.removes.push(join(opts.cwd, path));
   } else {
-    for (const [path, content] of Object.entries(VERCEL_FILES)) plan.writes.push({ path: join(opts.cwd, path), content });
+    for (const [path, content] of Object.entries(files)) plan.writes.push({ path: join(opts.cwd, path), content });
   }
   plan.writes.push({ path: join(opts.cwd, "vercel.json"), content: `${JSON.stringify(next, null, 2)}\n` });
   return plan;

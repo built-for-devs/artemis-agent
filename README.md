@@ -13,7 +13,7 @@
 
 ---
 
-**Contents:** [How it works](#how-it-works) · [Quick start](#quick-start) · [What a run looks like](#what-a-run-looks-like) · [Config](#config) · [Commands](#commands) · [Hosts](#hosts) · [Gateway](#gateway) · [Treg](#treg-data-adapter) · [Observability](#observability) · [Governance](#governance-adapter-optional) · [Troubleshooting](#troubleshooting) · [Development](#development)
+**Contents:** [How it works](#how-it-works) · [Quick start](#quick-start) · [What a run looks like](#what-a-run-looks-like) · [Config](#config) · [Commands](#commands) · [Hosts](#hosts) · [Use as a dependency](#use-as-a-dependency) · [Gateway](#gateway) · [Treg](#treg-data-adapter) · [Observability](#observability) · [Governance](#governance-adapter-optional) · [Troubleshooting](#troubleshooting) · [Development](#development)
 
 Quiver is the context layer and serves the [Artemis catalog](https://github.com/built-for-devs/artemis) over its MCP. Claude users run Artemis through that MCP: they connect Quiver in Claude, ask for work in plain words, and put recurring work on Claude scheduled tasks. They need nothing from this repo.
 
@@ -54,7 +54,7 @@ A job runs a skill and leaves its results in Quiver. Anything that would leave t
 
 ## Quick start
 
-1. **Check the prerequisites.** You need Node.js 22.15.0 or later, git, and a Quiver deployment that exposes the runner's tools, including `run_started` for run tracking and `create_decision` for results that need a human decision. Hosted Quiver and open-source Quiver both serve these tools, and `doctor` in step 4 confirms that your deployment has them. You also need the Artemis catalog through `list_skills` and `get_skill` or a [local catalog](#offline-and-air-gapped-use).
+1. **Check the prerequisites.** You need Node.js 22.18.0 or later, git, and a Quiver deployment that exposes the runner's tools, including `run_started` for run tracking and `create_decision` for results that need a human decision. Hosted Quiver and open-source Quiver both serve these tools, and `doctor` in step 4 confirms that your deployment has them. You also need the Artemis catalog through `list_skills` and `get_skill` or a [local catalog](#offline-and-air-gapped-use).
 
 2. **Clone and install.**
 
@@ -224,13 +224,14 @@ export default defineConfig({
 });
 ```
 
-The config file is searched in this order: `--config`, `ARTEMIS_CONFIG`, `./artemis.config.ts` (its built copy `dist/artemis.config.js` is used instead when it is at least as new), the package's `artemis.config.ts`, then the example (built, then source).
+The config file is searched in this order: `--config`, `ARTEMIS_CONFIG`, `./artemis.config.ts` (its built copy `dist/artemis.config.js` is used instead when it is at least as new), the package's `artemis.config.ts`, then the example (built, then source). In a client repo that installs the agent as a package, only `--config`, `ARTEMIS_CONFIG`, `./artemis.config.ts` and `./artemis.config.js` are tried; see [Use as a dependency](#use-as-a-dependency).
 
 | Key | Meaning |
 |---|---|
 | `quiver` | MCP endpoint (Streamable HTTP) and the agent's workspace-scoped key, sent as `Authorization: Bearer`. |
 | `models` | Provider (`anthropic`, `openai`, `google` or `openrouter`), the model for each tier (`design`, `draft`, `judge`), keys and spend caps. `review` (optional) names the reviewer `{ provider, model }`. `prices` adds or overrides USD per million tokens. A model with no price is refused, so the caps always hold. |
 | `host` | `local`, `vercel`, `netlify` or `railway`. |
+| `jobsDir` | Optional. Folder of job files, relative to the working directory. `ARTEMIS_JOBS_DIR` overrides it. Default: `jobs/` in this checkout (`dist/jobs/` when built), `./jobs` in a client repo. |
 | `scoring` | Default `high` and `low` lines. A workspace rubric's own lines win. |
 | `carryout.everyMinutes` | How often carry-out runs. |
 | `watch` | Repos (`owner/name`) and branch for the deploy webhook and the poll fallback. `siteRepos` lists more repos that carry-out may open pull requests against without watching them. `deployHookSecret` (16 or more characters) verifies `X-Hub-Signature-256`. |
@@ -263,6 +264,7 @@ Every variable the config and code read. Secrets come only from the environment.
 | `ARTEMIS_NOTIFY_WEBHOOK` | `notify.webhook` | Summary webhook. |
 | `SWYTCHCODE_MCP_URL`, `SWYTCHCODE_TOKEN` | `connectors.governance` | Optional outbound checks, see [Governance](#governance-adapter-optional). |
 | `ARTEMIS_CONFIG` | config lookup | Path to a config file. |
+| `ARTEMIS_JOBS_DIR` | job lookup | Folder of job files, relative to the working directory. Overrides `jobsDir`. |
 | `ARTEMIS_SKILLS_DIR` | skill loader | Read skills from a local checkout of the Artemis catalog (`skills/` and `adapters/`) instead of Quiver's `get_skill`, for offline and air-gapped use. Workspace rubrics and integrations still come from Quiver. Required by `eval`. |
 | `FORCE` | `run` | `FORCE=1` is the same as `--force`. |
 | `ARTEMIS_RUN_SECRET` | Netlify | Signs the calls from each scheduled function to the background function. Required on Netlify. |
@@ -339,6 +341,7 @@ Run from a built checkout as `node dist/src/cli.js <command>`, `npm run artemis 
 | Command | What it does |
 |---|---|
 | `doctor` | Checks the config, the Quiver connection and agent key, the Quiver tools the agent needs, that context write tools are hidden, the skill tools and every job's skill in the catalog, each tier's model price, provider keys, Treg routing, the GitHub token, the host's tooling and the telemetry mode. In OTLP mode it sends one test span. Resumes a job paused for `auth <service>` when that service passes. Exits 1 on any failure. |
+| `jobs` | Lists the jobs the agent loads, with the config file and jobs folder it read. |
 | `run <job> [--force] [--audience <slug>]` | Runs one job now. `--audience` uses another audience entry than the job's. |
 | `carryout` | Handles answered decisions, one at a time, in the order they were answered. |
 | `schedule install [--dry-run \| --uninstall]` | Writes the host's scheduler config for every scheduled job and for carry-out. `--dry-run` prints each file and command and writes nothing. This is the only command that writes outside `runs/`. |
@@ -405,6 +408,80 @@ Each host has its own README with the detail.
 
 The deploy webhook is `POST /api/hooks/deploy` on every hosted target. It accepts GitHub `push` (to `watch.branch`), merged `pull_request` and successful `deployment_status` events, or any body `{ "repo": "owner/name", "sha": "..." }` signed the same way. It verifies `X-Hub-Signature-256` (`sha256=` plus the HMAC-SHA256 of the raw body), dedupes by SHA with `last_seen` and `mark_seen`, answers `202`, and runs `change-pipeline` with the event. A run refused because the job's lock is held leaves the SHA unseen, so the next delivery or poll retries it.
 
+## Use as a dependency
+
+A client repo can hold only its `jobs/` folder, `artemis.config.ts`, its host files and a README, and install the agent as a package pinned to a git ref. Nothing from this repo is copied into it. When npm installs the package from GitHub, the `prepare` script builds `dist/`. To update, change the ref in the client's `package.json` and run `npm install`.
+
+The client repo needs Node.js 22.18.0 or later and `"type": "module"`. The agent loads the client's TypeScript job and config files with Node's built-in type stripping, so there is no build step in the client. On Node.js 22.15 to 22.17, set `NODE_OPTIONS=--experimental-strip-types` in the environment that runs the agent. Node's one-time "Type Stripping is an experimental feature" warning is dropped before a TypeScript file loads, so it does not reach run logs; every other warning is kept.
+
+```sh
+mkdir my-artemis && cd my-artemis
+npm init -y
+npm pkg set type=module
+npm install github:built-for-devs/artemis-agent#main
+mkdir jobs
+```
+
+`#main` follows the default branch. To pin a release, use its tag in place of `main`; the tags are on the [releases page](https://github.com/built-for-devs/artemis-agent/releases), and pinning needs a tag that includes this section.
+
+`artemis.config.ts` imports from the package:
+
+```ts
+import { defineConfig, env } from "artemis-agent";
+
+export default defineConfig({
+  quiver: { url: env("QUIVER_MCP_URL") ?? "https://www.quivergtm.dev/api/mcp", key: env("QUIVER_AGENT_KEY") ?? "" },
+  models: { provider: "anthropic", keys: { anthropic: env("ANTHROPIC_API_KEY") } },
+  host: (env("ARTEMIS_HOST") as "local" | "vercel" | undefined) ?? "local",
+  timezone: "Europe/Dublin",
+});
+```
+
+Each job file imports from the package too. For example, `jobs/daily-review.ts`:
+
+```ts
+import { defineJob, localDate } from "artemis-agent";
+
+export default defineJob({
+  name: "daily-review",
+  skill: "daily-review",
+  schedule: "daily 07:30",
+  tools: ["quiver.read", "quiver.saveArtifact", "quiver.metrics", "quiver.tasks"],
+  timeoutSec: 600,
+  hosted: true,
+  pre: async (ctx) => ({ date: localDate(ctx.now, ctx.timezone) }),
+});
+```
+
+The package exports `defineConfig`, `defineJob`, `env` and their types, plus the helpers the shipped jobs use (`localDate`, `lastFullWeek`, `pollRepos`, `GitHubConnector`), so any job in this repo's `jobs/` can be copied over with only its imports changed. Type stripping accepts erasable syntax only: no `enum`, `namespace` or constructor parameter properties, type-only imports marked with `type`, and relative imports written with the `.ts` extension.
+
+Then, from the client repo:
+
+```sh
+export QUIVER_AGENT_KEY=qvr_...
+export ANTHROPIC_API_KEY=...
+npx artemis jobs
+npx artemis doctor
+npx artemis schedule install --dry-run
+```
+
+`npx artemis jobs` prints the config file and jobs folder in use. Jobs load from `ARTEMIS_JOBS_DIR`, then the config's `jobsDir`, then `./jobs`. The agent's own shipped jobs are not in the package.
+
+Every `.ts`, `.mts`, `.js` or `.mjs` file in the jobs folder is loaded as a job, except names that start with `_` or `.` (helpers the jobs import, such as `jobs/_helpers.ts`), test files (`*.test.*`, `*.spec.*`), declaration files (`*.d.ts`) and anything that is not a file. The same rule applies in this checkout.
+
+The agent counts as installed when its package folder is inside a `node_modules` folder. A `file:` dependency is a link to a checkout, so it runs as that checkout, with its own jobs and config. `artemis eval` needs `--fixtures <dir>` in a client repo, because the package ships no fixture workspace.
+
+`schedule install` in a client repo points the host files at the package:
+
+| Host | What changes |
+|---|---|
+| local | Each launchd or cron entry runs `cd <client repo> && exec node <package>/dist/src/cli.js run <job>`, where `<package>` is the absolute path npm installed the package to (the file the `artemis` bin links to), so a package hoisted to a workspace root still runs. |
+| vercel | `api/cron/[job].js` and `api/hooks/deploy.js` re-export `artemis-agent/hosts/vercel`. `includeFiles` bundles `artemis.config.ts`, the jobs folder and `node_modules/artemis-agent`, since both files load by dynamic import. Vercel caps `includeFiles` at 256 characters; `schedule install` fails and writes nothing when the glob is longer. No `buildCommand` is added. Vercel takes the Node.js major from the client's `engines.node`; `npm pkg set engines.node=24.x` selects one that strips types by default. |
+| netlify | The functions import `artemis-agent/hosts/netlify`, and `included_files` lists the same three paths. The managed block has no `[build]` command. |
+| railway | Start command `node node_modules/artemis-agent/dist/src/hosts/railway/server.js`. |
+
+Running inside this checkout is unchanged: jobs come from `jobs/` (or `dist/jobs/` when built) and the host files import `dist/`.
+
 ## Gateway
 
 `src/gateway/` is the only module that imports a provider SDK: `@anthropic-ai/sdk`, `openai` (also used for OpenRouter through its OpenAI-compatible base URL) and `@google/genai`. `complete({ tier, system, messages, tools })` picks the model from config. It refuses a call once the run's spend reaches `perJobUsd`, or the day's spend (Quiver's `spend("day")` plus this run) reaches `perDayUsd`, and a call that crosses either cap fails the job and raises a decision. Every call is priced from `src/gateway/prices.ts` (or `models.prices`) and traced with tokens, cost, model and duration. The reviewer is a fresh call that sees only the output and the rubric, on a second provider when the workspace has two keys.
@@ -440,7 +517,9 @@ Start with `node dist/src/cli.js doctor`. Every `FAIL` line names the service an
 | Symptom | Cause and fix |
 |---|---|
 | `artemis config is invalid` with `quiver.key` or `models.keys` | `QUIVER_AGENT_KEY` or the key for `models.provider` isn't set in this shell. Export it, or add it to the profile your scheduler's login shell reads. |
-| `No artemis.config.ts found` | Run from the checkout, or pass `--config` or `ARTEMIS_CONFIG`. |
+| `No artemis.config.ts found` | Run from the checkout or the client repo, or pass `--config` or `ARTEMIS_CONFIG`. |
+| `... is TypeScript, and Node.js ... does not strip types` | A TypeScript job or config file needs Node.js 22.18.0 or later. Upgrade Node, or on 22.15 to 22.17 set `NODE_OPTIONS=--experimental-strip-types`. |
+| `no jobs folder at ...` | Create `jobs/` in the working directory, or set `jobsDir` or `ARTEMIS_JOBS_DIR`. |
 | `FAIL quiver reachable with the agent key: auth quiver` (401) | The key is wrong, revoked or not an MCP key. Create an agent key in **Settings → API tokens** and check `QUIVER_MCP_URL` ends in `/api/mcp`. |
 | `FAIL quiver Part 1 tools listed: missing: ...` | The Quiver deployment is older than the runner. Upgrade it; Hosted Quiver serves every tool. |
 | `FAIL quiver context write tools hidden from the agent` | The key acts as a member, not the agent. Use an agent key, not a personal key or a legacy workspace key. |
@@ -456,7 +535,7 @@ Still stuck? Open an [issue](https://github.com/built-for-devs/artemis-agent/iss
 
 ## Development
 
-Requires Node.js 22.15.0 or later (`engines.node` is `>=22.15.0`). CI tests on Node.js 22. Running the TypeScript sources directly (`node src/cli.ts`) needs Node.js 22.18.0 or later. The build emits runnable JavaScript for older versions.
+Requires Node.js 22.18.0 or later (`engines.node` is `>=22.18.0`), the first 22.x release that strips TypeScript types by default. CI tests on Node.js 22. The built checkout (`node dist/src/cli.js`) also runs on 22.15 to 22.17, where npm warns `EBADENGINE` on install; TypeScript job or config files there need `NODE_OPTIONS=--experimental-strip-types`.
 
 ```sh
 npm ci

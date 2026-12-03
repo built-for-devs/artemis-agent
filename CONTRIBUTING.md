@@ -12,7 +12,7 @@ Thanks for helping. The agent runs skills it does not own, so most of the care h
 
 ## Setup
 
-Requires Node.js 22.15.0 or later.
+Requires Node.js 22.18.0 or later.
 
 ```sh
 npm ci

@@ -1,12 +1,14 @@
 // Agent configuration: zod-validated, loaded from artemis.config.ts (or the built
-// dist/artemis.config.js on hosted runtimes). Secrets come from the host's environment
-// through env(); nothing secret is committed.
+// dist/artemis.config.js on hosted runtimes). In a client repo that installs the agent as a
+// package, only the client's own config file is used. Secrets come from the host's
+// environment through env(); nothing secret is committed.
 import { existsSync, statSync } from "node:fs";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { z } from "zod";
 import { ConfigError } from "./errors.ts";
-import { packageRoot } from "./paths.ts";
+import { isCompiled, packageRoot, runningAsDependency } from "./paths.ts";
+import { assertCanImport, quietTypeStrippingWarning } from "./typescript.ts";
 
 const missingEnv = new Set<string>();
 
@@ -86,6 +88,8 @@ export const ConfigSchema = z.object({
   quiver: z.object({ url: z.url(), key: z.string().min(1) }),
   models: ModelsSchema,
   host: z.enum(["local", "vercel", "netlify", "railway"]).default("local"),
+  /** Folder of job files, relative to the working directory. ARTEMIS_JOBS_DIR overrides it. */
+  jobsDir: z.string().min(1).optional(),
   scoring: z
     .object({ high: z.number().min(0).max(10).default(8), low: z.number().min(0).max(10).default(5) })
     .prefault({})
@@ -151,13 +155,22 @@ export function parseConfig(raw: unknown): ArtemisConfig {
  * is preferred over the TypeScript file when it is at least as new, so Node versions without
  * type stripping run the compiled config. Hosted deploys that do not commit artemis.config.ts
  * fall back to artemis.config.example.ts, which reads everything from the environment.
+ *
+ * In a client repo (the agent installed as a package) only the client's files are tried:
+ * --config, ARTEMIS_CONFIG, then artemis.config.ts and artemis.config.js in the working
+ * directory. The package's own example config is never used there.
  */
-export function configCandidates(explicit?: string): string[] {
-  const root = packageRoot();
+export function configCandidates(explicit?: string, opts: { cwd?: string; root?: string } = {}): string[] {
+  const cwd = opts.cwd ?? process.cwd();
+  const root = opts.root ?? packageRoot();
   const list: string[] = [];
-  if (explicit) list.push(resolve(explicit));
-  if (process.env["ARTEMIS_CONFIG"]) list.push(resolve(process.env["ARTEMIS_CONFIG"]));
-  const ts = resolve(process.cwd(), "artemis.config.ts");
+  if (explicit) list.push(resolve(cwd, explicit));
+  if (process.env["ARTEMIS_CONFIG"]) list.push(resolve(cwd, process.env["ARTEMIS_CONFIG"]));
+  const ts = resolve(cwd, "artemis.config.ts");
+  if (runningAsDependency(root)) {
+    list.push(ts, resolve(cwd, "artemis.config.js"));
+    return [...new Set(list)];
+  }
   const built = resolve(root, "dist", "artemis.config.js");
   if (existsSync(built) && existsSync(ts) && statSync(built).mtimeMs >= statSync(ts).mtimeMs) list.push(built);
   list.push(ts, resolve(root, "artemis.config.ts"), built);
@@ -165,11 +178,22 @@ export function configCandidates(explicit?: string): string[] {
   return [...new Set(list)];
 }
 
-export async function loadConfig(explicit?: string): Promise<ArtemisConfig> {
+/** The config file loadConfig reads: the first candidate that exists. */
+export function findConfigFile(explicit?: string): string {
   const file = configCandidates(explicit).find((p) => existsSync(p));
   if (!file) {
-    throw new ConfigError("No artemis.config.ts found. Copy artemis.config.example.ts to artemis.config.ts and fill it in.");
+    const hint = runningAsDependency()
+      ? `Create artemis.config.ts in ${process.cwd()}, or pass --config or ARTEMIS_CONFIG.`
+      : "Copy artemis.config.example.ts to artemis.config.ts and fill it in.";
+    throw new ConfigError(`No artemis.config.ts found. ${hint}`);
   }
+  return file;
+}
+
+export async function loadConfig(explicit?: string): Promise<ArtemisConfig> {
+  const file = findConfigFile(explicit);
+  assertCanImport(file, { compiled: isCompiled() });
+  quietTypeStrippingWarning(file);
   const mod = (await import(pathToFileURL(file).href)) as { default?: unknown };
   if (!mod.default) throw new ConfigError(`${file} has no default export`);
   return parseConfig(mod.default);

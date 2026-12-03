@@ -1,7 +1,7 @@
 // What `artemis schedule install` writes, as a plan of files and commands, so --dry-run
 // can print exactly what a real install does.
 import { existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
-import { dirname } from "node:path";
+import { dirname, isAbsolute, join, relative, sep } from "node:path";
 import { execFileSync } from "node:child_process";
 import type { ArtemisConfig } from "../config.ts";
 import type { JobDefinition } from "../job.ts";
@@ -28,6 +28,56 @@ export interface InstallPlan {
   removes: string[];
   commands: Command[];
   notes: string[];
+}
+
+/** How the agent is installed in the folder `schedule install` runs from. */
+export interface PackageLayout {
+  /** True in a client repo that installs artemis-agent as a package; false in the agent's own checkout. */
+  asDependency: boolean;
+  /**
+   * Files a bundled function (Vercel, Netlify) must carry besides what its static imports
+   * trace, relative to the working directory: dist/ in the checkout; the config, the jobs
+   * folder and the installed package in a client repo, since both are loaded by dynamic import.
+   */
+  bundleFiles: string[];
+  /** The installed package, relative to the working directory (client repo only). */
+  packagePath?: string;
+  /** The installed package's CLI, absolute (client repo only). */
+  cli?: string;
+}
+
+export const PACKAGE_DIR = "node_modules/artemis-agent";
+export const CHECKOUT_LAYOUT: PackageLayout = Object.freeze({ asDependency: false, bundleFiles: ["dist/**"] }) as PackageLayout;
+
+/** A path relative to `cwd` with forward slashes, or undefined when it lies outside `cwd`. */
+export function insideCwd(cwd: string, path: string): string | undefined {
+  const rel = relative(cwd, path).split("\\").join("/");
+  if (rel === "" || rel === ".." || rel.startsWith(`..${sep}`) || isAbsolute(rel)) return undefined;
+  return rel;
+}
+
+/**
+ * The layout for a client repo. The config file, the jobs folder and the installed package
+ * must sit inside the repo to be deployed with it; anything outside (a package hoisted to a
+ * workspace root, say) is left out of the bundle and named in `notes`.
+ */
+export function dependencyLayout(cwd: string, paths: { configFile: string; jobsDir: string; packageDir: string }): { layout: PackageLayout; notes: string[] } {
+  const notes: string[] = [];
+  const bundleFiles: string[] = [];
+  const outside = (path: string, what: string): void => {
+    notes.push(`${path} is outside ${cwd}, so hosted functions cannot load ${what}; keep it inside the repo`);
+  };
+  const config = insideCwd(cwd, paths.configFile);
+  if (config) bundleFiles.push(config);
+  else outside(paths.configFile, "it");
+  const jobs = insideCwd(cwd, paths.jobsDir);
+  if (jobs) bundleFiles.push(`${jobs}/**`);
+  else outside(paths.jobsDir, "its jobs");
+  const pkg = insideCwd(cwd, paths.packageDir);
+  if (pkg) bundleFiles.push(`${pkg}/**`);
+  else outside(paths.packageDir, "the agent");
+  const cli = join(paths.packageDir, "dist", "src", "cli.js");
+  return { layout: { asDependency: true, bundleFiles, packagePath: pkg ?? PACKAGE_DIR, cli }, notes };
 }
 
 export interface ScheduledEntry {

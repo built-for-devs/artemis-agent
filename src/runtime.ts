@@ -10,7 +10,7 @@ import { errorMessage, SkillLoadError } from "./errors.ts";
 import { Gateway, type AdapterFactory } from "./gateway/index.ts";
 import { createRedactor } from "./gateway/redact.ts";
 import type { JobDefinition } from "./job.ts";
-import { loadJobs } from "./jobs.ts";
+import { jobsDirFor, loadJobs } from "./jobs.ts";
 import { formatRunNotification, postWebhook } from "./notify/index.ts";
 import { QuiverClient } from "./quiver/client.ts";
 import { buildFinding } from "./runner/finding.ts";
@@ -59,7 +59,7 @@ export async function runNamedJob(
   opts: { force?: boolean; audience?: string; inputs?: Record<string, unknown> } = {},
   deps: RuntimeDeps = {},
 ): Promise<RunOutcome> {
-  const jobs = deps.jobs ?? (await loadJobs());
+  const jobs = deps.jobs ?? (await loadJobs(jobsDirFor(config)));
   const job = jobs.get(name);
   if (!job) throw new Error(`no job named ${name}; jobs: ${[...jobs.keys()].join(", ")}`);
   const quiver = await connectQuiver(config, deps);
@@ -100,7 +100,7 @@ const DEFAULT_RERUN_SCOPES = ["quiver.read", "quiver.saveArtifact", "quiver.save
 export async function runCarryoutCycle(config: ArtemisConfig, deps: RuntimeDeps = {}): Promise<{ status: "done" | "failed" | "refused"; summary?: CarryoutSummary; reason?: string }> {
   const now = deps.now ?? (() => new Date());
   const quiver = await connectQuiver(config, deps);
-  const jobs = deps.jobs ?? (await loadJobs());
+  const jobs = deps.jobs ?? (await loadJobs(jobsDirFor(config)));
   const tel = startTelemetry({
     config,
     job: CARRYOUT_JOB,
@@ -252,7 +252,7 @@ export async function runDeployEvent(config: ArtemisConfig, event: DeployEvent, 
     return await processDeployEvent(event, {
       quiver: async () => quiver,
       runChangePipeline: async (e) => {
-        const jobs = deps.jobs ?? (await loadJobs());
+        const jobs = deps.jobs ?? (await loadJobs(jobsDirFor(config)));
         const job = [...jobs.values()].find((j) => j.webhook === "deploy");
         if (!job) return { status: "failed" };
         return runJob({ job, inputs: { event: e } }, { config, quiver, ...passDeps(deps) });

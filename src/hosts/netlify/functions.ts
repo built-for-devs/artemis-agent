@@ -9,7 +9,7 @@
 import { loadConfig } from "../../config.ts";
 import type { FetchLike } from "../../connectors/http.ts";
 import { DEFAULT_TIMEOUT_MS, timedFetch } from "../../connectors/http.ts";
-import { loadJobs } from "../../jobs.ts";
+import { jobsDirFor, loadJobs } from "../../jobs.ts";
 import { deployWebhook, runCarryoutCycle, runDeployEvent, runNamedJob } from "../../runtime.ts";
 import { sign, verifySignature, type DeployEvent } from "../../triggers/webhook.ts";
 
@@ -21,7 +21,7 @@ export interface NetlifyDeps {
   env?: NodeJS.ProcessEnv;
   fetch?: FetchLike;
   now?: () => Date;
-  /** Known job names (defaults to the jobs/ folder). */
+  /** Known job names (defaults to the configured jobs folder). */
   jobNames?: () => Promise<string[]>;
   /** What the background function runs (defaults to the real runtime). */
   run?: (work: BackgroundWork) => Promise<void>;
@@ -96,7 +96,7 @@ export async function runBackground(request: Request, deps: NetlifyDeps = {}): P
   if (!verifyTimestamped(env["ARTEMIS_RUN_SECRET"], request.headers.get("x-artemis-timestamp"), raw, request.headers.get("x-hub-signature-256"), now)) {
     return new Response("Unauthorized", { status: 401 });
   }
-  const known = await (deps.jobNames ?? (async () => [...(await loadJobs()).keys()]))();
+  const known = await (deps.jobNames ?? (async () => [...(await loadJobs(jobsDirFor(await loadConfig()))).keys()]))();
   const work = parseWork(raw, known);
   if (!work) return new Response("Unknown job", { status: 400 });
   await (deps.run ?? runReal)(work);

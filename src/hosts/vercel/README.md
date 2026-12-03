@@ -25,6 +25,8 @@ This writes:
 - `vercel.json`: one `crons` entry per hosted job plus carry-out, each `{ "path": "/api/cron/<job>", "schedule": "<cron in UTC>" }`; `buildCommand: "npm run build"`; and `functions["api/**/*.js"]` with `maxDuration` (300 or 800) and `includeFiles` for `dist/` (skills load from Quiver). Other keys and crons already in the file are kept.
 - `api/cron/[job].js` and `api/hooks/deploy.js`, which re-export the handlers in `dist/src/hosts/vercel/handler.js`.
 
+In a client repo that installs the agent as a package, `npx artemis schedule install` writes function files that re-export `artemis-agent/hosts/vercel`, sets `includeFiles` to the config file, the jobs folder and `node_modules/artemis-agent`, and adds no `buildCommand`. See [Use as a dependency](../../../README.md#use-as-a-dependency).
+
 Vercel cron expressions are UTC. Install converts each schedule from the config timezone using the offset in force that day; re-run it when daylight saving changes the offset.
 
 ## Environment

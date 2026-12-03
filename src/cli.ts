@@ -1,17 +1,17 @@
 #!/usr/bin/env node
-// artemis: doctor, run, carryout, schedule install, report, logs, eval.
+// artemis: doctor, jobs, run, carryout, schedule install, report, logs, eval.
 import { existsSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { Command } from "commander";
 import { doctor, formatChecks } from "./commands/doctor.ts";
 import { findRunLog, followLog, printLog } from "./commands/logs.ts";
 import { buildReport, formatReport } from "./commands/report.ts";
-import { loadConfig } from "./config.ts";
+import { findConfigFile, loadConfig } from "./config.ts";
 import { errorMessage } from "./errors.ts";
 import { evalSkill, formatEvalResult } from "./eval/index.ts";
 import { installSchedule } from "./hosts/index.ts";
-import { loadJobs } from "./jobs.ts";
-import { packageRoot } from "./paths.ts";
+import { jobsDirFor, loadJobs } from "./jobs.ts";
+import { evalFixturesDir } from "./paths.ts";
 import { connectQuiver, runCarryoutCycle, runNamedJob } from "./runtime.ts";
 import { Catalog } from "./skills/catalog.ts";
 
@@ -31,9 +31,22 @@ program
   .description("check config, Quiver, provider keys, Treg, connectors, skills, host tooling and telemetry")
   .action(async () => {
     const cfg = await config();
-    const checks = await doctor(cfg, [...(await loadJobs()).values()], { connectQuiver: () => connectQuiver(cfg) });
+    const checks = await doctor(cfg, [...(await loadJobs(jobsDirFor(cfg))).values()], { connectQuiver: () => connectQuiver(cfg) });
     out(formatChecks(checks));
     process.exitCode = checks.every((c) => c.ok) ? 0 : 1;
+  });
+
+program
+  .command("jobs")
+  .description("list the jobs the agent loads, with the config file and jobs folder it read")
+  .action(async () => {
+    const explicit = program.opts<{ config?: string }>().config;
+    const cfg = await loadConfig(explicit);
+    const dir = jobsDirFor(cfg);
+    const jobs = [...(await loadJobs(dir)).values()];
+    out(`config ${findConfigFile(explicit)}`);
+    out(`jobs   ${dir}`);
+    for (const j of jobs) out(`${j.name}\t${j.schedule ?? "-"}${j.webhook ? `\twebhook ${j.webhook}` : ""}\t${j.hosted ? "hosted" : "local only"}\tskill ${j.skill}`);
   });
 
 program
@@ -65,8 +78,10 @@ program
   .option("--dry-run", "print what would be written")
   .option("--uninstall", "remove what install wrote")
   .action(async (opts: { dryRun?: boolean; uninstall?: boolean }) => {
-    const cfg = await config();
-    out(installSchedule(cfg, [...(await loadJobs()).values()], { dryRun: Boolean(opts.dryRun), uninstall: Boolean(opts.uninstall) }));
+    const explicit = program.opts<{ config?: string }>().config;
+    const cfg = await loadConfig(explicit);
+    const jobs = [...(await loadJobs(jobsDirFor(cfg))).values()];
+    out(installSchedule(cfg, jobs, { dryRun: Boolean(opts.dryRun), uninstall: Boolean(opts.uninstall), configFile: findConfigFile(explicit) }));
   });
 
 program
@@ -101,9 +116,10 @@ program
   .command("eval [skill]")
   .description("run a skill's evals from the catalog checkout ARTEMIS_SKILLS_DIR names against the fixture workspace and grade each assertion")
   .option("--all", "every skill that has evals/evals.json")
-  .option("--fixtures <dir>", "fixture workspace", resolve(packageRoot(), "fixtures", "workspace"))
-  .action(async (skill: string | undefined, opts: { all?: boolean; fixtures: string }) => {
+  .option("--fixtures <dir>", "fixture workspace (default: fixtures/workspace in the agent's checkout; required in a client repo)")
+  .action(async (skill: string | undefined, opts: { all?: boolean; fixtures?: string }) => {
     const cfg = await config();
+    const fixtureDir = evalFixturesDir(opts.fixtures);
     const dir = process.env["ARTEMIS_SKILLS_DIR"];
     if (!dir) {
       out("set ARTEMIS_SKILLS_DIR to a checkout of the Artemis catalog");
@@ -121,7 +137,7 @@ program
     let cost = 0;
     for (const name of names) {
       try {
-        const res = await evalSkill(name, { config: cfg, fixtureDir: opts.fixtures });
+        const res = await evalSkill(name, { config: cfg, fixtureDir });
         cost += res.costUsd;
         if (!res.passed) failed += 1;
         out(formatEvalResult(res));
