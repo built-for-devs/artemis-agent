@@ -13,6 +13,7 @@
 // - A spend cap stops the cycle (one decision a day explains it); a connector 401/403
 //   pauses carryout-<connector> until `artemis doctor` passes for it.
 import { LIMITS } from "../adapters/index.ts";
+import type { BugReport } from "../bugs/contract.ts";
 import type { ConnectorName, Outbound, OutboundResult } from "../connectors/index.ts";
 import { AuthError, errorMessage, QuiverUnreachableError, SpendCapError } from "../errors.ts";
 import type { Decision, QuiverClient } from "../quiver/client.ts";
@@ -25,6 +26,8 @@ import { ACK_SKILL, planFor, RESUME_SKILL, type CarryPlan } from "./route.ts";
 export interface CarryoutDeps {
   quiver: QuiverClient;
   outbound: Outbound;
+  /** Sends an approved bug report with Quiver's report_bug; returns the issue URL when there is one. */
+  reportBug?: (report: BugReport) => Promise<{ resultUrl?: string }>;
   /** Runs a skill with the decision's answer as input; returns the result URL when there is one. */
   rerunSkill: (skill: string, inputs: Record<string, unknown>, decision: Decision) => Promise<{ resultUrl?: string }>;
   sleep: Sleep;
@@ -203,6 +206,15 @@ class Cycle {
           return true;
         case "rerun": {
           const res = await span("carryout.rerun", { "artemis.decision_id": d.id, "artemis.skill": plan.skill }, () => this.deps.rerunSkill(plan.skill, plan.inputs, d));
+          if (await this.complete(d, res.resultUrl ? { resultUrl: res.resultUrl } : {})) this.summary.done.push(d.id);
+          return true;
+        }
+        case "report_bug": {
+          if (!this.deps.reportBug) {
+            await this.fail(d, "bug reporting is not available in this carry-out");
+            return true;
+          }
+          const res = await span("carryout.report_bug", { "artemis.decision_id": d.id }, () => this.deps.reportBug!(plan.report));
           if (await this.complete(d, res.resultUrl ? { resultUrl: res.resultUrl } : {})) this.summary.done.push(d.id);
           return true;
         }

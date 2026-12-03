@@ -130,6 +130,13 @@ export const ConfigSchema = z.object({
       content: z.boolean().default(false),
     })
     .prefault({}),
+  /** Product bugs the agent hits: ask (a decision first), auto (filed directly) or off. */
+  bugReports: z
+    .object({
+      mode: z.enum(["ask", "auto", "off"]).default("ask"),
+      maxPerDay: z.number().int().min(0).max(100).default(10),
+    })
+    .prefault({}),
   vercel: z.object({ plan: z.enum(["hobby", "pro"]).default("hobby") }).prefault({}),
   timezone: z.string().refine(isTimeZone, "timezone must be an IANA zone such as Europe/Dublin").default("UTC"),
 });

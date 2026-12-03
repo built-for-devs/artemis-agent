@@ -1,4 +1,5 @@
 // Answered decision → what carry-out does with it. Pure; every outcome is listed.
+import { BugReportSchema, REPORT_BUG_SKILL, type BugReport } from "../bugs/contract.ts";
 import type { OutboundAction } from "../connectors/index.ts";
 import { verifyPayload } from "../runner/outbound.ts";
 import type { Decision } from "../quiver/client.ts";
@@ -8,6 +9,7 @@ export type CarryPlan =
   | { kind: "complete_no" }
   | { kind: "resume_job"; job: string }
   | { kind: "rerun"; skill: string; inputs: Record<string, unknown> }
+  | { kind: "report_bug"; report: BugReport }
   | { kind: "invalid"; reason: string };
 
 export const RESUME_SKILL = "artemis:resume-job";
@@ -44,6 +46,12 @@ export function planFor(d: Decision): CarryPlan {
   const base = { decision_id: d.id, artifact_id: params["artifact_id"] ?? null };
 
   if (action?.skill === ACK_SKILL) return { kind: "complete_no" };
+  if (action?.skill === REPORT_BUG_SKILL) {
+    // Only the report the person saw is sent, and only on a yes.
+    if (!isYes(d.answer)) return { kind: "complete_no" };
+    const parsed = BugReportSchema.safeParse(params["report"]);
+    return parsed.success ? { kind: "report_bug", report: parsed.data } : { kind: "invalid", reason: "report-bug action without a valid report" };
+  }
   if (action?.skill === RESUME_SKILL) {
     if (d.type === "yes_no" && !isYes(d.answer)) return { kind: "complete_no" };
     const job = params["job"];

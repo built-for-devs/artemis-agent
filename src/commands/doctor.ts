@@ -3,6 +3,7 @@
 // mode (and a test span in OTLP mode). A passing service resumes jobs paused for it.
 import { execFileSync } from "node:child_process";
 import { TregClient } from "../adapters/treg/index.ts";
+import { REPORT_BUG_TOOL } from "../bugs/contract.ts";
 import type { ArtemisConfig } from "../config.ts";
 import type { FetchLike } from "../connectors/http.ts";
 import { requestJson } from "../connectors/http.ts";
@@ -58,6 +59,20 @@ export async function doctor(config: ArtemisConfig, jobs: JobDefinition[], deps:
   } catch (err) {
     add("quiver", "reachable with the agent key", false, errorMessage(err));
   }
+
+  // Bug reports: informational, never a failure.
+  const bugs = config.bugReports;
+  add("bugs", "bug reports", true, `mode ${bugs.mode}, at most ${bugs.maxPerDay} a day`);
+  add(
+    "bugs",
+    "report_bug served",
+    true,
+    names.includes(REPORT_BUG_TOOL)
+      ? "Quiver serves report_bug"
+      : quiver
+        ? "not served: reports go to the run log with a prefilled GitHub issue link"
+        : "unknown: Quiver unreachable; reports go to the run log with a prefilled GitHub issue link",
+  );
 
   // Models
   for (const tier of ["design", "draft", "judge"] as const) {

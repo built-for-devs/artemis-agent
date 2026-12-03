@@ -1,7 +1,8 @@
 // Removes keys and tokens from anything before it is logged or exported.
 import type { Message } from "./types.ts";
 
-const PATTERNS: RegExp[] = [
+/** Key and token shapes redacted from every log line and bug report. */
+export const SECRET_PATTERNS: readonly RegExp[] = [
   /sk-ant-[A-Za-z0-9_-]{8,}/g,
   /sk-(proj-|or-v1-)?[A-Za-z0-9_-]{16,}/g,
   /gh[pousr]_[A-Za-z0-9]{20,}/g,
@@ -9,6 +10,12 @@ const PATTERNS: RegExp[] = [
   /xox[abprs]-[A-Za-z0-9-]{10,}/g,
   /re_[A-Za-z0-9_]{16,}/g,
   /AIza[0-9A-Za-z_-]{20,}/g,
+  /\b[srp]k_(?:live|test)_[A-Za-z0-9]{8,}/g,
+  /\bxapp-[A-Za-z0-9-]{10,}/g,
+  /\bSG\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}/g,
+  /\bSG\.[A-Za-z0-9_.-]{20,}/g,
+  /\bya29\.[A-Za-z0-9_.-]{1,4096}/g,
+  /hooks\.slack\.com\/(?:services|workflows|triggers)\/[^\s"'<>)]{1,512}/gi,
   /(Bearer|Basic)\s+[A-Za-z0-9._~+/=-]{8,}/gi,
 ];
 
@@ -21,7 +28,7 @@ export function createRedactor(secrets: string[]): Redactor {
   const redactString = (s: string): string => {
     let out = s;
     for (const secret of exact) out = out.split(secret).join("[redacted]");
-    for (const re of PATTERNS) out = out.replace(re, "[redacted]");
+    for (const re of SECRET_PATTERNS) out = out.replace(re, "[redacted]");
     return out;
   };
   const walk = (value: unknown, depth: number): unknown => {

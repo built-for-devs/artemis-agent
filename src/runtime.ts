@@ -1,12 +1,13 @@
 // Wiring shared by the CLI and every host entry point: connect to Quiver, run a job,
 // run a carry-out cycle, handle the deploy webhook.
+import { BugReporter, type BugOverrides } from "./bugs/reporter.ts";
 import { runCarryout, type CarryoutSummary } from "./carryout/index.ts";
 import { realSleep, type Sleep } from "./carryout/backoff.ts";
 import { ACK_SKILL } from "./carryout/route.ts";
 import { secretsOf, type ArtemisConfig } from "./config.ts";
 import { Outbound, type GovernanceCheck, type OutboundResult } from "./connectors/index.ts";
 import type { FetchLike } from "./connectors/http.ts";
-import { errorMessage, SkillLoadError } from "./errors.ts";
+import { ConfigError, errorMessage, SkillLoadError } from "./errors.ts";
 import { Gateway, type AdapterFactory } from "./gateway/index.ts";
 import { createRedactor } from "./gateway/redact.ts";
 import type { JobDefinition } from "./job.ts";
@@ -35,6 +36,8 @@ export interface RuntimeDeps {
   env?: NodeJS.ProcessEnv;
   /** Connector results carried across cycles (defaults to one map per process). */
   results?: Map<string, OutboundResult>;
+  /** Bug report store, output and home folder (tests). */
+  bugs?: BugOverrides;
 }
 
 export async function connectQuiver(config: ArtemisConfig, deps: RuntimeDeps = {}): Promise<QuiverClient> {
@@ -50,6 +53,7 @@ function passDeps(deps: RuntimeDeps) {
     ...(deps.sink ? { sink: deps.sink } : {}),
     ...(deps.env ? { env: deps.env } : {}),
     ...(deps.sleep ? { sleep: deps.sleep } : {}),
+    ...(deps.bugs ? { bugs: deps.bugs } : {}),
   };
 }
 
@@ -61,7 +65,7 @@ export async function runNamedJob(
 ): Promise<RunOutcome> {
   const jobs = deps.jobs ?? (await loadJobs(jobsDirFor(config)));
   const job = jobs.get(name);
-  if (!job) throw new Error(`no job named ${name}; jobs: ${[...jobs.keys()].join(", ")}`);
+  if (!job) throw new ConfigError(`no job named ${name}; jobs: ${[...jobs.keys()].join(", ")}`);
   const quiver = await connectQuiver(config, deps);
   try {
     return await runJob(
@@ -110,12 +114,20 @@ export async function runCarryoutCycle(config: ArtemisConfig, deps: RuntimeDeps 
     ...(deps.env ? { env: deps.env } : {}),
     now: now(),
   });
+  const bugs = new BugReporter({ config, quiver, log: () => tel.log, now, ...deps.bugs });
+  const unwatch = bugs.watch(quiver, { job: CARRYOUT_JOB });
+  const end = async (status: "done" | "failed"): Promise<void> => {
+    unwatch();
+    await bugs.flush();
+    await tel.end(status);
+  };
   try {
     const timeoutSec = carryoutTimeoutSec(config);
     const startedAt = now().getTime();
     const started = await quiver.runStarted(CARRYOUT_JOB, timeoutSec, false);
     if (started.status === "refused") {
-      await tel.end("done");
+      bugs.capture({ source: "refusal", reason: started.reason, tool: "run_started", job: CARRYOUT_JOB });
+      await end("done");
       return { status: "refused", reason: started.reason };
     }
     tel.setRunId(started.runId);
@@ -140,7 +152,7 @@ export async function runCarryoutCycle(config: ArtemisConfig, deps: RuntimeDeps 
         .catch(() => null);
       const finding = buildFinding({ headline: "0 carried out", line: `Carry-out failed: ${error}.`, costUsd: 0, failedStep: "start", produced: decisionId ? [{ kind: "decision", id: decisionId }] : [] });
       await quiver.runFinished({ runId: started.runId, status: "failed", costUsd: 0, summary: finding, failedStep: "start", error, decisionsCreated: decisionId ? 1 : 0 }).catch(() => undefined);
-      await tel.end("failed");
+      await end("failed");
       return { status: "failed", reason: error };
     }
     const gateway = new Gateway({
@@ -165,6 +177,10 @@ export async function runCarryoutCycle(config: ArtemisConfig, deps: RuntimeDeps 
         results: deps.results ?? carriedOut,
         rerunMs: (skill) => ([...jobs.values()].find((j) => j.skill === skill)?.timeoutSec ?? 600) * 1000,
         span: (name, attrs, fn) => tel.span(name, attrs, () => fn()),
+        reportBug: async (report) => {
+          const res = await bugs.send(report);
+          return res.resultUrl ? { resultUrl: res.resultUrl } : {};
+        },
         rerunSkill: async (skillName, inputs, decision) => {
           const job = [...jobs.values()].find((j) => j.skill === skillName);
           const audience = typeof inputs["audience"] === "string" ? inputs["audience"] : job?.audience;
@@ -176,11 +192,15 @@ export async function runCarryoutCycle(config: ArtemisConfig, deps: RuntimeDeps 
           try {
             skill = await loadSkill(skills, skillName, { host: "runner", job: rerunJob, timeoutSec: job?.timeoutSec ?? 600, schedule: "other", ...(audience ? { audience } : {}) });
           } catch (err) {
+            bugs.capture({ source: "run_failed", step: "start", error: err, job: rerunJob, skill: skillName });
             if (err instanceof SkillLoadError && err.runId) await closeFailedLoad(quiver, tel.log, err.runId, errorMessage(err));
             throw err;
           }
           await raiseExpiredRuns(quiver, tel.log, skill.expiredRunIds, rerunJob, skillName);
-          if (skill.refused) throw new Error(`${skillName} run refused: ${skill.refused}`);
+          if (skill.refused) {
+            bugs.capture({ source: "refusal", reason: skill.refused, tool: "get_skill", job: rerunJob, skill: skillName });
+            throw new Error(`${skillName} run refused: ${skill.refused}`);
+          }
           try {
             const res = await runSkill(
               {
@@ -201,6 +221,7 @@ export async function runCarryoutCycle(config: ArtemisConfig, deps: RuntimeDeps 
             }
             return res.finish.artifact_url ? { resultUrl: res.finish.artifact_url } : {};
           } catch (err) {
+            bugs.capture({ source: "run_failed", step: "carryout", error: err, job: rerunJob, skill: skillName });
             if (skill.runId) {
               const error = errorMessage(err);
               const finding = buildFinding({ headline: "0 outputs", line: `Carry-out rerun failed: ${error}.`, costUsd: 0, failedStep: "carryout" });
@@ -221,20 +242,22 @@ export async function runCarryoutCycle(config: ArtemisConfig, deps: RuntimeDeps 
         if (ok) finding.delivered.push("webhook");
       }
       await quiver.runFinished({ runId: started.runId, status: "done", costUsd: gateway.costUsd, summary: finding, decisionsCreated: summary.newDecisions.length });
-      await tel.end("done");
+      await end("done");
       return { status: "done", summary };
     } catch (err) {
+      bugs.capture({ source: "run_failed", step: "carryout", error: err, job: CARRYOUT_JOB });
       const error = errorMessage(err);
       const finding = buildFinding({ headline: "0 carried out", line: `Carry-out failed: ${error}.`, costUsd: gateway.costUsd, failedStep: "carryout" });
       await quiver
         .runFinished({ runId: started.runId, status: "failed", costUsd: gateway.costUsd, summary: finding, failedStep: "carryout", error })
         .catch(() => undefined);
-      await tel.end("failed");
+      await end("failed");
       return { status: "failed", reason: error };
     }
   } catch (err) {
     tel.log.event("carryout.start_failed", { error: errorMessage(err) }, "error");
-    await tel.end("failed");
+    bugs.capture({ source: "run_failed", step: "start", error: err, job: CARRYOUT_JOB });
+    await end("failed");
     return { status: "failed", reason: errorMessage(err) };
   } finally {
     if (!deps.quiver) await quiver.close();
