@@ -1,7 +1,7 @@
 // What `artemis schedule install` writes, as a plan of files and commands, so --dry-run
 // can print exactly what a real install does.
 import { existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
-import { dirname } from "node:path";
+import { dirname, isAbsolute, relative } from "node:path";
 import { execFileSync } from "node:child_process";
 import type { ArtemisConfig } from "../config.ts";
 import type { JobDefinition } from "../job.ts";
@@ -28,6 +28,45 @@ export interface InstallPlan {
   removes: string[];
   commands: Command[];
   notes: string[];
+}
+
+/** How the agent is installed in the folder `schedule install` runs from. */
+export interface PackageLayout {
+  /** True in a client repo that installs artemis-agent as a package; false in the agent's own checkout. */
+  asDependency: boolean;
+  /**
+   * Files a bundled function (Vercel, Netlify) must carry besides what its static imports
+   * trace, relative to the working directory: dist/ in the checkout; the config, the jobs
+   * folder and the installed package in a client repo, since both are loaded by dynamic import.
+   */
+  bundleFiles: string[];
+}
+
+export const PACKAGE_DIR = "node_modules/artemis-agent";
+export const CHECKOUT_LAYOUT: PackageLayout = Object.freeze({ asDependency: false, bundleFiles: ["dist/**"] }) as PackageLayout;
+
+/** A path relative to `cwd` with forward slashes, or undefined when it lies outside `cwd`. */
+export function insideCwd(cwd: string, path: string): string | undefined {
+  const rel = relative(cwd, path).split("\\").join("/");
+  if (rel === "" || rel.startsWith("..") || isAbsolute(rel)) return undefined;
+  return rel;
+}
+
+/**
+ * The layout for a client repo. The config file and jobs folder must sit inside the repo to
+ * be deployed with it; anything outside is left out of the bundle and named in `notes`.
+ */
+export function dependencyLayout(cwd: string, configFile: string, jobsDir: string): { layout: PackageLayout; notes: string[] } {
+  const notes: string[] = [];
+  const bundleFiles: string[] = [];
+  const config = insideCwd(cwd, configFile);
+  if (config) bundleFiles.push(config);
+  else notes.push(`${configFile} is outside ${cwd}, so hosted functions cannot load it; move it into the repo`);
+  const jobs = insideCwd(cwd, jobsDir);
+  if (jobs) bundleFiles.push(`${jobs}/**`);
+  else notes.push(`${jobsDir} is outside ${cwd}, so hosted functions cannot load its jobs; move it into the repo`);
+  bundleFiles.push(`${PACKAGE_DIR}/**`);
+  return { layout: { asDependency: true, bundleFiles }, notes };
 }
 
 export interface ScheduledEntry {

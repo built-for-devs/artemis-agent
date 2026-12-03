@@ -20,6 +20,8 @@ This writes:
 - `netlify/functions/artemis-deploy-hook.mjs`, served at `/api/hooks/deploy`: verifies and dedupes, answers `202`, and hands change-pipeline to the background function.
 - A managed block in `netlify.toml` (`[build] command = "npm run build"`, `[functions] directory` and `included_files` for `dist/` (skills load from Quiver)). Everything else in the file is kept.
 
+In a client repo that installs the agent as a package, `npx artemis schedule install` writes functions that import `artemis-agent/hosts/netlify`, lists the config file, the jobs folder and `node_modules/artemis-agent` in `included_files`, and leaves out the `[build]` command. See [Use as a dependency](../../../README.md#use-as-a-dependency).
+
 Netlify schedules are UTC; install converts from the config timezone using that day's offset. Jobs with `hosted: false` stay off Netlify. A job's `timeoutSec` must fit inside the background function's 15 minutes.
 
 ## Environment

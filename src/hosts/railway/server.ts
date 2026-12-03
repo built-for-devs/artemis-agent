@@ -1,14 +1,15 @@
 // Railway entry point: one persistent process serving the deploy webhook and running the
-// in-process scheduler. Start command: node dist/src/hosts/railway/server.js
+// in-process scheduler. Start command: node dist/src/hosts/railway/server.js in the agent's
+// checkout, or node node_modules/artemis-agent/dist/src/hosts/railway/server.js in a client repo.
 import { createServer } from "node:http";
 import { loadConfig } from "../../config.ts";
-import { loadJobs } from "../../jobs.ts";
+import { jobsDirFor, loadJobs } from "../../jobs.ts";
 import { deployWebhook, runCarryoutCycle, runNamedJob } from "../../runtime.ts";
 import { railwayHandler } from "./http.ts";
 import { dueEntries, SerialQueue } from "./scheduler.ts";
 
 const config = await loadConfig();
-const jobs = await loadJobs();
+const jobs = await loadJobs(jobsDirFor(config));
 const queue = new SerialQueue();
 const log = (event: string, fields: Record<string, unknown> = {}): void => {
   process.stdout.write(`${JSON.stringify({ ts: new Date().toISOString(), event, ...fields })}\n`);

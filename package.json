@@ -4,6 +4,29 @@
   "description": "The self-host Artemis runner: loads skills from Quiver over MCP, runs them unattended, and carries out decisions answered in Quiver.",
   "license": "MIT",
   "type": "module",
+  "main": "dist/src/index.js",
+  "types": "dist/src/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/src/index.d.ts",
+      "default": "./dist/src/index.js"
+    },
+    "./hosts/vercel": {
+      "types": "./dist/src/hosts/vercel/handler.d.ts",
+      "default": "./dist/src/hosts/vercel/handler.js"
+    },
+    "./hosts/netlify": {
+      "types": "./dist/src/hosts/netlify/functions.d.ts",
+      "default": "./dist/src/hosts/netlify/functions.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist/src/**/*.js",
+    "dist/src/**/*.d.ts",
+    "README.md",
+    "LICENSE"
+  ],
   "engines": {
     "node": ">=22.15.0"
   },
@@ -12,6 +35,7 @@
   },
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
+    "prepare": "npm run build",
     "lint": "tsc --noEmit -p tsconfig.json",
     "test": "vitest run --coverage",
     "artemis": "node dist/src/cli.js"
