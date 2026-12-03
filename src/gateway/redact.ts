@@ -10,6 +10,7 @@ export const SECRET_PATTERNS: readonly RegExp[] = [
   /xox[abprs]-[A-Za-z0-9-]{10,}/g,
   /re_[A-Za-z0-9_]{16,}/g,
   /AIza[0-9A-Za-z_-]{20,}/g,
+  /\b[srp]k_(?:live|test)_[A-Za-z0-9]{8,}/g,
   /(Bearer|Basic)\s+[A-Za-z0-9._~+/=-]{8,}/gi,
 ];
 

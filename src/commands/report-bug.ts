@@ -5,7 +5,9 @@ import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { BugReportSchema, type BugReport } from "../bugs/contract.ts";
 import { issueRepo, newIssueUrl } from "../bugs/fallback.ts";
+import type { BugReporter, Prepared } from "../bugs/reporter.ts";
 import type { ArtemisConfig } from "../config.ts";
+import { errorMessage } from "../errors.ts";
 import { SAFE_SEGMENT } from "../telemetry/index.ts";
 
 export interface FoundBugReport {
@@ -84,24 +86,45 @@ const OUTCOMES: Record<string, string> = {
   capped: "not sent: bugReports.maxPerDay was reached",
 };
 
-/** The dry run: the exact report, where it goes, and that nothing was sent. */
-export function formatBugPreview(found: FoundBugReport, config: ArtemisConfig): string {
+/** The dry run: the payload prepare() produced (exactly what a send passes to report_bug), or why it would not be sent. */
+export function formatBugPreview(found: FoundBugReport, config: ArtemisConfig, prepared?: Prepared): string {
   const lines = [`Run ${found.runId} (${found.job}), ${found.ts}`];
   if (found.outcome === "none") {
-    lines.push("No bug report: the run failed for a normal reason (a refusal, a limit, auth, an outage or a spend cap), or bug reports were off.");
+    lines.push("No bug report: the run failed for a normal reason (a refusal, a limit, auth, an outage, a spend cap or the local environment), or bug reports were off.");
     return lines.join("\n");
   }
   if (found.outcome === "blocked") {
-    lines.push(`Blocked: the leak scan matched "${found.rule}" after redaction, so nothing was sent and nothing will be.`);
+    lines.push(`Blocked when the run ended: the leak scan matched "${found.rule}" after redaction, so nothing was sent.`);
     return lines.join("\n");
   }
   if (!found.report) {
     lines.push("The logged report is unreadable.");
     return lines.join("\n");
   }
-  lines.push(`When the run ended: ${OUTCOMES[found.outcome] ?? found.outcome}.`);
-  lines.push(`Mode now: ${config.bugReports.mode}. This is the exact report_bug payload:`, "", JSON.stringify(found.report, null, 2), "");
-  lines.push(`Without report_bug in Quiver, this is the issue link for ${issueRepo(found.report.area)}:`, found.issueUrl ?? newIssueUrl(found.report), "");
+  lines.push(`When the run ended: ${OUTCOMES[found.outcome] ?? found.outcome}. Mode now: ${config.bugReports.mode}.`);
+  if (!prepared) {
+    lines.push("Not checked: the report could not be prepared.");
+    return lines.join("\n");
+  }
+  if (!prepared.ok) {
+    lines.push(prepared.rule ? `blocked: ${prepared.rule}` : `Not sendable now: ${prepared.reason}.`, "Nothing was sent.");
+    return lines.join("\n");
+  }
+  lines.push("This is the exact report_bug payload, after redaction with Quiver's context and the leak scan:", "", JSON.stringify(prepared.report, null, 2), "");
+  lines.push(`Without report_bug in Quiver, this is the issue link for ${issueRepo(prepared.report.area)}:`, newIssueUrl(prepared.report), "");
   lines.push("Nothing was sent. Run artemis report-bug without --dry-run to send it.");
   return lines.join("\n");
+}
+
+export type SendResult = { ok: true; outcome: string; resultUrl?: string } | { ok: false; message: string };
+
+/** Sends a logged report now. A failure is a result with a clear message, not an exception. */
+export async function sendBugReport(found: FoundBugReport, reporter: BugReporter): Promise<SendResult> {
+  if (!found.report) return { ok: false, message: `Run ${found.runId} has no report to send.` };
+  try {
+    const res = await reporter.send(found.report);
+    return { ok: true, outcome: res.outcome, ...(res.resultUrl ? { resultUrl: res.resultUrl } : {}) };
+  } catch (err) {
+    return { ok: false, message: `Bug report "${found.report.title}" not sent: ${errorMessage(err)}` };
+  }
 }

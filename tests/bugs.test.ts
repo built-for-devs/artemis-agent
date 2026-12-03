@@ -61,14 +61,14 @@ describe("redaction", () => {
       "sha 3f786850e387550fdab836ed7e6dc881de23001b3f786850e387550fdab836ed",
     ].join("\n");
     const out = r.redact(raw);
-    for (const leak of ["qk_agent_secret_123", "ghp_abc", "abc.def.ghijklmnop", "jane@acmecorp.com", "hunter2", "zzz123", "acme-co.quivergtm", "other-ws", "/Users/jane", "/home/bob", "Rocketship", "acmecorp", "rocketship-site", "QUJDREVG", "3f786850e387"]) {
+    for (const leak of ["qk_agent_secret_123", "ghp_abc", "abc.def.ghijklmnop", "jane@acmecorp.com", "hunter2", "zzz123", "acme-co.quivergtm", "other-ws", "/Users/jane", "/home/bob", "clients", "Rocketship", "acmecorp", "rocketship-site", "QUJDREVG", "3f786850e387"]) {
       expect(out).not.toContain(leak);
     }
     expect(out).toContain("www.quivergtm.dev");
     expect(out).toContain("[workspace]");
     expect(out).toContain("[email]");
     expect(out).toContain("[product]");
-    expect(out).toContain("~/clients");
+    expect(out).toContain("[path]");
     expect(r.scan(out)).toBeNull();
   });
 
@@ -131,11 +131,14 @@ describe("classify", () => {
     for (const normal of [new SpendCapError("job", 2, 2.1), new AuthError("anthropic", 401), new RateLimitError("x"), new QuiverUnreachableError("down"), new TimeoutError("agent loop hit 40 turns"), Object.assign(new Error("Bad gateway"), { status: 502 })]) {
       expect(classify({ source: "run_failed", step: "agent", error: step("agent", normal), job: "j" })).toBeNull();
     }
-    expect(classify({ source: "run_failed", step: "decisions", error: step("decisions", new Error("planned decision lost its key")), job: "j", skill: "s" })).toMatchObject({ area: "artemis-agent", kind: "run_failed", skill: "s" });
+    const inPackage = Object.assign(new Error("planned decision lost its key"), { stack: "Error: planned decision lost its key\n    at f (/srv/app/node_modules/artemis-agent/dist/src/runner/skill.js:1:1)" });
+    expect(classify({ source: "run_failed", step: "decisions", error: step("decisions", inPackage), job: "j", skill: "s" })).toMatchObject({ area: "artemis-agent", kind: "run_failed", skill: "s" });
+    // The same message thrown outside the package (a client's code) is not the agent's bug.
+    expect(classify({ source: "run_failed", step: "decisions", error: step("decisions", new Error("planned decision lost its key")) })).toBeNull();
     expect(classify({ source: "run_failed", step: "context", error: step("context", new TypeError("x.map is not a function")) })).toMatchObject({ area: "artemis-agent", kind: "crash" });
     expect(classify({ source: "run_failed", step: "start", error: new SkillLoadError("get_skill returned an unusable payload: skill: Required", "run_1"), skill: "s" })).toMatchObject({ area: "artemis", kind: "run_failed" });
     expect(classify({ source: "run_failed", step: "start", error: new SkillLoadError("load failed", "run_1", { cause: new QuiverUnreachableError("down") }) })).toBeNull();
-    expect(classify({ source: "run_failed", step: "pre", error: step("pre", new Error("client hook broke")) })).toMatchObject({ area: "unknown" });
+    expect(classify({ source: "run_failed", step: "pre", error: step("pre", new Error("client hook broke")) })).toBeNull();
     expect(classify({ source: "run_failed", step: "finish", error: step("finish", new QuiverToolError("run_finished", "no run_id in response: {}")) })).toMatchObject({ area: "quiver", kind: "tool_error", tool: "run_finished" });
   });
 

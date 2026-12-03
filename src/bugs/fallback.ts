@@ -1,6 +1,7 @@
 // When Quiver does not serve report_bug: a prefilled GitHub new-issue link for the public repo
-// that owns the area. The agent never calls GitHub; the person opens the link and files it.
+// that owns the area. The agent never calls GitHub; the person reads the issue and files it.
 import type { BugArea, BugReport } from "./contract.ts";
+import { STRIPPED } from "./redact.ts";
 
 const REPOS: Record<BugArea, string> = {
   quiver: "built-for-devs/quiver",
@@ -11,13 +12,20 @@ const REPOS: Record<BugArea, string> = {
 
 /** GitHub serves prefilled links up to about 8 KB; the body is cut to stay well under. */
 const MAX_URL = 7000;
+const CUT = "[cut to fit a link; the full report is in the run log]";
 
 export function issueRepo(area: BugArea): string {
   return REPOS[area];
 }
 
-/** The report as a markdown issue body. */
-export function issueBody(report: BugReport): string {
+function fenced(text: string, max: number): string[] {
+  const body = text.length <= max ? text : `${text.slice(0, Math.max(0, max))}\n${CUT}`;
+  // A fence inside the text would end the block early.
+  return ["```", body.replace(/```/g, "'''"), "```"];
+}
+
+/** The report as a markdown issue body. Error and details are cut to the given lengths, inside closed fences. */
+export function issueBody(report: BugReport, limits: { error?: number; details?: number } = {}): string {
   const lines = [
     `**Area:** ${report.area}`,
     `**Kind:** ${report.kind}`,
@@ -29,24 +37,23 @@ export function issueBody(report: BugReport): string {
     "",
     "### Error",
     "",
-    "```",
-    report.error,
-    "```",
-    ...(report.details ? ["", "### Details", "", "```", report.details, "```"] : []),
+    ...fenced(report.error, limits.error ?? Number.POSITIVE_INFINITY),
+    ...(report.details ? ["", "### Details", "", ...fenced(report.details, limits.details ?? Number.POSITIVE_INFINITY)] : []),
     "",
-    "Drafted by artemis-agent; secrets, emails, hosts, home paths and product names were removed.",
+    `Drafted by artemis-agent. ${STRIPPED} Read it before you file it.`,
   ];
   return lines.join("\n");
 }
 
 export function newIssueUrl(report: BugReport): string {
   const base = `https://github.com/${issueRepo(report.area)}/issues/new`;
-  let body = issueBody(report);
-  const build = (b: string) => `${base}?${new URLSearchParams({ title: report.title, body: b, labels: "bug" }).toString()}`;
-  let url = build(body);
-  while (url.length > MAX_URL && body.length > 200) {
-    body = `${body.slice(0, Math.floor(body.length * 0.8))}\n\n[cut to fit a link; the full report is in the run log]`;
-    url = build(body);
+  const build = (body: string) => `${base}?${new URLSearchParams({ title: report.title, body, labels: "bug" }).toString()}`;
+  let limits = { error: report.error.length, details: report.details?.length ?? 0 };
+  let url = build(issueBody(report, limits));
+  // Cut the details first, then the error, until the link fits.
+  while (url.length > MAX_URL && (limits.details > 0 || limits.error > 200)) {
+    limits = limits.details > 0 ? { ...limits, details: Math.floor(limits.details * 0.6) } : { ...limits, error: Math.floor(limits.error * 0.7) };
+    url = build(issueBody(report, limits));
   }
   return url;
 }

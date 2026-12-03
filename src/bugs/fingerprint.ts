@@ -9,11 +9,16 @@ const UUID = /\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/g
 /** A token that mixes letters and digits (dec_12, run_9f8e, a hex id). */
 const MIXED_ID = /\b(?=[\w-]*[a-z])(?=[\w-]*\d)[\w-]+\b/gi;
 const NUMBER = /\d+(?:\.\d+)?/g;
+/** Quoted or echoed content (and the redactor's placeholders for it). */
+const QUOTED = /(^|[\s(\[{:=,])(?:'[^'\n]*'|"[^"\n]*"|`[^`\n]*`)(?=$|[\s)\]},.;:!?])/g;
+const PLACEHOLDER = /\[(?:value|redacted|product|domain|host|ip|phone|path|email|workspace)\]/g;
 const MAX_NORMALIZED = 300;
 
-/** The error with ids, numbers, timestamps and URLs replaced by placeholders, lowercased. */
+/** The error with quoted content, ids, numbers, timestamps and URLs replaced by placeholders, lowercased. */
 export function normalizeError(error: string): string {
   return error
+    .replace(QUOTED, "$1<value>")
+    .replace(PLACEHOLDER, "<value>")
     .toLowerCase()
     .replace(URL_RE, "<url>")
     .replace(ISO_TIME, "<time>")

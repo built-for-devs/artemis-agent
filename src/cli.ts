@@ -3,10 +3,10 @@
 import { existsSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { Command } from "commander";
-import { reportCliCrash } from "./bugs/crash.ts";
+import { handleCliCrash } from "./bugs/crash.ts";
 import { BugReporter } from "./bugs/reporter.ts";
 import { doctor, formatChecks } from "./commands/doctor.ts";
-import { formatBugPreview, lastBugReport } from "./commands/report-bug.ts";
+import { formatBugPreview, lastBugReport, sendBugReport } from "./commands/report-bug.ts";
 import { findRunLog, followLog, printLog } from "./commands/logs.ts";
 import { buildReport, formatReport } from "./commands/report.ts";
 import { findConfigFile, loadConfig } from "./config.ts";
@@ -167,27 +167,28 @@ program
       process.exitCode = 1;
       return;
     }
-    out(formatBugPreview(found, cfg));
-    if (opts.dryRun || !found.report) return;
-    if (cfg.bugReports.mode === "off") {
-      out("bugReports.mode is off; nothing sent.");
-      return;
-    }
-    const quiver = await connectQuiver(cfg);
+    // The preview runs the same redaction, with Quiver's context, and leak scan as the send.
+    const quiver = await connectQuiver(cfg).catch(() => undefined);
     try {
-      const res = await new BugReporter({ config: cfg, quiver, print: out }).send(found.report);
-      out(`Sent: ${res.outcome}${res.resultUrl ? ` ${res.resultUrl}` : ""}`);
+      const reporter = new BugReporter({ config: cfg, quiver, print: out });
+      const prepared = found.report ? await reporter.prepare(found.report) : undefined;
+      out(formatBugPreview(found, cfg, prepared));
+      if (opts.dryRun || !found.report) return;
+      if (cfg.bugReports.mode === "off") {
+        out("bugReports.mode is off; nothing sent.");
+        return;
+      }
+      const res = await sendBugReport(found, reporter);
+      out(res.ok ? `Sent: ${res.outcome}${res.resultUrl ? ` ${res.resultUrl}` : ""}` : res.message);
+      if (!res.ok) process.exitCode = 1;
     } finally {
-      await quiver.close();
+      await quiver?.close();
     }
   });
 
 /** An exception that escaped a command is an agent crash: report it, then exit 1. */
-async function crashed(err: unknown, uncaught: boolean): Promise<never> {
-  process.stderr.write(`${uncaught && err instanceof Error && err.stack ? err.stack : errorMessage(err)}\n`);
-  await reportCliCrash(err, { loadConfig: config, connect: (cfg) => connectQuiver(cfg) }).catch(() => undefined);
-  // A connection still open after the report's timeout must not keep the process alive.
-  process.exit(1);
+function crashed(err: unknown, uncaught: boolean): Promise<void> {
+  return handleCliCrash(err, { loadConfig: config, connect: (cfg) => connectQuiver(cfg), uncaught });
 }
 
 process.on("uncaughtException", (err) => void crashed(err, true));

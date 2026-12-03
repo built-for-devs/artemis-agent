@@ -162,12 +162,14 @@ describe("bug reporter modes", () => {
   it("blocks and logs a report the leak scan flags, and sends nothing", async () => {
     const { fake, client } = await fakeQuiver();
     const calls = serveReportBug(fake);
-    const s = setup("auto");
+    // Ask keeps the full error; auto's normalized first line would already have dropped the JWT.
+    const s = setup("ask");
     const reporter = new BugReporter(s.opts(client));
     reporter.capture({ ...toolError, message: "Internal error with eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0In0.c2lnbmF0dXJl" });
     const [out] = await reporter.flush();
     expect(out).toMatchObject({ outcome: "blocked", rule: "jwt" });
     expect(calls).toHaveLength(0);
+    expect(fake.decisions).toHaveLength(0);
     expect(s.printed).toHaveLength(0);
     expect(s.sink.records().find((r) => r["event"] === "bug.blocked")).toMatchObject({ rule: "jwt" });
     expect(s.store.read()).toEqual([]);
@@ -199,7 +201,8 @@ describe("bug reporter modes", () => {
     reporter.capture({ ...toolError, message: "Internal error: Relaywire workspace row missing" });
     await reporter.flush();
     expect(JSON.stringify(calls[0])).not.toMatch(/relaywire/i);
-    expect(String(calls[0]!["error"])).toContain("[product]");
+    // Auto sends the normalized first line: the stripped name is a placeholder there.
+    expect(String(calls[0]!["error"])).toBe("internal error: <value> workspace row missing");
   });
 });
 
@@ -238,14 +241,18 @@ describe("capture in the runner", () => {
     expect(second.status).toBe("refused");
   });
 
-  it("reports a run that fails for a reason other than a normal outcome", async () => {
+  it("reports a run that fails with a programming error, not a client's own pre step", async () => {
     const { fake, client } = await fakeQuiver();
     const calls = serveReportBug(fake);
     const broken = defineJob({ ...job, name: "broken-job", pre: async () => { throw new Error("pre hook could not read the week"); } });
-    const out = await runJob({ job: broken }, runDeps(client, new ScriptedAdapter([]), "auto"));
+    expect((await runJob({ job: broken }, runDeps(client, new ScriptedAdapter([]), "auto"))).status).toBe("failed");
+    expect(calls).toHaveLength(0);
+    const crashing = new ScriptedAdapter([() => { throw new TypeError("Cannot read properties of undefined (reading 'content')"); }]);
+    const out = await runJob({ job: defineJob({ ...job, name: "typed-job" }) }, runDeps(client, crashing, "auto"));
     expect(out.status).toBe("failed");
-    expect(calls).toEqual([expect.objectContaining({ kind: "run_failed", job: "broken-job", skill: "demo-post", area: "unknown" })]);
-    expect(String(calls[0]!["details"])).toContain("Step: pre");
+    expect(calls).toEqual([expect.objectContaining({ kind: "crash", job: "typed-job", skill: "demo-post", area: "artemis-agent" })]);
+    expect(String(calls[0]!["details"])).toContain("Step: agent");
+    expect(String(calls[0]!["details"])).toContain("Error type: TypeError");
   });
 
   it("does not report a spend cap or a refused run", async () => {
@@ -302,15 +309,17 @@ describe("doctor and the dry run", () => {
     const dir = join(tmp, "runs");
     const { fake, client } = await fakeQuiver();
     const calls = serveReportBug(fake);
-    const broken = defineJob({ ...job, name: "broken-job", pre: async () => { throw new Error("pre hook broke on /Users/jane/acme"); } });
+    const broken = defineJob({ ...job, name: "broken-job" });
+    const adapter = new ScriptedAdapter([() => { throw new TypeError("cannot open /Users/jane/acme/notes.md"); }]);
     const config = makeConfig({ bugReports: { mode: "ask" }, logs: { dir } });
-    const out = await runJob({ job: broken }, { config, quiver: client, adapterFactory: factoryFor(new ScriptedAdapter([])), now: fixedNow(), env: {}, bugs: { store: new MemoryBugStore(), print: () => undefined } });
+    const out = await runJob({ job: broken }, { config, quiver: client, adapterFactory: factoryFor(adapter), now: fixedNow(), env: {}, bugs: { store: new MemoryBugStore(), print: () => undefined } });
     const found = lastBugReport(dir);
     expect(found).toMatchObject({ runId: out.runId, job: "broken-job", outcome: "asked" });
     const bugDecision = fake.decisions.find((d) => String(d.idempotency_key).startsWith("bug:"))!;
     const asked = (bugDecision["action"] as { params: { report: unknown } }).params.report;
     expect(found!.report).toEqual(asked);
-    const text = formatBugPreview(found!, config);
+    const prepared = await new BugReporter({ config, quiver: client, store: new MemoryBugStore(), print: () => undefined }).prepare(found!.report!);
+    const text = formatBugPreview(found!, config, prepared);
     expect(text).toContain(JSON.stringify(asked, null, 2));
     expect(text).toContain("Nothing was sent");
     expect(text).toContain("https://github.com/built-for-devs/");

@@ -1,7 +1,10 @@
 // Captures bugs during a run and reports them when the run ends. Nothing leaves the machine
-// before it is redacted and passes the leak scan. Then, by bugReports.mode:
-//   auto  report_bug is called directly
-//   ask   a yes_no decision carries the report; carry-out calls report_bug on a yes
+// before it is redacted and passes the leak scan, and nothing is sent unless Quiver's context
+// was read and gave names to strip. Then, by bugReports.mode:
+//   auto  report_bug is called directly, with structured fields only: the error's first line,
+//         normalized, its type, the step and the package's own stack frames
+//   ask   a yes_no decision carries the report (with the full redacted error, for a person to
+//         read); carry-out calls report_bug on a yes
 //   off   nothing is captured
 // A Quiver without report_bug gets a draft instead: the report in the run log and a prefilled
 // GitHub new-issue link. The same fingerprint is reported at most once in 7 days, and at most
@@ -13,16 +16,16 @@ import { errorMessage } from "../errors.ts";
 import { packageRoot, PACKAGE_NAME } from "../paths.ts";
 import type { QuiverClient, ToolErrorEvent } from "../quiver/client.ts";
 import type { RunLog } from "../telemetry/logger.ts";
-import { classify, type BugDraft, type BugEvent } from "./classify.ts";
+import { classify, firstLine, type BugDraft, type BugEvent } from "./classify.ts";
 import { BugReportResultSchema, BugReportSchema, DETAILS_MAX, ERROR_MAX, REPORT_BUG_SKILL, REPORT_BUG_TOOL, TITLE_MAX, TITLE_MIN, type BugReport } from "./contract.ts";
 import { newIssueUrl } from "./fallback.ts";
-import { fingerprintOf } from "./fingerprint.ts";
-import { createRedaction, namesFrom, type Redaction } from "./redact.ts";
-import { admit, defaultBugStore, remember, type BugStore } from "./store.ts";
+import { fingerprintOf, normalizeError } from "./fingerprint.ts";
+import { createRedaction, domainsFrom, namesFrom, namesFromContext, type Redaction, type RedactionInput } from "./redact.ts";
+import { defaultBugStore, reserve, settle, type BugStore } from "./store.ts";
 
 export const REPORT_QUESTION = "Report this bug to Built for Devs?";
 
-export type BugOutcomeKind = "filed" | "duplicate" | "disabled" | "asked" | "drafted" | "blocked" | "seen_recently" | "capped";
+export type BugOutcomeKind = "filed" | "duplicate" | "disabled" | "asked" | "drafted" | "blocked" | "seen_recently" | "capped" | "store_busy";
 
 export interface BugOutcome {
   fingerprint: string;
@@ -33,13 +36,18 @@ export interface BugOutcome {
   rule?: string;
 }
 
+/** A report ready to send, or why it cannot be. */
+export type Prepared = { ok: true; report: BugReport } | { ok: false; reason: string; rule?: string };
+
 /** What tests and hosts may override; the rest comes from the config. */
 export interface BugOverrides {
   store?: BugStore;
   /** Where the fallback link is printed (default: stderr). */
   print?: (line: string) => void;
-  /** The home folder redacted to ~ (default: the current user's). */
+  /** The home folder redacted to [path] (default: the current user's). */
   home?: string;
+  /** Builds the redaction (tests). */
+  makeRedaction?: (input: RedactionInput) => Redaction;
 }
 
 export interface BugReporterOptions extends BugOverrides {
@@ -49,6 +57,12 @@ export interface BugReporterOptions extends BugOverrides {
   /** The run log to write to; a getter, because the log moves once Quiver issues the run id. */
   log?: () => RunLog | undefined;
   now?: () => Date;
+}
+
+interface RedactionState {
+  redaction: Redaction;
+  /** Why nothing may be sent (context unread or without names); null when sending is allowed. */
+  unusable: string | null;
 }
 
 let agentVersion: string | undefined | null = null;
@@ -65,6 +79,10 @@ export function agentPackageVersion(): string | undefined {
   return agentVersion;
 }
 
+function clamp(text: string, max: number): string {
+  return text.length <= max ? text : `${text.slice(0, max - 1)}…`;
+}
+
 /** Every string in a report, one per line: what the leak scan reads (no JSON escaping in the way). */
 function scanText(report: BugReport): string {
   const strings: string[] = [];
@@ -76,19 +94,20 @@ function scanText(report: BugReport): string {
   return strings.join("\n");
 }
 
-function clamp(text: string, max: number): string {
-  return text.length <= max ? text : `${text.slice(0, max - 1)}…`;
-}
-
 /** The report as a decision summary: everything a yes would send, and nothing else. */
 export function reportSummary(report: BugReport): string {
-  return [
-    "A yes sends this report to Built for Devs through Quiver's report_bug. Nothing else is sent.",
-    "",
-    "```json",
-    JSON.stringify(report, null, 2),
-    "```",
-  ].join("\n");
+  return ["A yes sends this report to Built for Devs through Quiver's report_bug. Nothing else is sent.", "", "```json", JSON.stringify(report, null, 2), "```"].join("\n");
+}
+
+/** Structured details: the step, where the call came from, the error type and package frames. */
+function structuredDetails(draft: BugDraft): string | undefined {
+  const lines = [
+    ...(draft.step ? [`Step: ${draft.step}`] : []),
+    ...(draft.source ? [`Source: ${draft.source}`] : []),
+    ...(draft.errorType ? [`Error type: ${draft.errorType}`] : []),
+    ...(draft.frames && draft.frames.length > 0 ? ["Stack:", ...draft.frames] : []),
+  ];
+  return lines.length > 0 ? lines.join("\n") : undefined;
 }
 
 export class BugReporter {
@@ -134,17 +153,23 @@ export class BugReporter {
     if (drafts.length === 0 || this.mode === "off") return [];
     this.busy = true;
     try {
-      const { redaction, contextRead } = await this.redaction();
-      // Without the context, product names cannot be stripped: keep reports on this machine.
-      if (!contextRead) this.log("bug.context_unavailable", { reports: drafts.length }, "warn");
-      const served = contextRead && (await this.served());
+      const state = await this.redaction();
+      if (state.unusable) this.log("bug.context_unusable", { reports: drafts.length, reason: state.unusable }, "warn");
+      const served = !state.unusable && (await this.served());
       const done = new Set<string>();
       const outcomes: BugOutcome[] = [];
       for (const draft of drafts) {
-        const report = this.build(draft, redaction);
+        let report: BugReport;
+        try {
+          report = this.build(draft, state.redaction);
+        } catch (err) {
+          // One draft that cannot be built does not stop the others.
+          this.log("bug.build_failed", { area: draft.area, kind: draft.kind, error: errorMessage(err) }, "warn");
+          continue;
+        }
         if (done.has(report.fingerprint)) continue;
         done.add(report.fingerprint);
-        outcomes.push(await this.handle(report, redaction, served));
+        outcomes.push(await this.handle(report, state.redaction, served));
       }
       return outcomes;
     } catch (err) {
@@ -156,34 +181,45 @@ export class BugReporter {
   }
 
   /**
-   * Sends a report a person approved (carry-out of an "ask" decision). It is redacted and
-   * scanned again first, since it came back from Quiver. Throws when the scan blocks it.
+   * The exact payload report_bug would receive for a report: redacted again with Quiver's
+   * context and scanned. send() and `report-bug --dry-run` both use this, so they match.
+   */
+  async prepare(raw: BugReport): Promise<Prepared> {
+    const state = await this.redaction();
+    if (state.unusable) return { ok: false, reason: state.unusable };
+    const parsed = BugReportSchema.safeParse(this.redactReport(raw, state.redaction));
+    if (!parsed.success) return { ok: false, reason: `the report is not valid: ${parsed.error.issues.map((i) => i.message).join("; ")}` };
+    const hit = state.redaction.scan(scanText(parsed.data));
+    if (hit) return { ok: false, reason: `the leak scan matched ${hit.rule}`, rule: hit.rule };
+    return { ok: true, report: parsed.data };
+  }
+
+  /**
+   * Sends a report a person approved (carry-out of an "ask" decision, or `artemis report-bug`).
+   * Throws when it cannot be sent safely, or report_bug fails.
    */
   async send(raw: BugReport): Promise<{ resultUrl?: string; outcome: BugOutcomeKind }> {
     this.busy = true;
     try {
-      return await this.sendNow(raw);
+      const prepared = await this.prepare(raw);
+      if (!prepared.ok) {
+        if (prepared.rule) {
+          this.log("bug.blocked", { fingerprint: raw.fingerprint, area: raw.area, kind: raw.kind, rule: prepared.rule }, "error");
+          throw new Error(`bug report blocked by the leak scan: ${prepared.rule}`);
+        }
+        throw new Error(`bug report not sent: ${prepared.reason}`);
+      }
+      const report = prepared.report;
+      if (!(await this.served())) {
+        this.draft(report);
+        return { outcome: "drafted" };
+      }
+      const result = BugReportResultSchema.parse(await this.opts.quiver!.call(REPORT_BUG_TOOL, report));
+      this.log("bug.report", { outcome: result.status, report, issue_identifier: result.issue_identifier ?? null, issue_url: result.issue_url ?? null });
+      return { outcome: result.status, ...(result.issue_url ? { resultUrl: result.issue_url } : {}) };
     } finally {
       this.busy = false;
     }
-  }
-
-  private async sendNow(raw: BugReport): Promise<{ resultUrl?: string; outcome: BugOutcomeKind }> {
-    const { redaction, contextRead } = await this.redaction();
-    if (!contextRead) throw new Error("bug report not sent: Quiver's context could not be read, so product names cannot be stripped; it is retried on the next answer");
-    const report = BugReportSchema.parse(this.redactReport(raw, redaction));
-    const hit = redaction.scan(scanText(report));
-    if (hit) {
-      this.log("bug.blocked", { fingerprint: report.fingerprint, area: report.area, kind: report.kind, rule: hit.rule }, "error");
-      throw new Error(`bug report blocked by the leak scan: ${hit.rule}`);
-    }
-    if (!(await this.served())) {
-      this.draft(report);
-      return { outcome: "drafted" };
-    }
-    const result = BugReportResultSchema.parse(await this.opts.quiver!.call(REPORT_BUG_TOOL, report));
-    this.log("bug.report", { outcome: result.status, report, issue_identifier: result.issue_identifier ?? null, issue_url: result.issue_url ?? null });
-    return { outcome: result.status, ...(result.issue_url ? { resultUrl: result.issue_url } : {}) };
   }
 
   private async handle(report: BugReport, redaction: Redaction, served: boolean): Promise<BugOutcome> {
@@ -193,17 +229,22 @@ export class BugReporter {
       this.log("bug.blocked", { fingerprint, area: report.area, kind: report.kind, rule: hit.rule }, "error");
       return { fingerprint, outcome: "blocked", rule: hit.rule };
     }
-    const now = this.now();
-    const gate = admit(this.store.read(), fingerprint, now, this.opts.config.bugReports.maxPerDay);
+    let gate;
+    try {
+      gate = reserve(this.store, fingerprint, this.now(), this.opts.config.bugReports.maxPerDay);
+    } catch (err) {
+      this.log("bug.store_failed", { fingerprint, error: errorMessage(err) }, "warn");
+      return { fingerprint, outcome: "store_busy" };
+    }
     if (gate !== "ok") {
       this.log("bug.skipped", { fingerprint, reason: gate });
       return { fingerprint, outcome: gate };
     }
     const outcome = await this.dispatch(report, served);
     try {
-      this.store.write(remember(this.store.read(), { fingerprint, outcome: outcome.outcome }, now));
+      settle(this.store, fingerprint, outcome.outcome);
     } catch (err) {
-      this.log("bug.store_failed", { error: errorMessage(err) }, "warn");
+      this.log("bug.store_failed", { fingerprint, error: errorMessage(err) }, "warn");
     }
     return outcome;
   }
@@ -242,30 +283,36 @@ export class BugReporter {
     const issueUrl = newIssueUrl(report);
     this.log("bug.report", { outcome: "drafted", report, issue_url: issueUrl });
     const print = this.opts.print ?? ((line: string) => process.stderr.write(`${line}\n`));
-    print(`artemis: drafted a bug report (${report.fingerprint}); Quiver does not serve report_bug. File it here: ${issueUrl}`);
+    print(`artemis: drafted a bug report (${report.fingerprint}); it was not sent. Read it, then file it here if you want to: ${issueUrl}`);
     return issueUrl;
   }
 
+  /** The report for a draft. In auto mode the error is its first line, normalized; ask keeps the whole redacted error. */
   private build(draft: BugDraft, redaction: Redaction): BugReport {
+    const redacted = redaction.redact(draft.error || "(no message)");
+    const line = normalizeError(firstLine(redacted)) || "(no message)";
+    const error = this.mode === "auto" ? line : redacted;
+    const details = structuredDetails(draft);
     const versions = {
       ...(this.catalogVersion ? { quiver_catalog: this.catalogVersion } : {}),
       ...(agentPackageVersion() ? { artemis_agent: agentPackageVersion()! } : {}),
       node: process.version,
     };
     const raw: BugReport = {
-      title: draft.title,
+      title: `${draft.summary}: ${this.mode === "auto" ? line : firstLine(redacted)}`,
       area: draft.area,
       kind: draft.kind,
       ...(draft.tool ? { tool: draft.tool } : {}),
       ...(draft.skill ? { skill: draft.skill } : {}),
       ...(draft.job ? { job: draft.job } : {}),
-      error: draft.error || "(no message)",
-      ...(draft.details ? { details: draft.details } : {}),
+      error,
+      ...(details ? { details } : {}),
       versions,
       fingerprint: "pending",
     };
     const report = this.redactReport(raw, redaction);
-    const fingerprint = fingerprintOf({ area: report.area, kind: report.kind, tool: report.tool, subject: report.skill ?? report.job, error: report.error });
+    // The fingerprint reads the first line only, so ask and auto agree on it.
+    const fingerprint = fingerprintOf({ area: report.area, kind: report.kind, tool: report.tool, subject: report.skill ?? report.job, error: line });
     return BugReportSchema.parse({ ...report, fingerprint });
   }
 
@@ -284,25 +331,37 @@ export class BugReporter {
       ...(tool ? { tool } : {}),
       ...(skill ? { skill } : {}),
       ...(job ? { job } : {}),
-      error: r(report.error, ERROR_MAX)!,
+      error: r(report.error, ERROR_MAX) || "(no message)",
       ...(details ? { details } : {}),
     };
   }
 
-  /** The redaction, with names from the config and Quiver's context; contextRead is false when Quiver was there but its context was not. */
-  private async redaction(): Promise<{ redaction: Redaction; contextRead: boolean }> {
+  /**
+   * The redaction, with names and domains from the config and Quiver's context. Sending is
+   * refused when Quiver is there but its context could not be read, or gave no names: then
+   * nothing tells the redactor which product, company or customers to strip.
+   */
+  private async redaction(): Promise<RedactionState> {
     let context: Record<string, unknown> = {};
-    let contextRead = true;
+    let unusable: string | null = null;
     if (this.opts.quiver) {
       try {
         context = await this.opts.quiver.getContext();
+        if (namesFromContext(context).length === 0) unusable = "Quiver's context has no product, company or customer names to strip";
       } catch (err) {
-        contextRead = false;
+        unusable = "Quiver's context could not be read, so product names cannot be stripped";
         this.log("bug.context_failed", { error: errorMessage(err) }, "warn");
       }
+    } else {
+      unusable = "Quiver is not connected, so its context could not be read";
     }
-    const redaction = createRedaction({ config: this.opts.config, names: namesFrom(this.opts.config, context), ...(this.opts.home ? { home: this.opts.home } : {}) });
-    return { redaction, contextRead };
+    const input: RedactionInput = {
+      config: this.opts.config,
+      names: namesFrom(this.opts.config, context),
+      domains: domainsFrom(this.opts.config, context),
+      ...(this.opts.home ? { home: this.opts.home } : {}),
+    };
+    return { redaction: (this.opts.makeRedaction ?? createRedaction)(input), unusable };
   }
 
   private async served(): Promise<boolean> {

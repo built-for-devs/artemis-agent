@@ -61,3 +61,23 @@ export async function reportCliCrash(err: unknown, deps: { loadConfig: () => Pro
   clearTimeout(timer);
   await (quiver as QuiverClient | undefined)?.close();
 }
+
+/**
+ * The CLI's handler for an exception that escaped a command. The exit code is set first, so a
+ * process whose event loop drains while the report is pending still exits 1; the finally exits
+ * 1 even if reporting throws or leaves a connection open.
+ */
+export async function handleCliCrash(
+  err: unknown,
+  deps: { loadConfig: () => Promise<ArtemisConfig>; connect: (config: ArtemisConfig) => Promise<QuiverClient>; uncaught?: boolean },
+  exit: (code: number) => never = (code) => process.exit(code),
+): Promise<void> {
+  process.exitCode = 1;
+  try {
+    const text = deps.uncaught && err instanceof Error && err.stack ? err.stack : err instanceof Error ? err.message : String(err);
+    process.stderr.write(`${text}\n`);
+    await reportCliCrash(err, deps);
+  } finally {
+    exit(1);
+  }
+}

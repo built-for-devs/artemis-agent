@@ -1,7 +1,11 @@
 // Which failures are product bugs. Conservative on purpose: refusals, limits, auth, rate
-// limits, spend caps, outages, timeouts and the model's own mistakes are normal outcomes and
-// never become a report. Pure: an event in, a draft (or null) out.
-import { ConfigError, GovernanceRefusedError, QuiverToolError, SkillLoadError, SkillsUnavailableError, statusOf, AuthError, DecisionRequiredError, QuiverUnreachableError, RateLimitError, SpendCapError, SpendUnavailableError, TimeoutError } from "../errors.ts";
+// limits, spend caps, outages, timeouts, the model's own mistakes and the local environment
+// (system, filesystem and JSON errors, a client's own code) are not. A run failure or crash is
+// a bug only when it is a programming error (TypeError, ReferenceError, RangeError) or was
+// thrown inside the artemis-agent package. Pure: an event in, a draft (or null) out.
+import { join, relative, sep } from "node:path";
+import { AuthError, ConfigError, DecisionRequiredError, GovernanceRefusedError, QuiverToolError, QuiverUnreachableError, RateLimitError, SkillLoadError, SkillsUnavailableError, SpendCapError, SpendUnavailableError, statusOf, TimeoutError } from "../errors.ts";
+import { packageRoot } from "../paths.ts";
 import { REPORT_BUG_TOOL, type BugArea, type BugKind } from "./contract.ts";
 
 export type BugEvent =
@@ -10,16 +14,24 @@ export type BugEvent =
   | { source: "crash"; error: unknown; skill?: string | undefined; job?: string | undefined }
   | { source: "refusal"; reason: string; tool?: string | undefined; skill?: string | undefined; job?: string | undefined };
 
-/** A bug before redaction: every string here is raw and is redacted before it leaves. */
+/**
+ * A bug before redaction. `error` is raw; every other field is structured (names from fixed
+ * sets, error type names, package-relative stack frames). The report title is
+ * `<summary>: <first line of the error>`.
+ */
 export interface BugDraft {
-  title: string;
+  summary: string;
   area: BugArea;
   kind: BugKind;
   tool?: string | undefined;
   skill?: string | undefined;
   job?: string | undefined;
   error: string;
-  details: string;
+  step?: string | undefined;
+  /** "a tool call the model made" or "agent code". */
+  source?: string | undefined;
+  errorType?: string | undefined;
+  frames?: string[] | undefined;
 }
 
 /** Quiver answers that are working as designed. */
@@ -70,34 +82,68 @@ function unwrap(err: unknown): unknown {
 
 const NORMAL_ERRORS = [AuthError, RateLimitError, SpendCapError, SpendUnavailableError, QuiverUnreachableError, TimeoutError, GovernanceRefusedError, DecisionRequiredError, ConfigError, SkillsUnavailableError];
 
-/** Normal outcomes and outages: the job, the host or a provider, not a product bug. */
+/** Normal outcomes, outages and the local environment: not a product bug. */
 function isNormal(err: unknown): boolean {
   if (NORMAL_ERRORS.some((cls) => err instanceof cls)) return true;
   const name = err instanceof Error ? err.name : "";
   if (["RateLimitStop", "BlockedUrlError", "AbortError"].includes(name)) return true;
   if (statusOf(err) !== undefined) return true;
+  // Node system and filesystem errors: ENOENT, EACCES, EADDRINUSE, EPIPE...
+  const code = (err as { code?: unknown } | null)?.code;
+  if (typeof code === "string" && /^E[A-Z]+$/.test(code)) return true;
   const message = err instanceof Error ? err.message : String(err);
   return NETWORK.test(message) || /\brun refused\b/i.test(message);
 }
 
 function isProgrammingError(err: unknown): boolean {
-  return err instanceof TypeError || err instanceof ReferenceError || err instanceof RangeError || err instanceof SyntaxError;
+  return err instanceof TypeError || err instanceof ReferenceError || err instanceof RangeError;
 }
 
 function messageOf(err: unknown): string {
   return err instanceof Error ? err.message : String(err);
 }
 
-/** Stack frames of the agent's own code, as paths inside the package; other frames are dropped. */
-export function packageFrames(err: unknown, max = 10): string[] {
+interface Frame {
+  fn: string;
+  path: string;
+}
+
+function framesOf(err: unknown): Frame[] {
   const stack = err instanceof Error ? (err.stack ?? "") : "";
-  const frames: string[] = [];
+  const out: Frame[] = [];
   for (const line of stack.split("\n").slice(1)) {
     const m = /^\s*at (?:(.+?) \()?(.+?)\)?$/.exec(line);
-    if (!m) continue;
-    const where = /((?:dist\/)?src\/[^\s():]+:\d+:\d+)/.exec(m[2]!)?.[1] ?? (m[2]!.startsWith("node:") ? m[2]! : null);
+    if (m) out.push({ fn: m[1] ?? "", path: m[2]!.replace(/^file:\/\//, "") });
+  }
+  return out;
+}
+
+const INSTALLED = /[\\/]node_modules[\\/]artemis-agent[\\/]((?:dist[\\/])?src[\\/].+)$/;
+
+/** The frame's path inside the package (src/... or dist/src/...), or null when it is not the package's own code. */
+function packagePath(path: string): string | null {
+  const installed = INSTALLED.exec(path);
+  if (installed) return installed[1]!.split(sep).join("/");
+  const root = packageRoot();
+  for (const dir of [join(root, "src"), join(root, "dist", "src")]) {
+    if (path.startsWith(dir + sep)) return relative(root, path).split(sep).join("/");
+  }
+  return null;
+}
+
+/** True when the error was thrown in the package: its first frame outside Node and other libraries is the package's. */
+function thrownInPackage(err: unknown): boolean {
+  const first = framesOf(err).find((f) => !f.path.startsWith("node:") && (!/[\\/]node_modules[\\/]/.test(f.path) || INSTALLED.test(f.path)));
+  return first !== undefined && packagePath(first.path) !== null;
+}
+
+/** Stack frames of the package's own code, as package-relative paths; every other frame is dropped. */
+export function packageFrames(err: unknown, max = 10): string[] {
+  const frames: string[] = [];
+  for (const f of framesOf(err)) {
+    const where = packagePath(f.path);
     if (!where) continue;
-    const fn = m[1] && /^[\w.$<> [\]]+$/.test(m[1]) ? `${m[1]} ` : "";
+    const fn = f.fn && /^[\w.$<> [\]]+$/.test(f.fn) ? `${f.fn} ` : "";
     frames.push(`at ${fn}(${where})`);
     if (frames.length >= max) break;
   }
@@ -108,17 +154,25 @@ function firstLine(s: string): string {
   return (s.split("\n")[0] ?? "").trim();
 }
 
-function toolDraft(tool: string, message: string, ctx: { skill?: string | undefined; job?: string | undefined }, details: string[]): BugDraft {
+function toolDraft(tool: string, message: string, ctx: { skill?: string | undefined; job?: string | undefined; step?: string | undefined }, source: string): BugDraft {
   return {
-    title: `${tool} returned an unexpected error: ${firstLine(message)}`,
+    summary: `${tool} returned an unexpected error`,
     area: tool === "get_skill" || tool === "list_skills" ? "artemis" : "quiver",
     kind: "tool_error",
     tool,
     skill: ctx.skill,
     job: ctx.job,
     error: message,
-    details: details.join("\n"),
+    step: ctx.step,
+    source,
   };
+}
+
+/** A failure that is the agent's bug: a programming error (not in a client's pre step), or anything thrown inside the package. */
+function isAgentBug(err: unknown, step: string | undefined): boolean {
+  if (isNormal(err)) return false;
+  if (thrownInPackage(err)) return true;
+  return isProgrammingError(err) && step !== "pre";
 }
 
 function runFailed(event: Extract<BugEvent, { source: "run_failed" }>): BugDraft | null {
@@ -127,25 +181,24 @@ function runFailed(event: Extract<BugEvent, { source: "run_failed" }>): BugDraft
   if (err instanceof QuiverToolError) {
     const message = err.message.startsWith(`${err.tool}: `) ? err.message.slice(err.tool.length + 2) : err.message;
     if (isExpectedToolError(err.tool, message, "code")) return null;
-    return toolDraft(err.tool, message, event, [`Step: ${event.step}`, "Source: agent code"]);
+    return toolDraft(err.tool, message, event, "agent code");
   }
   if (err instanceof SkillLoadError) {
     const cause = err.cause;
     if (cause !== undefined && isNormal(unwrap(cause))) return null;
-    return { title: `${subject} could not load its skill: ${firstLine(err.message)}`, area: "artemis", kind: "run_failed", skill: event.skill, job: event.job, error: err.message, details: `Step: ${event.step}` };
+    return { summary: `${subject} could not load its skill`, area: "artemis", kind: "run_failed", skill: event.skill, job: event.job, error: err.message, step: event.step, errorType: "SkillLoadError" };
   }
-  if (isNormal(err)) return null;
-  const programming = isProgrammingError(err);
-  const area: BugArea = event.step === "pre" ? "unknown" : err instanceof Error && err.name === "ZodError" ? "unknown" : "artemis-agent";
-  const frames = area === "artemis-agent" ? packageFrames(err) : [];
+  if (!isAgentBug(err, event.step)) return null;
   return {
-    title: `${subject} run failed at ${event.step}: ${firstLine(messageOf(err))}`,
-    area,
-    kind: programming ? "crash" : "run_failed",
+    summary: `${subject} run failed at ${event.step}`,
+    area: "artemis-agent",
+    kind: isProgrammingError(err) ? "crash" : "run_failed",
     skill: event.skill,
     job: event.job,
     error: messageOf(err),
-    details: [`Step: ${event.step}`, `Error type: ${err instanceof Error ? err.name : typeof err}`, ...(frames.length ? ["Stack:", ...frames] : [])].join("\n"),
+    step: event.step,
+    errorType: err instanceof Error ? err.name : typeof err,
+    frames: packageFrames(err),
   };
 }
 
@@ -153,29 +206,22 @@ export function classify(event: BugEvent): BugDraft | null {
   switch (event.source) {
     case "tool_error":
       if (isExpectedToolError(event.tool, event.message, event.via)) return null;
-      return toolDraft(event.tool, event.message, event, [`Source: ${event.via === "model" ? "a tool call the model made" : "agent code"}`]);
+      return toolDraft(event.tool, event.message, event, event.via === "model" ? "a tool call the model made" : "agent code");
     case "run_failed":
       return runFailed(event);
     case "crash": {
       const err = unwrap(event.error);
-      if (isNormal(err)) return null;
-      const frames = packageFrames(err);
-      return {
-        title: `artemis-agent crashed: ${firstLine(messageOf(err))}`,
-        area: "artemis-agent",
-        kind: "crash",
-        skill: event.skill,
-        job: event.job,
-        error: messageOf(err),
-        details: [`Error type: ${err instanceof Error ? err.name : typeof err}`, ...(frames.length ? ["Stack:", ...frames] : [])].join("\n"),
-      };
+      if (!isAgentBug(err, undefined)) return null;
+      return { summary: "artemis-agent crashed", area: "artemis-agent", kind: "crash", skill: event.skill, job: event.job, error: messageOf(err), errorType: err instanceof Error ? err.name : typeof err, frames: packageFrames(err) };
     }
     case "refusal": {
       const reason = event.reason.trim();
       // Only a reason that reads like a server fault; paused, locked, limits and anything unfamiliar are left alone.
       if (!SERVER_FAULT.test(reason) || NORMAL_REFUSAL_EXACT.test(reason)) return null;
       const tool = event.tool ?? "run_started";
-      return { title: `${tool} refused a run: ${firstLine(reason)}`, area: "quiver", kind: "refusal", tool, skill: event.skill, job: event.job, error: reason, details: "A run was refused with a reason that is not paused, locked or already_ran_today." };
+      return { summary: `${tool} refused a run`, area: "quiver", kind: "refusal", tool, skill: event.skill, job: event.job, error: reason };
     }
   }
 }
+
+export { firstLine };

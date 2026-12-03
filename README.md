@@ -348,7 +348,7 @@ Run from a built checkout as `node dist/src/cli.js <command>`, `npm run artemis 
 | `schedule install [--dry-run \| --uninstall]` | Writes the host's scheduler config for every scheduled job and for carry-out. `--dry-run` prints each file and command and writes nothing. This is the only command that writes outside `runs/`. |
 | `report` | Per skill: how often answers matched the recommendation, the average score, the five lowest-scoring skills, and spend today and this month. |
 | `logs <run_id> [--follow]` | Prints a run log from the local `runs/` folder. `--follow` tails a running job and stops when the job's root span is written. |
-| `report-bug [--dry-run] [--run <run_id>]` | Prints the bug report prepared for the last failed run (or `--run`), read from the local run logs: the exact `report_bug` payload and the GitHub issue link. `--dry-run` sends nothing. Without it, the report is sent now. |
+| `report-bug [--dry-run] [--run <run_id>]` | Prints the bug report for the last failed run (or `--run`) from the local run logs, after the same redaction and leak scan a send runs: the exact `report_bug` payload and the GitHub issue link, or `blocked: <rule>`. `--dry-run` sends nothing. Without it, the report is sent now; a failed send exits 1. |
 | `eval <skill> \| --all [--fixtures <dir>]` | Runs a skill's evals from the catalog checkout in `ARTEMIS_SKILLS_DIR` against the fixture workspace (`fixtures/workspace/`, or `--fixtures`) and grades each assertion. Needs a model key. |
 
 `schedule install` writes these targets by host:
@@ -504,30 +504,62 @@ Every run emits one trace: a root span for the job, and a child span for each st
 
 When the agent hits what looks like a product bug, it prepares a report for Built for Devs. These count as bugs:
 
-- a Quiver tool returns an error that is not one of its documented refusals (`missing_sections`, door limits, a locked, paused or already-run job, not found, auth and rate limits are not bugs; nor are the model's own bad arguments)
-- a run fails for a reason other than a normal outcome (spend caps, auth failures, rate limits, timeouts, outages and refusals are normal)
-- the agent crashes with an uncaught exception
-- a run is refused with a reason that reads like a server fault
+- a Quiver tool returns an error that is not one of its documented refusals. `missing_sections`, door limits, a locked, paused or already-run job, not found, auth and rate limits are not bugs, and neither are the model's own bad arguments.
+- a run fails with a programming error (`TypeError`, `ReferenceError`, `RangeError`) or an error thrown inside the artemis-agent package. Spend caps, auth failures, rate limits, timeouts, outages, refusals and local environment errors are not bugs: Node system and filesystem errors (`ENOENT`, `EACCES` and other `E...` codes), and errors from your own code, such as a job's `pre` step or your config file.
+- the agent crashes with an uncaught exception that matches the same rule.
+- a run is refused with a reason that reads like a server fault.
 
-Each report names an area: `quiver` for Quiver tool errors and refusals, `artemis` for skill or catalog problems such as an unusable `get_skill` payload, `artemis-agent` for the agent itself, and `unknown` for anything else (a client job's own `pre` step, for one).
+Each report names an area: `quiver` for Quiver tool errors and refusals, `artemis` for skill or catalog problems such as an unusable `get_skill` payload, and `artemis-agent` for the agent itself.
 
-**What is sent.** A title, the area, the kind (`tool_error`, `run_failed`, `crash` or `refusal`), the tool, skill and job names, the error message, short details (the step, the error type and, for the agent's own code, stack frames trimmed to paths inside the package), the catalog, agent and Node.js versions, and a fingerprint. The fingerprint hashes the area, kind, tool, skill or job, and the error with ids, numbers, timestamps and URLs removed, so the same bug has the same fingerprint everywhere. Prompts, model output, workspace content and connector data are never part of a report.
+**What is sent.** A title, the area, the kind (`tool_error`, `run_failed`, `crash` or `refusal`), the tool, skill and job names, the error, structured details (the step, where the call came from, the error type and the stack frames inside the artemis-agent package, as package paths), the catalog, agent and Node.js versions, and a fingerprint.
 
-**What is stripped first.** Every key and token in the config, and key shapes (`sk-`, `ghp_`, `xox`, `Bearer` and others); `Authorization` values; emails; URLs with credentials and secret query parameters; long base64 and hex strings; your Quiver workspace host; home folder paths; and product and company names from the config (repo owners and names, the sender domain) and from Quiver's context (name fields, the org slug, the subject of the positioning statement). Then a leak scan checks the result for all of the above, plus private key blocks, AWS access keys and JWTs. A hit blocks the report: nothing is sent, and the run log records `bug.blocked` with the rule that matched, never the value.
+- In `auto` mode the error is only its first line, normalized: lowercased, with quoted text, ids, numbers, timestamps and URLs replaced by placeholders. No free-form text is sent.
+- In `ask` mode the report carries the whole redacted error, because a person reads it before anything is sent.
+
+Prompts and model output are not part of a report. A Quiver error can echo your content; the steps below are what removes it.
+
+The fingerprint hashes the area, kind, tool, skill or job, and the normalized first line, so the same bug has the same fingerprint everywhere, whatever text the error echoed.
+
+**What is stripped.** Every string in a report goes through these steps, in order:
+
+| Step | Replaced with |
+|---|---|
+| Keys and tokens from the config, the middle of any long config key, and key shapes: `sk-`, `sk-ant-`, `sk_live_`/`sk_test_`, `rk_` and `pk_` (Stripe), `ghp_` and `github_pat_`, `xox`, `re_`, `AIza`, `Bearer` and `Basic` | `[redacted]` |
+| Everything after `Authorization:`, `Proxy-Authorization:`, `x-api-key:`, `x-auth-token:`, `Cookie:` and `Set-Cookie:` on the same line | `[redacted]` |
+| URL parameters whose name contains `secret`, `token`, `key`, `sig`, `signature`, `auth`, `session`, `password`, `credential`, `cookie` or `code` (`client_secret`, `refresh_token`, `id_token`, `access_key`, `api-key`, `X-Amz-Signature`, `session_id`) | `[redacted]` |
+| `KEY=value`, `key: value` and JSON `"key": "value"` pairs of any length whose name looks secret the same way (`OPENAI_API_KEY=...`, `password: ...`) | `[redacted]` |
+| Credentials in URLs (`scheme://user:pass@`) | `[redacted]` |
+| Emails | `[email]` |
+| Text in single quotes, double quotes or backticks | `[value]` |
+| Your Quiver workspace host, and any `*.quivergtm.dev` host except `www` | `[workspace]` |
+| Your domains and every host under them: the sender and email-list domains in the config, and every URL and email domain in Quiver's context | `[domain]` |
+| Internal hostnames (`*.internal`, `*.local`, `*.lan`, `*.intranet`, `*.corp` and `*.corp.*`) | `[host]` |
+| IPv4 and IPv6 addresses | `[ip]` |
+| Phone numbers | `[phone]` |
+| Your home folder and anything under it, other absolute paths of two or more segments (`/srv/...`), and Windows paths, including `C:\Users\` names with spaces | `[path]` |
+| Product, company, customer, competitor and case-study names: repo owners and names in the config, the sender domain's name, and every value under a name-like key in Quiver's context (`name`, `company`, `customer`, `source`, `competitor`, `product`, `brand`), at any depth, including `competitiveLandscape` and proof-point sources. Names under 4 characters and common words (`agent`, `web-app`, `docs`) are kept | `[product]` |
+| Base64-like and hex runs of 24 or more characters that mix letters and digits (or cases, with padding) | `[redacted]` |
+
+Then a leak scan checks the result against every step above, plus private key blocks, AWS access keys and JWTs. A hit blocks the report: nothing is sent or printed, and the run log records `bug.blocked` with the rule that matched, never the value.
+
+Nothing is sent when Quiver's context cannot be read, or reads but gives no names. Without those names the redactor cannot tell which product, company or customers to strip, so the report stays a local draft.
 
 **Modes.** Set `bugReports.mode` in `artemis.config.ts`:
 
 | Mode | What happens |
 |---|---|
-| `ask` (default) | A `yes_no` decision in Quiver, "Report this bug to Built for Devs?", with the redacted report as its summary. A yes is carried out by the next carry-out cycle, which calls `report_bug` with exactly that report, after redacting and scanning it again. |
-| `auto` | The report is filed with Quiver's `report_bug` when the run ends. |
+| `ask` (default) | A `yes_no` decision in Quiver, "Report this bug to Built for Devs?", with the redacted report as its summary. A yes is carried out by the next carry-out cycle, which redacts and scans the report again, then calls `report_bug` with it. |
+| `auto` | The report is filed with Quiver's `report_bug` when the run ends, with the structured fields only. |
 | `off` | Nothing is captured or sent. |
 
-The same fingerprint is reported at most once in 7 days, and at most `bugReports.maxPerDay` reports go out a day. On local and Railway hosts this is kept in `runs/bug-reports.json` (the `logs.dir` folder); on Vercel and Netlify it lasts one invocation, and Quiver's own dedupe by fingerprint and the decision's `idempotency_key` (`bug:<fingerprint>`) stop repeats.
+The same fingerprint is reported at most once in 7 days, and at most `bugReports.maxPerDay` reports go out a day.
 
-**Without `report_bug`.** A Quiver that does not serve `report_bug` (the open-source server, for one) gets a draft instead: the redacted report goes into the run log as a `bug.report` event, and the agent prints a prefilled new-issue link for `built-for-devs/quiver`, `built-for-devs/artemis` or `built-for-devs/artemis-agent`. The agent never calls GitHub; you open the link and file it.
+- On local and Railway hosts this is kept in `runs/bug-reports.json` (in the `logs.dir` folder). It sits under a lock file and is written by rename, so two processes cannot both send one report.
+- On Vercel and Netlify the local count lasts one invocation. There, `auto` mode relies on Quiver's own dedupe by fingerprint and its global cap, and `ask` mode on the decision's `idempotency_key` (`bug:<fingerprint>`).
 
-**Check before you trust it.** `npx artemis doctor` shows the mode and whether Quiver serves `report_bug`. `npx artemis report-bug --dry-run` prints the exact payload prepared for the last failed run, and sends nothing.
+**Without `report_bug`.** A Quiver that does not serve `report_bug` (the open-source server, for one) gets a draft instead. The same happens when the context is unusable or the call fails. The redacted report goes into the run log as a `bug.report` event, and the agent prints a prefilled new-issue link for `built-for-devs/quiver`, `built-for-devs/artemis` or `built-for-devs/artemis-agent`. The agent never calls GitHub. Read the issue before you file it; when Quiver could not be reached, its context names were not available to strip.
+
+**Check before you trust it.** `npx artemis doctor` shows the mode and whether Quiver serves `report_bug`. `npx artemis report-bug --dry-run` prints the exact payload a send would pass to `report_bug` for the last failed run, after the same redaction with Quiver's context and the same leak scan, or `blocked: <rule>`. It sends nothing. Without `--dry-run`, `report-bug` sends it, and exits 1 with the reason if it cannot.
 
 **Turn it off.**
 
