@@ -471,6 +471,12 @@ npx artemis schedule install --dry-run
 
 Every `.ts`, `.mts`, `.js` or `.mjs` file in the jobs folder is loaded as a job, except names that start with `_` or `.` (helpers the jobs import, such as `jobs/_helpers.ts`), test files (`*.test.*`, `*.spec.*`), declaration files (`*.d.ts`) and anything that is not a file. The same rule applies in this checkout.
 
+npm applies `overrides` only from the root `package.json`, so the agent's own overrides do not reach a client repo. `npm audit` in a client repo flags `@stablelib/ed25519` (GHSA-x3ff-w252-2g7j), which arrives through the Anthropic SDK; add the same override to the client's `package.json` and run `npm install`:
+
+```json
+"overrides": { "@stablelib/ed25519": "^2.1.1" }
+```
+
 The agent counts as installed when its package folder is inside a `node_modules` folder. A `file:` dependency is a link to a checkout, so it runs as that checkout, with its own jobs and config. `artemis eval` needs `--fixtures <dir>` in a client repo, because the package ships no fixture workspace.
 
 `schedule install` in a client repo points the host files at the package:
