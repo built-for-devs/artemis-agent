@@ -90,10 +90,24 @@ export function rerunSkillJobName(decisionId: string): string {
   return `carryout-rerun-${slug || "decision"}`.slice(0, 64).replace(/-+$/, "");
 }
 
-/** The cycle's time budget: what the host lets one invocation run (the lock covers it). */
+/** Quiver holds a runner run's lock this long past its timeout. */
+const LOCK_GRACE_SEC = 300;
+/** Slack between one cycle's lock running out and the next cycle starting. */
+const CYCLE_SLACK_SEC = 60;
+const MIN_CARRYOUT_SEC = 60;
+
+/**
+ * The cycle's time budget: what the host lets one invocation run (the lock covers it), and
+ * short enough that the lock (timeout plus five minutes) is gone before the next cycle starts,
+ * so a cycle that died never blocks the one after it.
+ */
 export function carryoutTimeoutSec(config: ArtemisConfig): number {
-  if (config.host === "vercel") return config.vercel.plan === "pro" ? 800 : 300;
-  return 900; // Netlify background functions stop at 15 minutes; local and Railway use the same budget.
+  // Netlify background functions stop at 15 minutes; local and Railway use the same budget.
+  const host = config.host === "vercel" ? (config.vercel.plan === "pro" ? 800 : 300) : 900;
+  // Vercel Hobby runs carry-out once a day, whatever everyMinutes says.
+  const daily = config.host === "vercel" && config.vercel.plan !== "pro";
+  const cycle = daily ? host : config.carryout.everyMinutes * 60 - LOCK_GRACE_SEC - CYCLE_SLACK_SEC;
+  return Math.max(MIN_CARRYOUT_SEC, Math.min(host, cycle));
 }
 
 /** Connector results by decision id, kept for the life of the process (Railway, a local daemon). */
@@ -132,7 +146,8 @@ export async function runCarryoutCycle(config: ArtemisConfig, deps: RuntimeDeps 
     }
     tel.setRunId(started.runId);
     const deadline = startedAt + timeoutSec * 1000;
-    quiver.setWaitGuard((ms) => now().getTime() + ms < deadline);
+    const waitGuard = (ms: number): boolean => now().getTime() + ms < deadline;
+    quiver.setWaitGuard(waitGuard);
     let daySpent: number;
     try {
       // Fail closed: without today's spend the day cap cannot be enforced.
@@ -176,6 +191,18 @@ export async function runCarryoutCycle(config: ArtemisConfig, deps: RuntimeDeps 
         deadline: new Date(deadline),
         results: deps.results ?? carriedOut,
         rerunMs: (skill) => ([...jobs.values()].find((j) => j.skill === skill)?.timeoutSec ?? 600) * 1000,
+        jobMs: (name) => (jobs.get(name)?.timeoutSec ?? 600) * 1000,
+        runJob: async (name) => {
+          // A failed run's "Retry now": the job's own run (its lock, its cost), forced past the once-a-day rule.
+          const job = jobs.get(name);
+          if (!job) throw new ConfigError(`no job named ${name} in this agent's jobs folder`);
+          try {
+            const out = await runJob({ job, force: true }, { config, quiver, ...passDeps(deps) });
+            return { status: out.status, ...(out.reason ? { reason: out.reason } : {}) };
+          } finally {
+            quiver.setWaitGuard(waitGuard);
+          }
+        },
         span: (name, attrs, fn) => tel.span(name, attrs, () => fn()),
         reportBug: async (report) => {
           const res = await bugs.send(report);
@@ -236,20 +263,21 @@ export async function runCarryoutCycle(config: ArtemisConfig, deps: RuntimeDeps 
         line: `${summary.declined.length} declined, ${summary.deferred.length + summary.left.length} left answered for the next cycle, ${summary.failed.length} failed${summary.stopped ? `; stopped: ${summary.stopped}` : ""}.`,
         produced: summary.newDecisions.map((id) => ({ kind: "decision" as const, id })),
         costUsd: gateway.costUsd,
+        usage: gateway.usage,
       });
       if (summary.failed.length > 0) {
         const ok = await postWebhook(config.notify.webhook, formatRunNotification(CARRYOUT_JOB, "done", finding), deps.fetch, config.http.timeoutMs);
         if (ok) finding.delivered.push("webhook");
       }
-      await quiver.runFinished({ runId: started.runId, status: "done", costUsd: gateway.costUsd, summary: finding, decisionsCreated: summary.newDecisions.length });
+      await quiver.runFinished({ runId: started.runId, status: "done", costUsd: gateway.costUsd, summary: finding, decisionsCreated: summary.newDecisions.length, usage: gateway.usage });
       await end("done");
       return { status: "done", summary };
     } catch (err) {
       bugs.capture({ source: "run_failed", step: "carryout", error: err, job: CARRYOUT_JOB });
       const error = errorMessage(err);
-      const finding = buildFinding({ headline: "0 carried out", line: `Carry-out failed: ${error}.`, costUsd: gateway.costUsd, failedStep: "carryout" });
+      const finding = buildFinding({ headline: "0 carried out", line: `Carry-out failed: ${error}.`, costUsd: gateway.costUsd, failedStep: "carryout", usage: gateway.usage });
       await quiver
-        .runFinished({ runId: started.runId, status: "failed", costUsd: gateway.costUsd, summary: finding, failedStep: "carryout", error })
+        .runFinished({ runId: started.runId, status: "failed", costUsd: gateway.costUsd, summary: finding, failedStep: "carryout", error, usage: gateway.usage })
         .catch(() => undefined);
       await end("failed");
       return { status: "failed", reason: error };

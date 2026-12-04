@@ -4,6 +4,7 @@
 import { z } from "zod";
 import { AuthError, ForbiddenToolError, QuiverToolError, QuiverUnreachableError, RateLimitError, statusOf, TimeoutError } from "../errors.ts";
 import { realSleep, withBackoff, type Sleep } from "../util/backoff.ts";
+import type { UsageEntry } from "../gateway/usage.ts";
 import { isForbidden } from "./tools.ts";
 import { connectHttp, type McpConnection, type ToolInfo } from "./transport.ts";
 
@@ -249,7 +250,8 @@ export class QuiverClient {
   async runStarted(job: string, timeoutSec: number, force: boolean, schedule: RunCadence = "other"): Promise<RunStarted> {
     let raw: unknown;
     try {
-      raw = await this.call("run_started", { job, timeout_sec: timeoutSec, schedule, force });
+      // host "runner": Quiver records the run as the runner's and holds the job's lock for it.
+      raw = await this.call("run_started", { job, host: "runner", timeout_sec: timeoutSec, schedule, force });
     } catch (err) {
       if (err instanceof QuiverToolError && /refus|already|running|paused|locked/i.test(err.message)) {
         return { status: "refused", reason: err.message, expiredRunIds: [] };
@@ -277,6 +279,8 @@ export class QuiverClient {
     error?: string | null;
     decisionsCreated?: number;
     logUrl?: string;
+    /** Model usage, one entry per (provider, model, tier). Older Quivers drop it silently. */
+    usage?: readonly UsageEntry[];
   }): Promise<void> {
     await this.call("run_finished", {
       run_id: input.runId,
@@ -287,6 +291,7 @@ export class QuiverClient {
       ...(input.error ? { error: input.error } : {}),
       ...(input.decisionsCreated !== undefined ? { decisions_created: input.decisionsCreated } : {}),
       ...(input.logUrl ? { log_url: input.logUrl } : {}),
+      ...(input.usage ? { usage: input.usage } : {}),
     });
   }
 
@@ -328,24 +333,50 @@ export class QuiverClient {
 
   /** Agent spend in USD (Quiver Hosted's periods: today, 7d, 30d, month, UTC). Throws when it cannot be read. */
   async spend(period: SpendPeriod): Promise<number> {
+    return (await this.spendDetail(period)).totalUsd;
+  }
+
+  /** Spend with Quiver's window start and its split by job (empty when Quiver gives none). */
+  async spendDetail(period: SpendPeriod): Promise<{ totalUsd: number; since: string | null; byJob: { job: string; costUsd: number; runs: number }[] }> {
     const raw = (await this.call("spend", { period })) as Record<string, unknown> | number | null;
     const value = typeof raw === "number" ? raw : Number(raw?.["total_usd"] ?? raw?.["cost_usd"]);
     if (!Number.isFinite(value) || value < 0) throw this.malformed("spend", `no total_usd in response: ${JSON.stringify(raw)}`);
-    return value;
+    const obj = typeof raw === "object" && raw !== null ? raw : {};
+    const since = typeof obj["since"] === "string" ? obj["since"] : null;
+    const rows = Array.isArray(obj["by_job"]) ? (obj["by_job"] as unknown[]) : [];
+    const byJob = rows
+      .filter((r): r is Record<string, unknown> => typeof r === "object" && r !== null && typeof (r as Record<string, unknown>)["job"] === "string")
+      .map((r) => ({ job: String(r["job"]), costUsd: Number(r["costUsd"] ?? r["cost_usd"] ?? 0) || 0, runs: Number(r["runs"] ?? 0) || 0 }));
+    return { totalUsd: value, since, byJob };
   }
 
   // ---- Decisions -------------------------------------------------------------
 
   async createDecision(d: NewDecision): Promise<string> {
+    return (await this.raiseDecision(d)).id;
+  }
+
+  /**
+   * create_decision with what Quiver said about it: `created` is false when the idempotency key
+   * returned an existing decision, and `status` is that decision's status (null when not given).
+   */
+  async raiseDecision(d: NewDecision): Promise<{ id: string; created: boolean; status: string | null }> {
     // Quiver Hosted's create_decision names the raising skill `skill` and takes
     // pick_one options as { key, label }.
     const { created_by, options, ...rest } = d;
     const args: Record<string, unknown> = { ...rest, skill: created_by };
     if (options) args["options"] = options.map((label) => ({ key: optionKey(label), label }));
     const raw = (await this.call("create_decision", args)) as Record<string, unknown> | null;
-    const id = (raw?.["id"] ?? (raw?.["decision"] as Record<string, unknown> | undefined)?.["id"]) as string | undefined;
+    const row = (raw?.["decision"] as Record<string, unknown> | undefined) ?? raw;
+    const id = (raw?.["id"] ?? row?.["id"]) as string | undefined;
     if (!id) throw this.malformed("create_decision", `no id in response: ${JSON.stringify(raw)}`);
-    return id;
+    const status = row?.["status"] ?? raw?.["status"];
+    return { id, created: raw?.["created"] !== false, status: typeof status === "string" ? status : null };
+  }
+
+  /** An agent's comment on a decision (never an answer). */
+  async commentDecision(id: string, body: string): Promise<void> {
+    await this.call("comment_decision", { id, body });
   }
 
   async listDecisions(filter: { status?: Decision["status"]; since?: string } = {}): Promise<Decision[]> {

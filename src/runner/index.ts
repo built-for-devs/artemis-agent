@@ -4,7 +4,7 @@ import { BugReporter, type BugOverrides } from "../bugs/reporter.ts";
 import { secretsOf, type ArtemisConfig } from "../config.ts";
 import type { FetchLike } from "../connectors/http.ts";
 import { AuthError, errorMessage, QuiverUnreachableError, SKILLS_UNAVAILABLE, SkillLoadError, SkillsUnavailableError, SpendCapError, SpendUnavailableError } from "../errors.ts";
-import { Gateway, type AdapterFactory } from "../gateway/index.ts";
+import { Gateway, type AdapterFactory, type UsageEntry } from "../gateway/index.ts";
 import { createRedactor } from "../gateway/redact.ts";
 import type { JobDefinition, PreResult } from "../job.ts";
 import { formatRunNotification, postWebhook, shouldNotify } from "../notify/index.ts";
@@ -14,7 +14,9 @@ import { loadSkill, skillSourceFor, type Skill, type SkillSource } from "../skil
 import { startTelemetry, type Telemetry } from "../telemetry/index.ts";
 import type { Sleep } from "../util/backoff.ts";
 import type { LogSink } from "../telemetry/logger.ts";
+import { raiseFailureDecision, shortError } from "./failure.ts";
 import { buildFinding, type Finding } from "./finding.ts";
+import { RunLedger } from "./produced.ts";
 import { runSkill, step, StepError } from "./skill.ts";
 
 export interface RunDeps {
@@ -50,9 +52,15 @@ export interface RunOutcome {
   finding?: Finding;
   decisionIds: string[];
   costUsd: number;
+  /** Model usage by (provider, model, tier). */
+  usage: UsageEntry[];
 }
 
-/** One failure, one decision. Auth failures also pause the job; it stays paused while the service fails. */
+/**
+ * One failure, one decision. Auth failures also pause the job; it stays paused while the service
+ * fails. Any other failure (but a spend cap) raises a Retry / Pause / Dismiss decision that
+ * repeats of the same failure on the same day share.
+ */
 export async function handleFailure(opts: {
   quiver: QuiverClient;
   tel: Telemetry;
@@ -60,11 +68,12 @@ export async function handleFailure(opts: {
   runId: string;
   stepName: string;
   err: unknown;
+  now?: Date;
 }): Promise<{ error: string; decisionId: string | null }> {
   const { quiver, tel, job, runId, stepName, err } = opts;
   const original = err instanceof StepError ? err.original : err;
   let error = errorMessage(original);
-  let question = `${job.name} failed at ${stepName}: ${error}. What should the agent do?`;
+  let question: string | null = null;
   let action: { skill: string; params: Record<string, unknown> } = { skill: job.skill, params: { job: job.name } };
   if (original instanceof AuthError) {
     error = `auth ${original.service}`;
@@ -77,14 +86,16 @@ export async function handleFailure(opts: {
   let decisionId: string | null = null;
   if (!(original instanceof AuthError && original.service === "quiver") && !(original instanceof QuiverUnreachableError)) {
     try {
-      decisionId = await quiver.createDecision({
-        type: "answer",
-        question,
-        reason: error,
-        idempotency_key: `${runId}:failure`,
-        created_by: `artemis:${job.skill}`,
-        action,
-      });
+      decisionId = question
+        ? await quiver.createDecision({
+            type: "answer",
+            question,
+            reason: error,
+            idempotency_key: `${runId}:failure`,
+            created_by: `artemis:${job.skill}`,
+            action,
+          })
+        : await raiseFailureDecision({ quiver, log: tel.log, job, runId, stepName, err: original, error, now: opts.now ?? new Date() });
     } catch (e) {
       tel.log.event("failure.decision_failed", { error: errorMessage(e) }, "error");
     }
@@ -130,7 +141,7 @@ export async function runJob(req: RunRequest, deps: RunDeps): Promise<RunOutcome
       tel.log.event("run.refused", { reason: started.reason, run_from: started.from });
       bugs.capture({ source: "refusal", reason: started.reason, tool: started.from, job: job.name, skill: job.skill });
       await end("done", { "artemis.refused": started.reason });
-      return { status: "refused", runId: null, reason: started.reason, decisionIds: [], costUsd: 0 };
+      return { status: "refused", runId: null, reason: started.reason, decisionIds: [], costUsd: 0, usage: [] };
     }
     runId = started.runId;
     skill = started.skill;
@@ -147,6 +158,8 @@ export async function runJob(req: RunRequest, deps: RunDeps): Promise<RunOutcome
 
   let daySpent = 0;
   let gateway: Gateway | undefined;
+  // What the run saves, recorded as it is saved, so a failure still reports it.
+  const ledger = new RunLedger();
   try {
     // Fail closed: without today's spend the day cap cannot be enforced.
     daySpent = await quiver.spend("today");
@@ -168,20 +181,15 @@ export async function runJob(req: RunRequest, deps: RunDeps): Promise<RunOutcome
   async function finishFailed(err: unknown): Promise<RunOutcome> {
     const stepName = err instanceof StepError ? err.step : "agent";
     bugs.capture({ source: "run_failed", step: stepName, error: err, job: job.name, skill: job.skill });
-    const { error, decisionId } = await handleFailure({ quiver, tel, job, runId, stepName, err });
-    const finding = buildFinding({
-      headline: "0 outputs",
-      line: `Failed at ${stepName}: ${error}.`,
-      produced: decisionId ? [{ kind: "decision", id: decisionId }] : [],
-      costUsd: gateway?.costUsd ?? 0,
-      failedStep: stepName,
-    });
+    const { error, decisionId } = await handleFailure({ quiver, tel, job, runId, stepName, err, now: now() });
+    const usage = gateway?.usage ?? [];
+    const finding = failedFinding({ ledger, stepName, error, decisionId, costUsd: gateway?.costUsd ?? 0, usage });
     await deliver(finding, "failed");
     await quiver
-      .runFinished({ runId, status: "failed", costUsd: finding.cost_usd, summary: finding, failedStep: stepName, error, decisionsCreated: decisionId ? 1 : 0 })
+      .runFinished({ runId, status: "failed", costUsd: finding.cost_usd, summary: finding, failedStep: stepName, error, decisionsCreated: decisionId ? 1 : 0, usage })
       .catch((e: unknown) => tel.log.event("run_finished.failed", { error: errorMessage(e) }, "error"));
     await end("failed", { "artemis.failed_step": stepName });
-    return { status: "failed", runId, reason: error, finding, decisionIds: decisionId ? [decisionId] : [], costUsd: finding.cost_usd };
+    return { status: "failed", runId, reason: error, finding, decisionIds: decisionId ? [decisionId] : [], costUsd: finding.cost_usd, usage };
   }
 
   async function deliver(finding: Finding, status: "done" | "failed"): Promise<void> {
@@ -198,10 +206,10 @@ export async function runJob(req: RunRequest, deps: RunDeps): Promise<RunOutcome
     if (skip) {
       // A skipped run can still record a baseline (first poll of a repo).
       for (const seen of markSeen ?? []) await step("finish", tel, {}, () => quiver.markSeen(seen.source, seen.keys));
-      const finding = buildFinding({ headline: "0 new", line: `${job.skill}: nothing new (${skip}).`, costUsd: 0 });
-      await quiver.runFinished({ runId, status: "done", costUsd: 0, summary: finding, decisionsCreated: 0 });
+      const finding = buildFinding({ headline: "0 new", line: `${job.skill}: nothing new (${skip}).`, costUsd: 0, usage: [] });
+      await quiver.runFinished({ runId, status: "done", costUsd: 0, summary: finding, decisionsCreated: 0, usage: [] });
       await end("done", { "artemis.skipped": skip });
-      return { status: "done", runId, finding, decisionIds: [], costUsd: 0 };
+      return { status: "done", runId, finding, decisionIds: [], costUsd: 0, usage: [] };
     }
 
     const result = await runSkill(
@@ -215,30 +223,55 @@ export async function runJob(req: RunRequest, deps: RunDeps): Promise<RunOutcome
         inputs: req.inputs ?? {},
         timeoutSec: job.timeoutSec,
       },
-      { config, quiver, gateway: gw, telemetry: tel, now, skills, ...(deps.fetch ? { fetch: deps.fetch } : {}) },
+      { config, quiver, gateway: gw, telemetry: tel, now, skills, ledger, ...(deps.fetch ? { fetch: deps.fetch } : {}) },
     );
 
     // Dedupe keys are written only after the step that used them succeeded.
     for (const seen of markSeen ?? []) await step("finish", tel, {}, () => quiver.markSeen(seen.source, seen.keys));
 
+    const usage = gw.usage;
     const finding = result.finish.nothing_new
-      ? buildFinding({ headline: "0 new", line: result.finish.line || `${job.skill}: nothing new.`, costUsd: gw.costUsd })
+      ? buildFinding({ headline: "0 new", line: result.finish.line || `${job.skill}: nothing new.`, noted: result.noted, costUsd: gw.costUsd, usage })
       : buildFinding({
           headline: result.finish.headline,
           line: result.finish.line,
           noted: result.noted,
           produced: result.produced,
           costUsd: gw.costUsd,
+          usage,
         });
     await deliver(finding, "done");
     await step("finish", tel, {}, () =>
-      quiver.runFinished({ runId, status: "done", costUsd: gw.costUsd, summary: finding, decisionsCreated: result.decisionIds.length }),
+      quiver.runFinished({ runId, status: "done", costUsd: gw.costUsd, summary: finding, decisionsCreated: result.decisionIds.length, usage }),
     );
     await end("done", { "artemis.cost_usd": gw.costUsd, "artemis.decisions": result.decisionIds.length });
-    return { status: "done", runId, finding, decisionIds: result.decisionIds, costUsd: gw.costUsd };
+    return { status: "done", runId, finding, decisionIds: result.decisionIds, costUsd: gw.costUsd, usage };
   } catch (err) {
     return finishFailed(err);
   }
+}
+
+/**
+ * A failed run's finding: everything it saved before the failure (drafts, decisions), then its
+ * failure decision. A saved draft gets a note, so nobody takes it for a finished result.
+ */
+export function failedFinding(p: { ledger: RunLedger; stepName: string; error: string; decisionId: string | null; costUsd: number; usage: UsageEntry[] }): Finding {
+  const saved = p.ledger.list();
+  const label = p.stepName;
+  for (const d of p.ledger.drafts()) {
+    const name = d.title ? `"${d.title}"` : `${d.kind} ${d.id ?? d.url}`;
+    p.ledger.note(`Saved ${name}, then the run failed at ${label}. Check it in Quiver before you use it.`);
+  }
+  const produced = [...saved, ...(p.decisionId && !saved.some((x) => x.id === p.decisionId) ? [{ kind: "decision" as const, id: p.decisionId }] : [])];
+  return buildFinding({
+    headline: saved.length > 0 ? `${saved.length} saved, then failed at ${label}` : "0 outputs",
+    line: `Failed at ${label}: ${shortError(p.error)}.`,
+    noted: p.ledger.notes(),
+    produced,
+    costUsd: p.costUsd,
+    failedStep: p.stepName,
+    usage: p.usage,
+  });
 }
 
 type Opened =
@@ -309,12 +342,12 @@ async function startFailed(err: unknown, ctx: { quiver: QuiverClient; tel: Telem
       });
     await quiver.pauseJob(job.name, `skills unavailable: ${SKILLS_UNAVAILABLE}`).catch((e: unknown) => tel.log.event("pause.failed", { error: errorMessage(e) }, "error"));
     await ctx.end("failed");
-    return { status: "failed", runId: null, reason: SKILLS_UNAVAILABLE, decisionIds: decisionId ? [decisionId] : [], costUsd: 0 };
+    return { status: "failed", runId: null, reason: SKILLS_UNAVAILABLE, decisionIds: decisionId ? [decisionId] : [], costUsd: 0, usage: [] };
   }
   const runId = err instanceof SkillLoadError ? err.runId : null;
   if (runId) await closeFailedLoad(quiver, tel.log, runId, error);
   await ctx.end("failed");
-  return { status: "failed", runId, reason: error, decisionIds: [], costUsd: 0 };
+  return { status: "failed", runId, reason: error, decisionIds: [], costUsd: 0, usage: [] };
 }
 
 /** Closes a run get_skill opened when loading the skill failed afterwards, so it never stays locked. */

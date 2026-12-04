@@ -21,6 +21,7 @@ import type { RunLog } from "../telemetry/logger.ts";
 import { RateLimitStop, withBackoff, type Sleep } from "./backoff.ts";
 import { attemptMs, completionMs, DEFAULT_CALL_TIMEOUT_MS, worstCaseMs } from "./budget.ts";
 import { completeWithRetry, retryWrite } from "./complete.ts";
+import { stepLabel } from "../runner/failure.ts";
 import { ACK_SKILL, planFor, RESUME_SKILL, type CarryPlan } from "./route.ts";
 
 export interface CarryoutDeps {
@@ -43,6 +44,10 @@ export interface CarryoutDeps {
   rerunMs?: (skill: string) => number;
   /** Connector results already obtained, by decision id; shared across cycles in a long-lived process. */
   results?: Map<string, OutboundResult>;
+  /** Runs a job now, forced (a failed run's "Retry now"). */
+  runJob?: (job: string) => Promise<{ status: "done" | "failed" | "refused"; reason?: string }>;
+  /** Worst-case time of running a job (its timeout). */
+  jobMs?: (job: string) => number;
 }
 
 export interface CarryoutSummary {
@@ -116,7 +121,7 @@ class Cycle {
   }
 
   private estimates() {
-    return { callTimeoutMs: this.callMs, rerunMs: this.deps.rerunMs ?? (() => DEFAULT_RERUN_MS) };
+    return { callTimeoutMs: this.callMs, rerunMs: this.deps.rerunMs ?? (() => DEFAULT_RERUN_MS), ...(this.deps.jobMs ? { jobMs: this.deps.jobMs } : {}) };
   }
 
   /** Connectors paused by an earlier auth failure stay stopped until doctor or an answer resumes them. */
@@ -132,6 +137,11 @@ class Cycle {
     for (const [i, d] of answered.entries()) {
       const plan = planFor(d);
       if (this.remainingMs() < worstCaseMs(plan, this.estimates())) {
+        if (plan.kind === "retry_job") {
+          // A retry that doesn't fit waits for a later cycle; it never holds up the decisions after it.
+          this.leave([d], "deadline: the job's run does not fit in the lock time left");
+          continue;
+        }
         this.leave(answered.slice(i), "deadline: the next decision's worst case does not fit in the lock time left");
         return;
       }
@@ -175,10 +185,11 @@ class Cycle {
     this.summary.newDecisions.push(id);
   }
 
-  private async complete(d: Decision, extra: { resultUrl?: string } = {}): Promise<boolean> {
-    const note = waitNote(d, this.deps.now());
+  private async complete(d: Decision, extra: { resultUrl?: string; note?: string } = {}): Promise<boolean> {
+    const waited = waitNote(d, this.deps.now());
+    const note = [extra.note, waited].filter(Boolean).join(" ") || undefined;
     const ok = await completeWithRetry(
-      { id: d.id, ...extra, ...(note ? { note } : {}) },
+      { id: d.id, ...(extra.resultUrl ? { resultUrl: extra.resultUrl } : {}), ...(note ? { note } : {}) },
       { quiver: this.deps.quiver, sleep: this.deps.sleep, log: this.deps.log, canWait: this.canWait(null) },
     );
     if (ok) this.results.delete(d.id);
@@ -209,6 +220,16 @@ class Cycle {
           if (await this.complete(d, res.resultUrl ? { resultUrl: res.resultUrl } : {})) this.summary.done.push(d.id);
           return true;
         }
+        case "retry_job":
+          await this.retryJobs(d, plan.job, span);
+          return true;
+        case "pause_job": {
+          const jobs = await this.sharedJobs(d, plan.job);
+          const why = `${plan.step ? `The ${stepLabel(plan.step)} step failed` : "A run failed"}; paused from Quiver's decision "${d.question}". Resume it when the cause is fixed.`.slice(0, 500);
+          for (const job of jobs) await this.deps.quiver.pauseJob(job, why);
+          if (await this.complete(d, { note: `Paused ${jobs.join(", ")}.` })) this.summary.done.push(d.id);
+          return true;
+        }
         case "report_bug": {
           if (!this.deps.reportBug) {
             await this.fail(d, "bug reporting is not available in this carry-out");
@@ -225,6 +246,48 @@ class Cycle {
     } catch (err) {
       return this.onError(d, plan, err);
     }
+  }
+
+  /** The decision's own job, plus every other job whose failed run linked to the same decision. */
+  private async sharedJobs(d: Decision, job: string): Promise<string[]> {
+    const runs = await this.deps.quiver.listRuns({ status: "failed", limit: 100 }).catch((err: unknown) => {
+      this.deps.log?.event("carryout.list_runs_failed", { decision_id: d.id, error: errorMessage(err) }, "warn");
+      return [];
+    });
+    const linked = runs
+      .filter((r) => {
+        const produced = (r["summary"] as { produced?: unknown } | null | undefined)?.produced;
+        return Array.isArray(produced) && produced.some((p) => (p as { kind?: unknown; id?: unknown })?.kind === "decision" && (p as { id?: unknown }).id === d.id);
+      })
+      .map((r) => String(r["job"] ?? ""))
+      .filter(Boolean);
+    return [...new Set([job, ...linked])];
+  }
+
+  /** Retry now: run each job that failed this way, forced, while its run still fits. */
+  private async retryJobs(d: Decision, job: string, span: NonNullable<CarryoutDeps["span"]>): Promise<void> {
+    if (!this.deps.runJob) {
+      await this.fail(d, "retrying a job is not available in this carry-out");
+      return;
+    }
+    const lines: string[] = [];
+    for (const [i, name] of (await this.sharedJobs(d, job)).entries()) {
+      const need = (this.deps.jobMs?.(name) ?? DEFAULT_RERUN_MS) + completionMs(this.callMs);
+      if (i > 0 && this.remainingMs() < need) {
+        lines.push(`${name} not retried (no time left in this cycle; it runs at its next scheduled time)`);
+        continue;
+      }
+      try {
+        const res = await span("carryout.retry", { "artemis.decision_id": d.id, "artemis.job": name }, () => this.deps.runJob!(name));
+        lines.push(`${name} ${res.status === "done" ? "ran again and finished" : res.status === "refused" ? `was not retried (${res.reason ?? "refused"})` : `ran again and failed (${res.reason ?? "see its run"})`}`);
+      } catch (err) {
+        const cause = rootCause(err);
+        if (cause instanceof QuiverUnreachableError || (cause instanceof AuthError && cause.service === "quiver")) throw cause;
+        lines.push(`${name} could not be retried (${errorMessage(cause)})`);
+      }
+    }
+    this.deps.log?.event("carryout.retried", { decision_id: d.id, results: lines });
+    if (await this.complete(d, { note: `Retried: ${lines.join("; ")}.`.slice(0, 1000) })) this.summary.done.push(d.id);
   }
 
   private async outbound(d: Decision, plan: Extract<CarryPlan, { kind: "outbound" }>, span: NonNullable<CarryoutDeps["span"]>): Promise<void> {

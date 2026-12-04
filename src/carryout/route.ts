@@ -2,7 +2,8 @@
 import { BugReportSchema, REPORT_BUG_SKILL, type BugReport } from "../bugs/contract.ts";
 import type { OutboundAction } from "../connectors/index.ts";
 import { verifyPayload } from "../runner/outbound.ts";
-import type { Decision } from "../quiver/client.ts";
+import { optionKey, type Decision } from "../quiver/client.ts";
+import { PAUSE_OPTION, RETRY_OPTION, RUN_FAILURE_SKILL } from "../runner/failure.ts";
 
 export type CarryPlan =
   | { kind: "outbound"; action: OutboundAction }
@@ -10,6 +11,10 @@ export type CarryPlan =
   | { kind: "resume_job"; job: string }
   | { kind: "rerun"; skill: string; inputs: Record<string, unknown> }
   | { kind: "report_bug"; report: BugReport }
+  /** A failed run's "Retry now": run the job again, forced, in this cycle. */
+  | { kind: "retry_job"; job: string }
+  /** A failed run's "Pause this job". */
+  | { kind: "pause_job"; job: string; step: string }
   | { kind: "invalid"; reason: string };
 
 export const RESUME_SKILL = "artemis:resume-job";
@@ -52,6 +57,7 @@ export function planFor(d: Decision): CarryPlan {
     const parsed = BugReportSchema.safeParse(params["report"]);
     return parsed.success ? { kind: "report_bug", report: parsed.data } : { kind: "invalid", reason: "report-bug action without a valid report" };
   }
+  if (action?.skill === RUN_FAILURE_SKILL) return planRunFailure(d, params);
   if (action?.skill === RESUME_SKILL) {
     if (d.type === "yes_no" && !isYes(d.answer)) return { kind: "complete_no" };
     const job = params["job"];
@@ -82,4 +88,14 @@ export function planFor(d: Decision): CarryPlan {
       return { kind: "rerun", skill: originating, inputs: { ...params, ...base, changes: d.answer?.note ?? d.answer?.text ?? "" } };
     }
   }
+}
+
+/** Retry now / Pause this job / Dismiss on a run-failure decision. Anything else (a comment) closes it. */
+function planRunFailure(d: Decision, params: Record<string, unknown>): CarryPlan {
+  const job = params["job"];
+  if (typeof job !== "string" || !job) return { kind: "invalid", reason: "run-failure action without a job" };
+  const chosen = optionKey(chosenOption(d) ?? "");
+  if (chosen === optionKey(RETRY_OPTION) || chosen === "retry") return { kind: "retry_job", job };
+  if (chosen === optionKey(PAUSE_OPTION) || chosen === "pause") return { kind: "pause_job", job, step: typeof params["step"] === "string" ? params["step"] : "" };
+  return { kind: "complete_no" };
 }
