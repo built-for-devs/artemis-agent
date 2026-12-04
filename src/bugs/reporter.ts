@@ -440,7 +440,10 @@ export class BugReporter {
    */
   private build(draft: BugDraft, redaction: Redaction, structuredOnly = this.mode === "auto"): BugReport {
     const redacted = redaction.redact((draft.error || "(no message)").slice(0, MAX_REDACT_INPUT));
-    const line = normalizeError(firstLine(redacted)) || "(no message)";
+    // A first line that still fails the leak scan stays out of the fingerprint, which leaves the
+    // machine: the structured fields alone identify the bug, and no secret is hashed into it.
+    const first = firstLine(redacted);
+    const line = (redaction.scan(first) ? "" : normalizeError(first)) || "(no message)";
     const structured = [draft.errorType ?? draft.kind, draft.code].filter(Boolean).join(" ");
     const error = structuredOnly ? structured : redacted;
     const details = structuredDetails(draft);
@@ -458,7 +461,7 @@ export class BugReporter {
       fingerprint: "pending",
     };
     const report = this.redactReport(raw, redaction);
-    // The fingerprint reads the first line only, so ask and auto agree on it.
+    // The fingerprint reads the first line only (when it passes the scan), so ask and auto agree on it.
     // Not the skill or job: the same agent bug in several jobs is one report and one decision.
     const fingerprint = fingerprintOf({ area: report.area, kind: report.kind, tool: report.tool, errorType: draft.errorType, code: draft.code, frames: draft.frames, error: line });
     return BugReportSchema.parse({ ...report, fingerprint });

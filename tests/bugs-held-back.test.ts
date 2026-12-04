@@ -159,6 +159,31 @@ describe("a report the privacy check holds back", () => {
     // The structured report a yes would send passes the check on its own.
     expect((await reporter.prepare(report)).ok).toBe(true);
   });
+
+  it("leaves a message that fails the scan out of the fingerprint, so its secret is not hashed into it", async () => {
+    // Letters only, so the fingerprint's own normalizing (ids, numbers) does not collapse them.
+    const tokens = ["eyJhbGciOiJIUzIxNiJ.eyJzdWIiOiJqYW5lIn.abcdefghsig", "eyJxyzqrstuvwabcdef.eyJmnopqrstuvwxyz.zyxwvutsig"];
+    const fingerprints: string[] = [];
+    for (const token of tokens) {
+      const { fake, client } = await fakeQuiver();
+      serveReportBug(fake);
+      const { reporter } = reporterFor(client, "ask");
+      reporter.capture({ ...runFailed, error: packageError(`{bearer: ${token}`) });
+      const [out] = await reporter.flush();
+      expect(out).toMatchObject({ outcome: "asked", withheld: true });
+      fingerprints.push(out!.fingerprint);
+    }
+    // Two different secrets in the same bug: one fingerprint, from the structured fields alone.
+    expect(fingerprints[0]).toBe(fingerprints[1]);
+    // A message that passes the scan still counts toward the fingerprint.
+    const { fake, client } = await fakeQuiver();
+    serveReportBug(fake);
+    const { reporter } = reporterFor(client, "ask");
+    reporter.capture({ ...runFailed, error: packageError("{bearer: none") });
+    const [clean] = await reporter.flush();
+    expect(clean!.withheld).toBeUndefined();
+    expect(clean!.fingerprint).not.toBe(fingerprints[0]);
+  });
 });
 
 const scored = defineJob({ name: "weekly-report", skill: "demo-post", audience: "platform-engineers", schedule: "daily 07:00", tools: ["quiver.read", "quiver.saveArtifact"], timeoutSec: 60, hosted: true });
