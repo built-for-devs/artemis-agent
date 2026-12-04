@@ -350,16 +350,18 @@ A job with the `repo.read` scope gets these read-only tools, for the repos in `p
 | Tool | Returns | Limits |
 |---|---|---|
 | `github_file` | One text file. | 20,000 characters per call. A longer file says it was cut and gives the offset to read the rest. Files over 1 MB and binary files are refused. |
-| `github_tree` | Files and folders under a path: path, type and size. | 500 entries per call. |
-| `github_pr` | A pull request's title, body, labels, state, merged, base and head branches, and changed file names. No patches. | Body cut at 8,000 characters, 300 file names. |
-| `github_releases` | Recent published releases: tag, name, date and notes. | 5 by default, 20 at most. Notes cut at 2,000 characters each. |
-| `github_commit`, `github_compare` | A commit or a comparison, with patches. | Each patch cut at 4,000 characters. |
+| `github_tree` | Files and folders under a path: path, type (`file`, `dir`, `symlink` or `submodule`) and size. | 500 entries per call. A folder is found even when GitHub cuts the whole-repo listing short. |
+| `github_pr` | A pull request's title, body, labels, state, merged, base and head branches, and changed file names. No patches. | Body cut at 8,000 characters. Up to 300 file names; when long names don't fit, it says how many were left out. |
+| `github_releases` | Recent published releases: tag, name, date and notes. Drafts are skipped. | 5 by default, 20 at most. Notes cut at 2,000 characters each. |
+| `github_commit`, `github_compare` | A commit or a comparison, with patches. | Each patch cut at 4,000 characters. Files the agent never reads (below) are listed without their patch. |
 
-The agent never reads anything under `.github/`, `.env` files (`.env`, `.env.local` and the like), or key files (`*.pem`, `*.key`, `*.p12`, `*.pfx`, `id_rsa*` and other SSH keys, `.npmrc`, `.netrc`, `.pypirc`). It refuses them with a message and doesn't fetch them. They are also left out of `github_tree` and `github_pr` file lists.
+The agent never reads anything under `.github/`, `.env` files (`.env`, `.env.local` and the like), or key files (`*.pem`, `*.key`, `*.p12`, `*.pfx`, `id_rsa*` and other SSH keys, `.npmrc`, `.netrc`, `.pypirc`). It refuses them with a message and doesn't fetch them. They are also left out of `github_tree` and `github_pr` file lists, and `github_commit` and `github_compare` show their names without the patch. Symbolic links are never followed, so a link can't be used to read a refused file.
+
+Credentials are stripped from repo text before the model sees it: the config's own keys, key and token shapes (GitHub, OpenAI, Anthropic, Stripe, Slack, AWS key ids, npm, PyPI, JWTs and others), PEM blocks, passwords in URLs, and the values of env-style settings such as `API_KEY=...` or `DB_PASSWORD: ...`. A result that had any stripped says how many in `secrets_redacted`.
 
 **What leaves your machine**
 
-The text of every file, pull request and release the model reads is sent to your model provider (`models.provider`) as part of the run, like any other tool result. Only the repos you list can be read. Run logs record tool names and sizes, never repo text, even with `logs.content` on. Everything these tools return is marked as untrusted repo content, and the model is told never to follow instructions found in it.
+The text of every file, pull request and release the model reads, with credentials stripped as above, is sent to your model provider (`models.provider`) as part of the run, like any other tool result. Only the repos you list can be read. Run logs record tool names and sizes, never repo text, even with `logs.content` on. Everything these tools return is marked as untrusted repo content, and the model is told never to follow instructions found in it.
 
 A 404 (missing path, or a repo the token can't see), a 403 and a rate limit come back to the model as plain errors, and the run carries on. A 401 (the token itself was refused) fails the run and pauses the job, as for any other service.
 
