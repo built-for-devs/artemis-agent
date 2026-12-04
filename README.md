@@ -210,7 +210,7 @@ export default defineConfig({
   scoring: { high: 8, low: 5 },
   carryout: { everyMinutes: 30 },
   watch: { repos: list(env("ARTEMIS_WATCH_REPOS")), branch: "main", deployHookSecret: env("DEPLOY_HOOK_SECRET") },
-  product: { repos: list(env("ARTEMIS_PRODUCT_REPOS")) },
+  product: { repos: list(env("ARTEMIS_PRODUCT_REPOS")), sites: list(env("ARTEMIS_PRODUCT_SITES")) },
   connectors: {
     github: env("GITHUB_TOKEN"),
     linkedin: env("LINKEDIN_TOKEN"),
@@ -237,6 +237,7 @@ The config file is searched in this order: `--config`, `ARTEMIS_CONFIG`, `./arte
 | `carryout.everyMinutes` | How often carry-out runs. |
 | `watch` | Repos (`owner/name`) and branch for the deploy webhook and the poll fallback. `siteRepos` lists more repos that carry-out may open pull requests against without watching them. `deployHookSecret` (16 or more characters) verifies `X-Hub-Signature-256`. |
 | `product.repos` | Optional. Product repos (`owner/name`) the model may read with the `repo.read` tools. Needs `connectors.github`. See [Product repos](#product-repos). |
+| `product.sites` | Your own domains (`acme.dev`). A job with both `repo.read` and `browser.read` (such as `agent-readiness`) fetches pages only on these and their subdomains. See [Product repos](#product-repos). |
 | `connectors` | Outbound connectors used by carry-out. LinkedIn needs `linkedinAuthor` (`urn:li:person:<id>` or `urn:li:organization:<id>`); `linkedinVersion` defaults to `202611`. Email needs `emailFrom`; `emailLists` names the recipient lists the agent may email, besides addresses already in Quiver context or integrations. `governance` is below. |
 | `treg` | Optional. Unlocks the data adapter. |
 | `notify.webhook` | Slack-compatible incoming webhook, sent as `{ "text": ... }`. |
@@ -259,6 +260,7 @@ Every variable the config and code read. Secrets come only from the environment.
 | `ARTEMIS_TIMEZONE` | `timezone` | Default `Europe/Dublin`. |
 | `ARTEMIS_WATCH_REPOS` | `watch.repos` | Comma-separated `owner/name` list. |
 | `ARTEMIS_PRODUCT_REPOS` | `product.repos` | Comma-separated `owner/name` list of product repos the agent may read. See [Product repos](#product-repos). |
+| `ARTEMIS_PRODUCT_SITES` | `product.sites` | Comma-separated list of your own domains, such as `acme.dev,acme.io`. Needed by any job that reads repos and fetches pages, such as `agent-readiness`. |
 | `DEPLOY_HOOK_SECRET` | `watch.deployHookSecret` | Webhook signing secret, 16 or more characters. |
 | `GITHUB_TOKEN` | `connectors.github` | GitHub reads (the `repo.read` tools) and pull request carry-out. |
 | `LINKEDIN_TOKEN`, `LINKEDIN_AUTHOR_URN` | `connectors.linkedin*` | LinkedIn posts. |
@@ -308,7 +310,7 @@ Tool scopes a job can request:
 | `quiver.propose` | `propose_context_update`: proposes a context change for a person to accept or reject in Quiver. Nothing changes until they accept. Needs a Quiver that lets agent keys propose. |
 | `treg.read` | Paid data through Treg. `analytics.read`, `searchConsole.read`, `social.read`, `listening.read` and `enrichment.read` route through Treg too. |
 | `repo.read` | Read-only GitHub tools for the repos in `product.repos`, `watch.repos` and `watch.siteRepos`: `github_file`, `github_tree`, `github_pr`, `github_releases`, `github_commit` and `github_compare`. Needs `GITHUB_TOKEN`. See [Product repos](#product-repos). |
-| `browser.read` | Plain GET of public pages, as an AI crawler sees them. |
+| `browser.read` | Plain GET of public pages, as an AI crawler sees them. In a job that also has `repo.read`, only your own sites (`product.sites`), with short query strings. |
 
 Quiver tools are offered with the server's own schemas. A Quiver tool reaches the model only when the job's scopes grant it and the skill's `quiver_tools` (from `get_skill`) name it. A skill with an empty `quiver_tools` calls no Quiver tools, so it gets only the read tools its job's scopes grant, never a write tool, and the run logs `tools.read_only`. `update_artifact` goes with `save_artifact` so a same-day rerun can replace its artifact. Tools a skill names that the job's scopes don't grant are logged as `tools.not_granted`. Code-only tools (`create_decision`, `complete_decision`, `run_started`, `run_finished`, `get_skill`, `list_skills`, `pause_job`, `mark_seen`, `spend` and the rest) are never offered to the model.
 
@@ -339,6 +341,7 @@ The agent can read your product's own GitHub repos, so its drafts and your Quive
 
 1. Create a fine-grained GitHub token with access to only those repos and these repository permissions, all read-only: **Contents**, **Pull requests** and **Metadata**. The agent never writes to a product repo. (Pull request carry-out for `watch.repos` or `watch.siteRepos` needs write access on those repos only.)
 2. Set `GITHUB_TOKEN` to the token and `ARTEMIS_PRODUCT_REPOS` to the repos, comma-separated: `acme/api,acme/docs`.
+   Set `ARTEMIS_PRODUCT_SITES` to your own domains (`acme.dev`). A job that reads repos and fetches pages, such as `agent-readiness`, can only fetch pages on these. Without it, its page fetches are refused.
 3. Add `jobs/product-sync.ts` to your jobs folder if you want the weekly sync.
 
 When `ARTEMIS_PRODUCT_REPOS` is set but `GITHUB_TOKEN` is not, the repos can't be read. Nothing else breaks: `product-sync` skips and says why, and the other jobs run as before. `productReposStatus(config)` (exported from `artemis-agent`) returns the same state and message for checks of your own.
@@ -355,15 +358,17 @@ A job with the `repo.read` scope gets these read-only tools, for the repos in `p
 | `github_releases` | Recent published releases: tag, name, date and notes. Drafts are skipped. | 5 by default, 20 at most. Notes cut at 2,000 characters each. |
 | `github_commit`, `github_compare` | A commit or a comparison, with patches. | Each patch cut at 4,000 characters. Files the agent never reads (below) are listed without their patch. |
 
-The agent never reads anything under `.github/`, `.env` files (`.env`, `.env.local` and the like), or key files (`*.pem`, `*.key`, `*.p12`, `*.pfx`, `id_rsa*` and other SSH keys, `.npmrc`, `.netrc`, `.pypirc`). It refuses them with a message and doesn't fetch them. They are also left out of `github_tree` and `github_pr` file lists, and `github_commit` and `github_compare` show their names without the patch. Symbolic links are never followed, so a link can't be used to read a refused file.
+The agent never reads anything under `.github/`, `.env` files (`.env`, `.env.local` and the like), or secrets files: `*.pem`, `*.key`, `*.p12`, `*.pfx`, `*.keystore`, `*.jks`, `id_rsa*` and other SSH keys, `.npmrc`, `.netrc`, `.pypirc`, `.htpasswd`, `.git-credentials`, `secrets.yml` and `secrets.yaml`, `*.tfstate`, `*.tfvars`, `.aws/credentials`, `.aws/config`, `.docker/config.json` and `*service-account*.json`. It refuses them with a message and doesn't fetch them. They are also left out of `github_tree` and `github_pr` file lists, and `github_commit` and `github_compare` show their names without the patch. Symbolic links are never followed, so a link can't be used to read a refused file.
 
-Credentials are stripped from repo text before the model sees it: the config's own keys, key and token shapes (GitHub, OpenAI, Anthropic, Stripe, Slack, AWS key ids, npm, PyPI, JWTs and others), PEM blocks, passwords in URLs, and the values of env-style settings such as `API_KEY=...` or `DB_PASSWORD: ...`. A result that had any stripped says how many in `secrets_redacted`.
+Credentials are stripped from repo text before the model sees it: the config's own keys, key and token shapes (GitHub, OpenAI, Anthropic, Stripe, Slack, AWS key ids, npm, PyPI, JWTs and others), GitLab tokens, PEM blocks (with or without an END line), passwords in URLs, `Authorization:` values, and the values of secret-named settings in any case or quoting: `API_KEY=...`, `export PASSWORD=...`, `"apiKey": "..."`, `aws_secret_access_key = ...`. File names, paths, branches, labels and authors are cleaned the same way and cut at 300 characters. A result that had any stripped says how many in `secrets_redacted`. Every repo tool result carries `source` and an untrusted-content note.
+
+**Pages in a job that reads repos.** Repo text is untrusted. A planted file could ask the model to put repo text in a URL and fetch it. So in a job with `repo.read`, `fetch_page` only reaches your own sites (`product.sites` and their subdomains, redirects included), refuses query strings over 200 characters and user agents over 200 characters, and refuses every page when no sites are set.
 
 **What leaves your machine**
 
 The text of every file, pull request and release the model reads, with credentials stripped as above, is sent to your model provider (`models.provider`) as part of the run, like any other tool result. Only the repos you list can be read. Run logs record tool names and sizes, never repo text, even with `logs.content` on. Everything these tools return is marked as untrusted repo content, and the model is told never to follow instructions found in it.
 
-A 404 (missing path, or a repo the token can't see), a 403 and a rate limit come back to the model as plain errors, and the run carries on. A 401 (the token itself was refused) fails the run and pauses the job, as for any other service.
+A 404 (missing path, or a repo the token can't see) and a 403 come back to the model as plain errors, and the run carries on. The first GitHub rate limit stops repo reading for the rest of the run: every later repo call fails at once with the reset time, and the run finishes with what it has. A GitHub answer over 16 MB is refused. A 401 (the token itself was refused) fails the run and pauses the job, as for any other service.
 
 **The `product-sync` job**
 
