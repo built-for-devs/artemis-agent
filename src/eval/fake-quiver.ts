@@ -35,6 +35,9 @@ export interface FakeRun {
   cost?: number;
   decisions_created?: number;
   log_url?: string;
+  /** Who runs it, as run_started records it: "runner", "claude-app" (the default) or "scheduled". */
+  host?: string;
+  usage?: unknown;
 }
 
 export interface FakeDecision extends Record<string, unknown> {
@@ -78,8 +81,9 @@ export function summarizeDecision(d: Row, origin: string = DEFAULT_APP_ORIGIN): 
 
 function summarizeRun(r: FakeRun): Row {
   return {
-    id: r.id, job: r.job, status: r.status, started_at: r.started_at, finished_at: r.finished_at ?? null, lock_until: r.lock_until, failed_step: r.failed_step ?? null,
+    id: r.id, job: r.job, host: r.host ?? "runner", status: r.status, started_at: r.started_at, finished_at: r.finished_at ?? null, lock_until: r.lock_until, failed_step: r.failed_step ?? null,
     error: r.error ?? null, cost_usd: r.cost ?? 0, decisions_created: r.decisions_created ?? 0, summary: r.summary ?? null, log_url: r.log_url ?? null,
+    ...(r.usage !== undefined ? { usage: r.usage } : {}),
   };
 }
 
@@ -261,15 +265,25 @@ export class FakeQuiver {
     return {
       run_started: {
         description: 'Start a run of a job and take its lock (timeout_sec plus five minutes). Returns { run_id } or { refused: true, reason }: "paused" when the job is paused, "locked" when another run of it is still running with an unexpired lock (force never overrides either), "already_ran_today" when a daily or weekly job already finished a run today (UTC; force overrides).',
-        input: z.object({ job: JOB, timeout_sec: z.number().int().min(1).max(86_400), schedule: z.enum(["daily", "weekly", "other"]).optional(), force: z.boolean().optional() }),
-        handler: (a) => this.runStarted(String(a["job"]), Number(a["timeout_sec"] ?? 600), Boolean(a["force"]), typeof a["schedule"] === "string" ? a["schedule"] : undefined),
+        input: z.object({ job: JOB, host: z.enum(["claude-app", "scheduled", "runner"]).optional(), timeout_sec: z.number().int().min(1).max(86_400), schedule: z.enum(["daily", "weekly", "other"]).optional(), force: z.boolean().optional() }),
+        handler: (a) => {
+          const host = typeof a["host"] === "string" ? a["host"] : "claude-app";
+          if (host !== "runner") {
+            // As Quiver Hosted: only a runner run takes the lock; any other host is recorded, never refused.
+            const now = this.now().toISOString();
+            const run: FakeRun = { id: this.id("run"), job: String(a["job"]), host, status: "running", started_at: now, lock_until: now };
+            this.runs.push(run);
+            return { run_id: run.id, host, expired_run_ids: [], lock_expired_decision_ids: [] };
+          }
+          return this.runStarted(String(a["job"]), Number(a["timeout_sec"] ?? 600), Boolean(a["force"]), typeof a["schedule"] === "string" ? a["schedule"] : undefined);
+        },
       },
       run_finished: {
         description: "Finish a running run: status done or failed, cost in USD, the finding as summary ({ headline, line, noted, produced, delivered, cost_usd, failed_step }), and on failure the failed_step and error.",
-        input: z.object({ run_id: z.string().min(1), status: z.enum(["done", "failed"]), cost: z.number().min(0).optional(), summary: z.unknown().optional(), failed_step: z.string().max(200).optional(), error: z.string().max(5000).optional(), decisions_created: z.number().int().min(0).optional(), log_url: z.string().optional() }),
+        input: z.object({ run_id: z.string().min(1), status: z.enum(["done", "failed"]), cost: z.number().min(0).optional(), summary: z.unknown().optional(), failed_step: z.string().max(200).optional(), error: z.string().max(5000).optional(), decisions_created: z.number().int().min(0).optional(), log_url: z.string().optional(), usage: z.array(z.record(z.string(), z.unknown())).max(20).optional() }),
         handler: (a) => {
           const r = this.runs.find((x) => x.id === a["run_id"]) ?? fail(`no run ${String(a["run_id"])}`);
-          Object.assign(r, { status: a["status"], summary: a["summary"], cost: a["cost"], error: a["error"], failed_step: a["failed_step"], decisions_created: a["decisions_created"], log_url: a["log_url"], finished_at: this.now().toISOString() });
+          Object.assign(r, { status: a["status"], summary: a["summary"], cost: a["cost"], error: a["error"], failed_step: a["failed_step"], decisions_created: a["decisions_created"], log_url: a["log_url"], ...(a["usage"] !== undefined ? { usage: a["usage"] } : {}), finished_at: this.now().toISOString() });
           this.daySpend += Number(a["cost"] ?? 0);
           return summarizeRun(r);
         },
@@ -381,7 +395,7 @@ export class FakeQuiver {
     if (!force && cadenced && this.runs.some((r) => r.job === job && r.status === "done" && (r.finished_at ?? "").startsWith(today))) {
       return { refused: true, reason: "already_ran_today", expired_run_ids: expiredIds, lock_expired_decision_ids: [] };
     }
-    const run: FakeRun = { id: this.id("run"), job, status: "running", started_at: now.toISOString(), lock_until: new Date(now.getTime() + (timeoutSec + 300) * 1000).toISOString() };
+    const run: FakeRun = { id: this.id("run"), job, host: "runner", status: "running", started_at: now.toISOString(), lock_until: new Date(now.getTime() + (timeoutSec + 300) * 1000).toISOString() };
     this.runs.push(run);
     return { run_id: run.id, expired_run_ids: expiredIds, lock_expired_decision_ids: [] };
   }

@@ -1,0 +1,368 @@
+// Run records: usage (tokens and cost by model), what a failed run saved, failure decisions
+// a person can act on, the carry-out host, one log file per run, and a missing audience.
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterAll, describe, expect, it } from "vitest";
+import { planFor } from "../src/carryout/route.ts";
+import { buildReport, formatReport } from "../src/commands/report.ts";
+import { formatTokens, periodStart, spendByJob, usageFromLocalLog } from "../src/commands/spend.ts";
+import { mergeUsage, parseUsage, summarizeUsage, usageCallsFromLog, MAX_USAGE_ENTRIES } from "../src/gateway/usage.ts";
+import { createRedactor } from "../src/gateway/redact.ts";
+import { defineJob } from "../src/job.ts";
+import type { Decision } from "../src/quiver/client.ts";
+import { failureFingerprint, failureKey, failureSummary, FAILURE_OPTIONS, RUN_FAILURE_SKILL, shortError } from "../src/runner/failure.ts";
+import { runJob } from "../src/runner/index.ts";
+import { RunLedger } from "../src/runner/produced.ts";
+import { StepError } from "../src/runner/skill.ts";
+import { carryoutTimeoutSec, runCarryoutCycle } from "../src/runtime.ts";
+import { startTelemetry } from "../src/telemetry/index.ts";
+import { MemorySink } from "../src/telemetry/logger.ts";
+import { RateLimitError, TimeoutError } from "../src/errors.ts";
+import { factoryFor, fakeQuiver, finish, fixedNow, judge, makeConfig, ROOT, ScriptedAdapter, text, toolCall } from "./helpers.ts";
+
+afterAll(() => rmSync(join(ROOT, "runs-test"), { recursive: true, force: true }));
+
+const postJob = defineJob({ name: "demo-post-job", skill: "demo-post", audience: "platform-engineers", schedule: "daily 07:00", tools: ["quiver.read", "quiver.saveArtifact"], timeoutSec: 60, hosted: true });
+const otherJob = defineJob({ ...postJob, name: "demo-post-other" });
+const jobs = new Map([
+  ["demo-post-job", postJob],
+  ["demo-post-other", otherJob],
+]);
+
+/** The judge's JSON cut off mid-object, as a token limit leaves it. */
+const cutJudge = (tail: string) => text(`{"dimensions":[{"name":"Specificity","score":0,"reason":"${tail}`);
+
+function deps(client: Awaited<ReturnType<typeof fakeQuiver>>["client"], adapter: ScriptedAdapter, sink = new MemorySink()) {
+  return { config: makeConfig(), quiver: client, adapterFactory: factoryFor(adapter), sink, now: fixedNow(), env: {} };
+}
+
+describe("usage", () => {
+  it("sums calls by provider, model and tier, rounds cost to 6 decimals, and caps the list", () => {
+    const usage = summarizeUsage([
+      { provider: "anthropic", model: "claude-sonnet-5-5", tier: "draft", inputTokens: 100, outputTokens: 10, costUsd: 0.1234564 },
+      { provider: "anthropic", model: "claude-sonnet-5-5", tier: "draft", inputTokens: 200, outputTokens: 20, costUsd: 0.2 },
+      { provider: "anthropic", model: "claude-haiku-5-5", tier: "judge", inputTokens: 50, outputTokens: 2048, costUsd: 0.01, cacheReadTokens: 40 },
+    ]);
+    expect(usage).toEqual([
+      { provider: "anthropic", model: "claude-sonnet-5-5", tier: "draft", calls: 2, input_tokens: 300, output_tokens: 30, cost_usd: 0.323456 },
+      { provider: "anthropic", model: "claude-haiku-5-5", tier: "judge", calls: 1, input_tokens: 50, output_tokens: 2048, cost_usd: 0.01, cache_read_tokens: 40 },
+    ]);
+    const many = summarizeUsage(Array.from({ length: 30 }, (_, i) => ({ provider: "openai", model: `m${i}`, tier: "draft", inputTokens: 1, outputTokens: 1, costUsd: i })));
+    expect(many).toHaveLength(MAX_USAGE_ENTRIES);
+    expect(many[0]!.model).toBe("m29");
+    expect(mergeUsage([usage, usage])[0]).toMatchObject({ calls: 4, input_tokens: 600, cost_usd: 0.646912 });
+    expect(mergeUsage([usage, usage])[1]).toMatchObject({ cache_read_tokens: 80 });
+    expect(parseUsage("nope")).toBeNull();
+    expect(parseUsage([{ model: "m", calls: 1.4, input_tokens: -3 }, { nope: 1 }])).toEqual([{ provider: "unknown", model: "m", tier: "unknown", calls: 1, input_tokens: 0, output_tokens: 0, cost_usd: 0 }]);
+    const log = [
+      JSON.stringify({ event: "gateway.call", provider: "anthropic", model: "claude-sonnet-5-5", tier: "draft", inputTokens: 5, outputTokens: 6, costUsd: 0.5, cacheWriteTokens: 9 }),
+      '{"event":"gateway.call", torn',
+      JSON.stringify({ event: "span", name: "gateway.call" }),
+    ].join("\n");
+    expect(summarizeUsage(usageCallsFromLog(log))).toEqual([{ provider: "anthropic", model: "claude-sonnet-5-5", tier: "draft", calls: 1, input_tokens: 5, output_tokens: 6, cost_usd: 0.5, cache_write_tokens: 9 }]);
+  });
+
+  it("a run prints its usage and sends it with run_finished and in the finding", async () => {
+    const { fake, client } = await fakeQuiver();
+    const adapter = new ScriptedAdapter([finish({ output: "Relaywire delivered 99.99% of events." }), judge([5, 4]), text("1. ok")]);
+    const out = await runJob({ job: postJob }, deps(client, adapter));
+    expect(out.status).toBe("done");
+    expect(out.usage.map((u) => u.tier).sort()).toEqual(["draft", "judge"]);
+    const draft = out.usage.find((u) => u.tier === "draft")!;
+    expect(draft).toMatchObject({ provider: "anthropic", input_tokens: 1000, output_tokens: 100 });
+    expect(fake.runs[0]!.usage).toEqual(out.usage);
+    expect(out.finding?.usage).toEqual(out.usage);
+    expect(out.usage.reduce((s, u) => s + u.cost_usd, 0)).toBeCloseTo(out.costUsd, 6);
+  });
+});
+
+describe("artemis report: spend by job with tokens", () => {
+  it("reads tokens from each run's usage, falls back to local logs, and prints today, 7d and month", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "artemis-report-"));
+    const { fake, client } = await fakeQuiver({ now: fixedNow() });
+    const adapter = new ScriptedAdapter([finish({ output: "Relaywire delivered 99.99% of events." }), judge([5, 4]), text("1. ok")]);
+    await runJob({ job: postJob }, deps(client, adapter));
+    // A run Quiver holds no usage for, with a local log on this machine.
+    fake.runs.push({ id: "run_old", job: "weekly-report", status: "failed", started_at: "2026-11-27T09:00:00.000Z", lock_until: "2026-11-27T09:00:00.000Z", cost: 0.2 });
+    mkdirSync(join(dir, "weekly-report"));
+    writeFileSync(join(dir, "weekly-report", "run_old.jsonl"), JSON.stringify({ ts: "2026-11-27T09:00:01.000Z", event: "gateway.call", provider: "anthropic", model: "claude-haiku-5-5", tier: "judge", inputTokens: 10488, outputTokens: 2048, costUsd: 0.2 }) + "\n");
+    // And one with no usage anywhere.
+    fake.runs.push({ id: "run_gone", job: "os-health", status: "done", started_at: "2026-11-27T08:00:00.000Z", lock_until: "2026-11-27T08:00:00.000Z", cost: 0.1 });
+
+    const periods = await spendByJob(client, { logsDir: dir, now: fixedNow()() });
+    expect(periods.map((p) => p.period)).toEqual(["today", "7d", "month"]);
+    const today = periods[0]!;
+    expect(today.jobs.find((j) => j.job === "demo-post-job")!.tokens).toMatchObject({ input: 3000, output: 500 });
+    expect(today.jobs.find((j) => j.job === "weekly-report")!.tokens).toMatchObject({ input: 10488, output: 2048 });
+    expect(today.jobs.find((j) => j.job === "os-health")).toMatchObject({ tokens: null, runsWithoutUsage: 1 });
+
+    const report = await buildReport(client, { logsDir: dir, now: fixedNow()() });
+    const printed = formatReport(report);
+    expect(printed).toContain("Spend by job:");
+    expect(printed).toContain("Last 7 days");
+    expect(printed).toMatch(/weekly-report\s+1 run\s+\$\s+0\.20\s+10,488 in \/ 2,048 out/);
+    expect(printed).toContain("tokens unknown");
+
+    // list_runs unavailable: tokens come from every local log in the window.
+    fake.failures.set("list_runs", "boom");
+    const local = await spendByJob(client, { logsDir: dir, now: fixedNow()() });
+    expect(local[0]!.jobs.find((j) => j.job === "weekly-report")!.tokens).toMatchObject({ input: 10488 });
+  });
+
+  it("formats cache tokens, and matches Quiver's period windows", () => {
+    expect(formatTokens({ input: 1000, output: 20, cacheRead: 500, cacheWrite: 0 })).toBe("1,000 in / 20 out (500 cache read)");
+    expect(formatTokens(null)).toBe("tokens unknown");
+    const now = new Date("2026-12-04T16:30:00Z");
+    expect(periodStart("today", now).toISOString()).toBe("2026-12-04T00:00:00.000Z");
+    expect(periodStart("7d", now).toISOString()).toBe("2026-11-28T00:00:00.000Z");
+    expect(periodStart("30d", now).toISOString()).toBe("2026-11-05T00:00:00.000Z");
+    expect(periodStart("month", now).toISOString()).toBe("2026-12-01T00:00:00.000Z");
+    expect(usageFromLocalLog(undefined, "j", "r")).toBeNull();
+    expect(usageFromLocalLog("/tmp", "../x", "r")).toBeNull();
+  });
+});
+
+describe("a run that fails after saving", () => {
+  it("reports the draft it saved, notes it, and raises a pick_one with a plain summary", async () => {
+    const { fake, client } = await fakeQuiver();
+    const adapter = new ScriptedAdapter([
+      toolCall("save_artifact", { type: "social_content", title: "Social week: icp 2026-12-07", content: "Draft" }),
+      finish({ output: "Relaywire delivered 99.99% of events." }),
+      cutJudge("The post never names a number and the close"),
+    ]);
+    const out = await runJob({ job: postJob }, deps(client, adapter));
+    expect(out.status).toBe("failed");
+    const saved = fake.ws.artifacts.find((a) => a["title"] === "Social week: icp 2026-12-07")!;
+    expect(saved).toBeTruthy();
+    expect(saved["status"]).toBe("draft"); // the runner never moves it
+    const finding = out.finding!;
+    expect(finding.headline).toBe("1 saved, then failed at score");
+    expect(finding.produced).toMatchObject([{ kind: "artifact", id: saved["id"] }, { kind: "decision", id: out.decisionIds[0] }]);
+    expect(finding.noted).toEqual([{ kind: "note", metric: 'Saved "Social week: icp 2026-12-07", then the run failed at score. Check it in Quiver before you use it.', value: null, delta: null }]);
+    expect(finding.line).not.toContain("{");
+    expect(finding.usage?.length).toBeGreaterThan(0);
+
+    const d = fake.decisions[0]!;
+    expect(d).toMatchObject({
+      type: "pick_one",
+      question: "demo-post-job failed at the scoring step. What should the agent do?",
+      summary: "The scoring step failed. This looks like a bug in the agent, not your setup.",
+      reason: "unterminated JSON in model output (model output left out)",
+      action: { skill: RUN_FAILURE_SKILL, params: { job: "demo-post-job", step: "score" } },
+    });
+    expect((d["options"] as { label: string }[]).map((o) => o.label)).toEqual([...FAILURE_OPTIONS]);
+    expect(String(d.idempotency_key)).toMatch(/^run-failure:[0-9a-f]{16}:2026-11-27$/);
+    // Quiver's run record carries the same produced list.
+    expect((fake.runs[0]!.summary as { produced: unknown[] }).produced).toHaveLength(2);
+  });
+
+  it("groups the same failure across jobs on one day, and asks again once the first was answered", async () => {
+    const { fake, client } = await fakeQuiver();
+    const fail = (tail: string) => new ScriptedAdapter([finish({ output: "Relaywire delivered 99.99% of events." }), cutJudge(tail)]);
+    const first = await runJob({ job: postJob }, deps(client, fail("one reason")));
+    const second = await runJob({ job: otherJob }, deps(client, fail("a different, longer reason with 42 numbers")));
+    expect(fake.decisions).toHaveLength(1);
+    expect(second.decisionIds).toEqual(first.decisionIds);
+    const comments = fake.decisions[0]!["comments"] as { body: string }[];
+    expect(comments[0]!.body).toContain("demo-post-other failed the same way at the scoring step");
+    expect((fake.runs[1]!.summary as { produced: { id: string }[] }).produced.map((p) => p.id)).toContain(first.decisionIds[0]);
+
+    fake.answer(first.decisionIds[0]!, { choice: "pick", text: "dismiss" });
+    const third = await runJob({ job: postJob, force: true }, deps(client, fail("again")));
+    expect(fake.decisions).toHaveLength(2);
+    expect(third.decisionIds[0]).not.toBe(first.decisionIds[0]);
+    expect(fake.decisions[1]!.idempotency_key).toBe(`${fake.decisions[0]!.idempotency_key}:2`);
+  });
+
+  it("keeps auth and spend-cap failures as their own decisions", async () => {
+    const { fake, client } = await fakeQuiver();
+    fake.daySpend = 19.99;
+    const adapter = new ScriptedAdapter([{ ...finish({ output: "P" }), usage: { inputTokens: 100_000, outputTokens: 0 } }]);
+    await runJob({ job: postJob }, deps(client, adapter));
+    expect(fake.decisions[0]).toMatchObject({ type: "answer" });
+  });
+
+  it("writes plain summaries and short reasons", () => {
+    expect(failureSummary("agent", new TimeoutError("timed out"))).toMatch(/ran out of time at the drafting step/);
+    expect(failureSummary("context", new RateLimitError("quiver"))).toMatch(/^Quiver kept turning/);
+    expect(failureSummary("agent", new TypeError("x is undefined"))).toMatch(/bug in the agent, not your setup/);
+    expect(failureSummary("pre", new Error("nope"))).toBe("The preparation step failed. A retry may work; if it fails again, this looks like a bug in the agent.");
+    expect(shortError('{"a":1}')).toBe("The model's output could not be read.");
+    const long = shortError("word ".repeat(200));
+    expect(long.length).toBeLessThanOrEqual(300);
+    expect(long.endsWith("…")).toBe(true);
+    const a = failureFingerprint("score", new Error("x"), 'unterminated JSON in model output: {"a":1');
+    const b = failureFingerprint("score", new Error("x"), 'unterminated JSON in model output: {"b":[2,3');
+    expect(a).toBe(b);
+    expect(failureFingerprint("agent", new Error("x"), "unterminated JSON in model output: {")).not.toBe(a);
+    expect(failureKey(a, "2026-12-04")).not.toMatch(/^(auto:|score:)|#/);
+    expect(new StepError("score", new Error("e")).step).toBe("score");
+  });
+});
+
+describe("carry-out of a run-failure decision", () => {
+  const failure = (over: Partial<Decision>): Decision =>
+    ({ id: "dec_f", type: "pick_one", question: "demo-post-job failed at the scoring step. What should the agent do?", status: "answered", options: FAILURE_OPTIONS.map((label) => ({ key: label.toLowerCase().replace(/ /g, "-"), label })), action: { skill: RUN_FAILURE_SKILL, params: { job: "demo-post-job", step: "score" } }, ...over }) as Decision;
+
+  it("routes each option", () => {
+    expect(planFor(failure({ answer: { choice: "pick", text: "retry-now" } }))).toEqual({ kind: "retry_job", job: "demo-post-job" });
+    expect(planFor(failure({ answer: { choice: "pick", text: "pause-this-job" } }))).toEqual({ kind: "pause_job", job: "demo-post-job", step: "score" });
+    expect(planFor(failure({ answer: { choice: "pick", text: "dismiss" } }))).toEqual({ kind: "complete_no" });
+    expect(planFor(failure({ answer: { choice: "yes_with_changes", note: "hmm" } }))).toEqual({ kind: "complete_no" });
+    expect(planFor(failure({ answer: { choice: "pick", text: "retry-now" }, action: { skill: RUN_FAILURE_SKILL, params: {} } })).kind).toBe("invalid");
+  });
+
+  async function failedTwice() {
+    const q = await fakeQuiver({ now: fixedNow() });
+    const fail = () => new ScriptedAdapter([finish({ output: "Relaywire delivered 99.99% of events." }), cutJudge("x")]);
+    const first = await runJob({ job: postJob }, deps(q.client, fail()));
+    await runJob({ job: otherJob }, deps(q.client, fail()));
+    return { ...q, id: first.decisionIds[0]! };
+  }
+
+  it("Pause this job pauses every job that failed this way, with a readable reason", async () => {
+    const { fake, client, id } = await failedTwice();
+    fake.answer(id, { choice: "pick", text: "pause-this-job" });
+    const res = await runCarryoutCycle(makeConfig(), { quiver: client, jobs, sink: new MemorySink(), env: {}, now: fixedNow(), sleep: async () => undefined });
+    expect(res.summary!.done).toEqual([id]);
+    expect(fake.paused.get("demo-post-job")).toMatch(/^The scoring step failed; paused from Quiver's decision/);
+    expect(fake.paused.has("demo-post-other")).toBe(true);
+    expect(fake.decisions.find((d) => d.id === id)).toMatchObject({ status: "done", note: "Paused demo-post-job, demo-post-other." });
+  });
+
+  it("Retry now runs each job again, forced, under its own run", async () => {
+    const { fake, client, id } = await failedTwice();
+    fake.answer(id, { choice: "pick", text: "retry-now" });
+    const ok = () => [finish({ output: "Relaywire delivered 99.99% of events." }), judge([5, 4]), text("1. ok")];
+    const adapter = new ScriptedAdapter([...ok(), ...ok()]);
+    const res = await runCarryoutCycle(makeConfig(), { quiver: client, jobs, adapterFactory: factoryFor(adapter), sink: new MemorySink(), env: {}, now: fixedNow(), sleep: async () => undefined });
+    expect(res.summary!.done).toEqual([id]);
+    expect(fake.runs.filter((r) => r.status === "done" && r.job.startsWith("demo-post")).map((r) => r.job).sort()).toEqual(["demo-post-job", "demo-post-other"]);
+    expect(String(fake.decisions.find((d) => d.id === id)!["note"])).toBe("Retried: demo-post-job ran again and finished; demo-post-other ran again and finished.");
+  });
+
+  it("Dismiss closes it with nothing done", async () => {
+    const { fake, client, id } = await failedTwice();
+    fake.answer(id, { choice: "pick", text: "dismiss" });
+    const res = await runCarryoutCycle(makeConfig(), { quiver: client, jobs, sink: new MemorySink(), env: {}, now: fixedNow(), sleep: async () => undefined });
+    expect(res.summary!.declined).toEqual([id]);
+    expect(fake.paused.size).toBe(0);
+  });
+
+  it("a retry that doesn't fit the cycle waits without holding up the rest", async () => {
+    const { fake, client, id } = await failedTwice();
+    fake.answer(id, { choice: "pick", text: "retry-now" });
+    const big = new Map([...jobs].map(([k, j]) => [k, { ...j, timeoutSec: 5000 }]));
+    const ack = await client.createDecision({ type: "yes_no", question: "Noted?", idempotency_key: "ack", created_by: "artemis:x", action: { skill: "artemis:acknowledge", params: {} } });
+    fake.answer(ack, { choice: "yes" });
+    const res = await runCarryoutCycle(makeConfig(), { quiver: client, jobs: big, sink: new MemorySink(), env: {}, now: fixedNow(), sleep: async () => undefined });
+    expect(res.summary!.left).toEqual([id]);
+    expect(res.summary!.declined).toEqual([ack]);
+  });
+});
+
+describe("carry-out host and lock", () => {
+  it("records carry-out as a runner run with a lock below the cycle", async () => {
+    const { fake, client } = await fakeQuiver({ now: fixedNow() });
+    const res = await runCarryoutCycle(makeConfig(), { quiver: client, jobs, sink: new MemorySink(), env: {}, now: fixedNow(), sleep: async () => undefined });
+    expect(res.status).toBe("done");
+    const run = fake.runs.find((r) => r.job === "carryout")!;
+    expect(run.host).toBe("runner");
+    // The lock (timeout plus five minutes) ends before the next 30-minute cycle starts.
+    const lockSec = (Date.parse(run.lock_until) - Date.parse(run.started_at)) / 1000;
+    expect(lockSec).toBeLessThan(30 * 60);
+    expect(fake.runs.find((r) => r.job === "carryout")!.usage).toEqual([]);
+  });
+
+  it("keeps the timeout under the cycle for shorter cycles", () => {
+    expect(carryoutTimeoutSec(makeConfig({ carryout: { everyMinutes: 30 } }))).toBe(900);
+    expect(carryoutTimeoutSec(makeConfig({ carryout: { everyMinutes: 10 } }))).toBe(240);
+    expect(carryoutTimeoutSec(makeConfig({ carryout: { everyMinutes: 1 } }))).toBe(60);
+    expect(carryoutTimeoutSec(makeConfig({ host: "vercel", carryout: { everyMinutes: 5 } }))).toBe(300);
+  });
+});
+
+describe("one log file per run", () => {
+  it("writes lines from before the run id into the run's own file", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "artemis-onefile-"));
+    const config = makeConfig({ logs: { dir } });
+    const tel = startTelemetry({ config, job: "weekly-report", runId: "local-1", redact: createRedactor([]), env: {} });
+    await tel.span("step start", {}, async () => "ok");
+    tel.log.event("before.id");
+    tel.setRunId("run_7");
+    tel.log.event("after.id");
+    await tel.end("done");
+    expect(readdirSync(join(dir, "weekly-report"))).toEqual(["run_7.jsonl"]);
+    const lines = readFileSync(join(dir, "weekly-report", "run_7.jsonl"), "utf8").trim().split("\n").map((l) => JSON.parse(l) as Record<string, unknown>);
+    expect(lines[0]).toMatchObject({ event: "span", name: "step start", run_id: "run_7" });
+    expect(lines.map((l) => l["event"])).toEqual(["span", "before.id", "after.id", "span"]);
+  });
+
+  it("keeps a local-* file when the start fails before an id exists", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "artemis-noid-"));
+    const tel = startTelemetry({ config: makeConfig({ logs: { dir } }), job: "weekly-report", runId: "local-2", redact: createRedactor([]), env: {} });
+    tel.log.event("run.start_failed", { error: "down" }, "error");
+    tel.setRunId("bad id!");
+    await tel.end("failed");
+    const path = join(dir, "weekly-report", "local-2.jsonl");
+    expect(existsSync(path)).toBe(true);
+    expect(readFileSync(path, "utf8")).toContain("run.start_failed");
+    expect(readFileSync(path, "utf8")).toContain("run_id.unsafe");
+  });
+});
+
+describe("a job's audience the workspace doesn't have", () => {
+  it("runs on, notes it in the finding and logs a warning", async () => {
+    const { client } = await fakeQuiver();
+    const sink = new MemorySink();
+    const adapter = new ScriptedAdapter([finish({ output: "Relaywire delivered 99.99% of events." }), judge([5, 4]), text("1. ok")]);
+    const out = await runJob({ job: { ...postJob, audience: "buyers" } }, deps(client, adapter, sink));
+    expect(out.status).toBe("done");
+    expect(out.finding!.noted).toContainEqual({
+      kind: "note",
+      metric: "Audience 'buyers' isn't in this workspace; wrote without an audience. Add the audience in Quiver → Context or change the job's audience.",
+      value: null,
+      delta: null,
+    });
+    expect(sink.records().find((r) => r["event"] === "audience.missing")).toMatchObject({ level: "warn", audience: "buyers", fallback: "none" });
+  });
+
+  it("says it wrote for the ICP when the workspace has no audiences", async () => {
+    const { fake, client } = await fakeQuiver();
+    delete (fake.ws.context as Record<string, unknown>)["audiences"];
+    const adapter = new ScriptedAdapter([finish({ output: "Relaywire delivered 99.99% of events." }), judge([5, 4]), text("1. ok")]);
+    const out = await runJob({ job: { ...postJob, audience: "buyers" } }, deps(client, adapter));
+    expect(out.finding!.noted[0]!.metric).toBe("Audience 'buyers' isn't in this workspace; wrote for the ICP instead. Add the audience in Quiver → Context or change the job's audience.");
+  });
+
+  it("says nothing when the audience exists", async () => {
+    const { client } = await fakeQuiver();
+    const adapter = new ScriptedAdapter([finish({ output: "Relaywire delivered 99.99% of events." }), judge([5, 4]), text("1. ok")]);
+    const out = await runJob({ job: postJob }, deps(client, adapter));
+    expect(out.finding!.noted).toEqual([]);
+  });
+});
+
+describe("the run ledger", () => {
+  it("records saves from tool results, with the decision Quiver raised for a scored save", () => {
+    const ledger = new RunLedger();
+    ledger.recordToolResult("get_context", { id: "ctx" });
+    ledger.recordToolResult("save_artifact", { id: "a1", title: "T", url: "https://q/a1", score_route: { decision_id: "d9" } });
+    ledger.recordToolResult("update_artifact", { artifact: { id: "a1" } });
+    ledger.recordToolResult("save_content", { content: { id: "c1", app_url: "https://q/c1" } });
+    ledger.recordToolResult("create_task", "not json");
+    ledger.add({ kind: "artifact", id: "a1", url: "https://other" });
+    ledger.add({ kind: "task" });
+    expect(ledger.list()).toEqual([
+      { kind: "artifact", id: "a1", url: "https://q/a1" },
+      { kind: "decision", id: "d9" },
+      { kind: "content", id: "c1", url: "https://q/c1" },
+    ]);
+    expect(ledger.drafts().map((d) => d.title ?? d.id)).toEqual(["T", "c1"]);
+    ledger.note("x");
+    ledger.note("x");
+    expect(ledger.notes()).toHaveLength(1);
+    expect(ledger.size).toBe(3);
+  });
+});
