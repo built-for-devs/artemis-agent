@@ -114,9 +114,21 @@ export function vercelDispatch(config: ArtemisConfig, env: NodeJS.ProcessEnv, fe
   if (!origin || !secret || isPlaceholderSecret(secret)) return undefined;
   return async (job, { decisionId }) => {
     const url = `${origin}${CRON_PATH}${encodeURIComponent(job)}?force=1&retry=${encodeURIComponent(decisionId)}`;
-    const res = await fetchFn(url, { method: "GET", headers: { authorization: `Bearer ${secret}` }, signal: AbortSignal.timeout(config.http.timeoutMs) });
-    await res.body?.cancel().catch(() => undefined);
-    return res.ok ? { ok: true } : { ok: false, reason: `HTTP ${res.status}` };
+    let res: Response;
+    try {
+      res = await fetchFn(url, { method: "GET", headers: { authorization: `Bearer ${secret}` }, signal: AbortSignal.timeout(config.http.timeoutMs) });
+    } catch (err) {
+      // No answer: the job may be running; the next cycle looks for its run.
+      return { kind: "timeout", reason: errorMessage(err) };
+    }
+    if (res.ok) {
+      await res.body?.cancel().catch(() => undefined);
+      return { kind: "accepted" };
+    }
+    const body = (await res.json().catch(() => null)) as { reason?: unknown; error?: unknown } | null;
+    if (res.status === 409 && typeof body?.reason === "string") return { kind: "refused", reason: body.reason };
+    if (res.status === 503) return { kind: "unavailable", reason: typeof body?.error === "string" ? body.error : "HTTP 503" };
+    return { kind: "error", reason: `HTTP ${res.status}` };
   };
 }
 

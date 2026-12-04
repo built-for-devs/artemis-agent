@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { makeConfig } from "./helpers.ts";
 
 const loadConfig = vi.hoisted(() => vi.fn());
@@ -12,6 +12,7 @@ vi.mock("../src/runtime.ts", async (importOriginal) => ({ ...(await importOrigin
 const { GET } = await import("../src/hosts/vercel/handler.ts");
 
 const SECRET = "s".repeat(64);
+const CONTEXT = Symbol.for("@vercel/request-context");
 const call = (path: string, auth?: string) => GET(new Request(`https://app.test${path}`, auth ? { headers: { authorization: auth } } : {}));
 
 describe("vercel cron handler", () => {
@@ -21,7 +22,11 @@ describe("vercel cron handler", () => {
     runNamedJob.mockReset().mockResolvedValue({ status: "done", runId: "run_1" });
     runCarryoutCycle.mockReset().mockResolvedValue({ status: "done" });
     retryReplay.mockReset().mockResolvedValue({ inputs: { event: { sha: "abc123" } }, audience: "devs" });
-    connectQuiver.mockReset().mockResolvedValue({ close: async () => undefined });
+    connectQuiver.mockReset().mockResolvedValue({ close: async () => undefined, listJobs: async () => [], listRuns: async () => [] });
+    (globalThis as unknown as Record<symbol, unknown>)[CONTEXT] = { get: () => ({ waitUntil: (p: Promise<unknown>) => void p }) };
+  });
+  afterEach(() => {
+    delete (globalThis as unknown as Record<symbol, unknown>)[CONTEXT];
   });
 
   it("a dispatched retry reads its replay from the decision, answers 202 and runs the job forced", async () => {

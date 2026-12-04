@@ -82,7 +82,7 @@ curl -H "Authorization: Bearer $CRON_SECRET" "https://<your-app>.vercel.app/api/
 
 `?force=1` works only on a call that carries the secret, and never overrides a run that is still going (a live lock). `carryout` is never limited to once a day.
 
-Carry-out uses the same route for a failed run's **Retry now**: it calls `/api/cron/<job>?force=1&retry=<decision id>` on `VERCEL_PROJECT_PRODUCTION_URL` (or `vercel.url`) with `CRON_SECRET`, and the handler reads the failed run's deploy event and audience from that decision, answers `202` and runs the job in that invocation. Without a production URL or `CRON_SECRET`, retries run inside carry-out.
+Carry-out uses the same route for a failed run's **Retry now**: it calls `/api/cron/<job>?force=1&retry=<decision id>` on `VERCEL_PROJECT_PRODUCTION_URL` (or `vercel.url`) with `CRON_SECRET`, and the handler reads the failed run's deploy event and audience from that decision. It answers `409` when the job is paused or locked, `503` when it can't run the job after answering (no `waitUntil`; carry-out then runs it itself), and otherwise `202`, then runs the job in that invocation. Carry-out counts the retry as done only when a later cycle finds the job's run. Without a production URL or `CRON_SECRET`, retries run inside carry-out.
 
 ## Webhook
 

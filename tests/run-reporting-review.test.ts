@@ -141,11 +141,13 @@ describe("retry state machine", () => {
     expect(String(decisionOf(w, w.id)["note"])).toMatch(/demo-post-job started in an earlier cycle \(run \S+, done\)/);
   });
 
-  it("a mark that can't be written never fails the decision or raises another", async () => {
+  it("a done mark that can't be written never fails the decision or raises another", async () => {
     const w = await sharedRetry();
     w.at(10 * MIN);
     const before = w.fake.decisions.length;
-    const mark = vi.spyOn(w.client, "markSeen").mockRejectedValue(new Error("mark_seen down"));
+    // started marks are written; done marks fail.
+    const real = w.client.markSeen.bind(w.client);
+    const mark = vi.spyOn(w.client, "markSeen").mockImplementation(async (source, keys) => (keys.some((k) => k.startsWith("done:")) ? Promise.reject(new Error("mark_seen down")) : real(source, keys)));
     const sink = new MemorySink();
     const log = new RunLog({ job: "carryout", runId: "r", sink, redact: createRedactor([]) });
     const res = await cycle(w, { runJob: realRun(w, []), log });
@@ -166,14 +168,22 @@ describe("retries on Vercel run in their own invocation", () => {
     w.at(10 * MIN);
     const fetch = vi.fn(async () => new Response(JSON.stringify({ status: "accepted" }), { status: 202 }));
     const res = await runCarryoutCycle(makeConfig({ host: "vercel" }), { quiver: w.client, jobs, sink: new MemorySink(), env, now: w.clock, sleep: async () => undefined, fetch });
-    expect(res.summary!.done).toEqual([w.id]);
+    // A 202 is not a run: the decision waits for the next cycle to find one.
+    expect(res.summary!.left).toEqual([w.id]);
     const urls = fetch.mock.calls.map((c) => String((c as unknown[])[0]));
     expect(urls).toEqual([`https://agent.example.com/api/cron/demo-post-job?force=1&retry=${w.id}`, `https://agent.example.com/api/cron/demo-post-other?force=1&retry=${w.id}`]);
     const init = (fetch.mock.calls[0] as unknown[])[1] as RequestInit;
     expect(new Headers(init.headers).get("authorization")).toBe(`Bearer ${SECRET}`);
     // Nothing ran inside carry-out.
     expect(w.fake.runs.filter((r) => r.job.startsWith("demo-post") && r.status === "done")).toHaveLength(0);
-    expect(String(decisionOf(w, w.id)["note"])).toBe("Retried: demo-post-job started in its own run; demo-post-other started in its own run.");
+    // The handler's invocations run the jobs; the next cycle finds both runs and closes the decision.
+    await realRun(w, [])("demo-post-job");
+    await realRun(w, [])("demo-post-other");
+    w.at(40 * MIN);
+    const next = await runCarryoutCycle(makeConfig({ host: "vercel" }), { quiver: w.client, jobs, sink: new MemorySink(), env, now: w.clock, sleep: async () => undefined, fetch });
+    expect(next.summary!.done).toEqual([w.id]);
+    expect(fetch).toHaveBeenCalledTimes(2);
+    expect(String(decisionOf(w, w.id)["note"])).toMatch(/^Retried: demo-post-job started in an earlier cycle \(run \S+, done\); demo-post-other started in an earlier cycle \(run \S+, done\)\.$/);
   });
 
   it("a dispatch that fails leaves the decision answered with one by-hand comment", async () => {
@@ -212,7 +222,7 @@ describe("retries on Vercel run in their own invocation", () => {
 
 describe("carry-out interval", () => {
   it("rejects intervals under 11 minutes, and every allowed one frees the lock before the next cycle", () => {
-    expect(() => makeConfig({ carryout: { everyMinutes: 10 } })).toThrow(/carryout.everyMinutes.*11/s);
+    expect(makeConfig({ carryout: { everyMinutes: 10 } }).carryout.everyMinutes).toBe(11);
     for (const host of ["local", "vercel", "netlify", "railway"] as const) {
       for (const plan of ["hobby", "pro"] as const) {
         for (const every of [11, 12, 13, 15, 20, 25, 30, 50, 60, 90, 1440]) {

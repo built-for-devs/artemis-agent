@@ -99,6 +99,21 @@ const GovernanceSchema = z.object({
   tool: z.string().min(1),
 });
 
+/** The shortest carry-out interval whose lock is gone before the next cycle. */
+export const MIN_CARRYOUT_MINUTES = 11;
+
+function isHttpsOrigin(value: string): boolean {
+  try {
+    const u = new URL(value);
+    return u.protocol === "https:" && (u.pathname === "/" || u.pathname === "") && !u.search && !u.hash && !u.username && !u.password;
+  } catch {
+    return false;
+  }
+}
+
+/** Warned once per process, however often the config is parsed. */
+let clampWarned = false;
+
 export const ConfigSchema = z.object({
   quiver: z.object({ url: z.url(), key: z.string().min(1) }),
   models: ModelsSchema,
@@ -110,17 +125,12 @@ export const ConfigSchema = z.object({
     .prefault({})
     .refine((s) => s.low < s.high, { message: "scoring.low must be below scoring.high" }),
   carryout: z
-    .object({
-      // A cycle holds its lock for its timeout (at least 5 minutes) plus Quiver's 5-minute grace,
-      // so a shorter interval would start each cycle while the last one's lock is still held.
-      everyMinutes: z
-        .number()
-        .int()
-        .min(11, "carryout.everyMinutes must be at least 11: a carry-out cycle's lock lasts at least 10 minutes, and a shorter interval starts the next cycle while it is still held")
-        .max(1440)
-        .default(30),
-    })
-    .prefault({}),
+    .object({ everyMinutes: z.number().int().min(1).max(1440).default(30) })
+    .prefault({})
+    // A cycle holds its lock for its timeout (at least 5 minutes) plus Quiver's 5-minute grace,
+    // so a shorter interval would start each cycle while the last one's lock is still held.
+    // Shorter values are raised to the minimum, not refused, so existing configs still load.
+    .transform((c) => (c.everyMinutes >= MIN_CARRYOUT_MINUTES ? { everyMinutes: c.everyMinutes, clampedFrom: undefined as number | undefined } : { everyMinutes: MIN_CARRYOUT_MINUTES, clampedFrom: c.everyMinutes as number | undefined })),
   watch: z
     .object({
       repos: z.array(RepoSchema).default([]),
@@ -177,8 +187,12 @@ export const ConfigSchema = z.object({
   vercel: z
     .object({
       plan: z.enum(["hobby", "pro", "enterprise"]).default("hobby"),
-      /** The production URL carry-out dispatches retries to when VERCEL_PROJECT_PRODUCTION_URL isn't set. */
-      url: z.url().optional(),
+      /** The production origin carry-out dispatches retries to when VERCEL_PROJECT_PRODUCTION_URL isn't set. */
+      url: z
+        .url()
+        .refine(isHttpsOrigin, "vercel.url must be an https origin, such as https://my-agent.vercel.app (no path or query)")
+        .transform((u) => new URL(u).origin)
+        .optional(),
     })
     .prefault({}),
   timezone: z.string().refine(isTimeZone, "timezone must be an IANA zone such as Europe/Dublin").default("UTC"),
@@ -194,7 +208,14 @@ export function defineConfig(config: ArtemisConfigInput): ArtemisConfigInput {
 
 export function parseConfig(raw: unknown): ArtemisConfig {
   const result = ConfigSchema.safeParse(raw);
-  if (result.success) return result.data;
+  if (result.success) {
+    const from = result.data.carryout.clampedFrom;
+    if (from !== undefined && !clampWarned) {
+      clampWarned = true;
+      process.stderr.write(`artemis: carryout.everyMinutes ${from} is below ${MIN_CARRYOUT_MINUTES}; using ${MIN_CARRYOUT_MINUTES}, so a cycle's lock is gone before the next one starts. Set it to ${MIN_CARRYOUT_MINUTES} or more.\n`);
+    }
+    return result.data;
+  }
   const issues = result.error.issues;
   const lines = issues.map((i) => `- ${i.path.join(".") || "(root)"}: ${i.message}`);
   // Only the unset variables that feed a failing path: optional ones left unset are not the problem.

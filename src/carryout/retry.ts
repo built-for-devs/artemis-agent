@@ -2,14 +2,15 @@
 //
 // Each job's progress is recorded in Quiver's run state under retry:decision-<id>, so it holds
 // across cycles, instances and crashes:
-// - started:<job> before the job runs (or is dispatched),
-// - done:<job> once it has had its attempt (finished, failed, or a final refusal such as paused),
+// - started:<job> before the job runs (or is dispatched); nothing runs unless it was written,
+// - done:<job> once it has had its attempt (finished, failed, or a final refusal such as paused);
+//   a dispatched job is done only when a later cycle finds its run,
 // - byhand:<job> once a "run it by hand" comment was posted,
 // - capped:<job>:<day> once a "spend cap" comment was posted that day.
-// A job started but not done (the cycle died) is checked against list_runs: a run of it that
-// started after the decision was answered counts as its attempt. A lock refusal records nothing,
-// so the job runs next cycle. The decision closes only when every job is done; otherwise it
-// stays answered.
+// A job started but not done (dispatched, or the cycle died) is checked against list_runs: any
+// run of it that started after the decision was answered counts as its attempt, a scheduled run
+// included, except a run the spend cap stopped. A "locked" refusal records nothing, so the job
+// runs next cycle. The decision closes only when every job is done; otherwise it stays answered.
 import { AuthError, errorMessage, QuiverUnreachableError, SpendCapError } from "../errors.ts";
 import type { Decision, QuiverClient } from "../quiver/client.ts";
 import type { RunLog } from "../telemetry/logger.ts";
@@ -29,8 +30,23 @@ export interface Replay {
   audience?: string;
 }
 
-/** Starts a job in its own invocation (Vercel); ok means the host accepted it (2xx). */
-export type DispatchJob = (job: string, ref: { decisionId: string }) => Promise<{ ok: true } | { ok: false; reason: string }>;
+/**
+ * What starting a job in its own invocation gave back:
+ * - accepted: the host answered 2xx and runs the job after the response (not yet confirmed),
+ * - refused: the handler checked first and would refuse it ("paused", "locked"),
+ * - unavailable: the host can't run it after answering (no waitUntil); carry-out runs it itself,
+ * - error: any other answer,
+ * - timeout: no answer in time; the job may be running.
+ */
+export type DispatchResult =
+  | { kind: "accepted" }
+  | { kind: "refused"; reason: string }
+  | { kind: "unavailable"; reason: string }
+  | { kind: "error"; reason: string }
+  | { kind: "timeout"; reason: string };
+
+/** Starts a job in its own invocation (Vercel). Throwing counts as a timeout. */
+export type DispatchJob = (job: string, ref: { decisionId: string }) => Promise<DispatchResult>;
 
 export interface RetryPlan {
   job: string;
@@ -65,7 +81,14 @@ export function retrySource(decisionId: string): string {
   return `retry:decision-${decisionId.toLowerCase().replace(/[^a-z0-9_.-]/g, "-")}`.slice(0, 128);
 }
 
-const LOCKED = /lock|already running/i;
+/** The run_started refusal that means another run holds the job's lock: try again later. */
+const LOCKED = "locked";
+/** A failed run the day spend cap stopped: never counted as the retry. */
+const SPEND_CAP_ERROR = /^spend cap reached/i;
+/** When a decision carries no time at all, runs from this far back count. */
+const NO_TIME_WINDOW_MS = 86_400_000;
+/** list_runs page for one job's runs since the answer. */
+const JOB_RUNS = 50;
 /** list_runs' largest page; Quiver has no cursor, so runs are filtered by time instead. */
 const RUN_PAGE = 200;
 
@@ -127,13 +150,15 @@ class Retry {
     return this.ctx.now().toISOString().slice(0, 10);
   }
 
-  /** A mark that can't be written is logged, never thrown: it must not fail the decision. */
-  private async mark(key: string): Promise<void> {
-    this.seen.add(key);
+  /** A mark that can't be written is logged, never thrown: it must not fail the decision. Returns whether it was written. */
+  private async mark(key: string): Promise<boolean> {
     try {
       await this.ctx.quiver.markSeen(this.source, [key]);
+      this.seen.add(key);
+      return true;
     } catch (err) {
       this.ctx.log?.event("carryout.retry_mark_failed", { decision_id: this.d.id, key, error: errorMessage(err) }, "warn");
+      return false;
     }
   }
 
@@ -149,16 +174,26 @@ class Retry {
     await this.mark(key);
   }
 
-  /** A run of the job that started after the decision was answered, or null. Throws when list_runs fails. */
-  private async runSinceAnswer(job: string): Promise<Record<string, unknown> | null> {
-    const since = Date.parse(this.d.answered_at ?? this.d.created_at ?? "");
-    const runs = await this.ctx.quiver.listRuns({ job, limit: 20 });
-    return runs.find((r) => Date.parse(String(r["started_at"] ?? "")) > since) ?? null;
+  /**
+   * The job's runs since the decision was answered (created, when no answer time is given; the
+   * last day when neither is). Any run counts, a scheduled one included. A run the spend cap
+   * stopped is reported apart: it is not the retry. Throws when list_runs fails.
+   */
+  private async runSinceAnswer(job: string): Promise<{ run: Record<string, unknown> | null; cappedToday: boolean }> {
+    const given = [this.d.answered_at, this.d.created_at].map((t) => Date.parse(t ?? "")).find((t) => !Number.isNaN(t));
+    const since = given ?? this.ctx.now().getTime() - NO_TIME_WINDOW_MS;
+    const runs = (await this.ctx.quiver.listRuns({ job, limit: JOB_RUNS })).filter((r) => Date.parse(String(r["started_at"] ?? "")) > since);
+    const capped = (r: Record<string, unknown>) => r["status"] === "failed" && SPEND_CAP_ERROR.test(String(r["error"] ?? ""));
+    return {
+      run: runs.find((r) => !capped(r)) ?? null,
+      cappedToday: runs.some((r) => capped(r) && String(r["started_at"] ?? "").startsWith(this.day())),
+    };
   }
 
   async run(): Promise<RetryOutcome> {
     const jobs = await sharedJobs(this.ctx.quiver, this.ctx.log, this.d, this.plan.job);
     if (!jobs) return { kind: "leave", reason: "list_runs unreadable: can't tell which jobs failed this way" };
+    // Today's cap comment only: a capped run from an earlier day is told apart by list_runs.
     const keys = jobs.flatMap((j) => [`started:${j}`, `done:${j}`, `byhand:${j}`, `capped:${j}:${this.day()}`]);
     try {
       this.seen = new Set((await this.ctx.quiver.lastSeen(this.source, keys)).seen);
@@ -178,26 +213,27 @@ class Retry {
     }
     this.ctx.log?.event("carryout.retried", { decision_id: this.d.id, results: this.lines, waiting: this.pending });
     if (this.pending.length > 0) return { kind: "leave", reason: `waiting on ${this.pending.join(", ")}` };
-    const earlier = this.earlier.length > 0 ? [`${this.earlier.join(", ")} retried in an earlier cycle`] : [];
+    const earlier = this.earlier.length > 0 ? [`${this.earlier.join(", ")} had ${this.earlier.length === 1 ? "its attempt" : "their attempts"} in an earlier cycle`] : [];
     const all = [...this.lines, ...earlier];
     return { kind: "close", note: all.length > 0 ? `Retried: ${all.join("; ")}.`.slice(0, 2000) : "", ranAny: all.length > 0 };
   }
 
   /** Handles one job not yet done; returns an outcome only when the whole decision must wait. */
   private async job(job: string): Promise<RetryOutcome | null> {
-    // A cycle died after starting it, or someone ran it by hand: a run since the answer is its attempt.
-    if ((this.seen.has(`started:${job}`) || this.seen.has(`byhand:${job}`)) && !this.cappedBefore(job)) {
-      let found: Record<string, unknown> | null;
+    // Dispatched, a cycle died after starting it, or someone ran it by hand: a run since the answer is its attempt.
+    if (this.seen.has(`started:${job}`) || this.seen.has(`byhand:${job}`)) {
+      let found: Awaited<ReturnType<Retry["runSinceAnswer"]>>;
       try {
         found = await this.runSinceAnswer(job);
       } catch (err) {
         return { kind: "leave", reason: `list_runs unreadable for ${job}: ${errorMessage(err)}` };
       }
-      if (found) {
-        this.lines.push(`${job} started in an earlier cycle (run ${String(found["id"] ?? "?")}, ${String(found["status"] ?? "unknown")})`);
+      if (found.run) {
+        this.lines.push(`${job} started in an earlier cycle (run ${String(found.run["id"] ?? "?")}, ${String(found.run["status"] ?? "unknown")})`);
         await this.mark(`done:${job}`);
         return null;
       }
+      if (found.cappedToday) return this.capped(job);
     }
     if (job === this.plan.job && !this.plan.replayable) {
       await this.comment(`byhand:${job}`, byHand(job, "This run was started by an event too large to keep on the decision, so carry-out can't replay it."));
@@ -205,32 +241,57 @@ class Retry {
       return null;
     }
     const replay: Replay = job === this.plan.job ? { ...(this.plan.inputs ? { inputs: this.plan.inputs } : {}), ...(this.plan.audience ? { audience: this.plan.audience } : {}) } : {};
-    if (this.ctx.dispatchJob) return this.dispatch(job);
+    if (this.ctx.dispatchJob) return this.dispatch(job, replay);
     return this.inline(job, replay);
   }
 
-  /** A spend-cap comment from an earlier day: the started mark belongs to that capped run. */
-  private cappedBefore(job: string): boolean {
-    return [...this.seen].some((k) => k.startsWith(`capped:${job}:`) && k !== `capped:${job}:${this.day()}`);
+  /** A refusal that won't change by waiting (paused, …): said in a comment, since the decision may close in a later cycle. */
+  private async finalRefusal(job: string, reason: string): Promise<null> {
+    const line = describe(job, { status: "refused", reason });
+    this.lines.push(line);
+    await this.comment(`refused:${job}`, `${line}.`);
+    await this.mark(`done:${job}`);
+    return null;
   }
 
-  private async dispatch(job: string): Promise<null> {
-    await this.mark(`started:${job}`);
-    let res: Awaited<ReturnType<DispatchJob>>;
+  /** The day cap stopped this job's retry today: one comment, and the decision waits for tomorrow. */
+  private async capped(job: string): Promise<RetryOutcome> {
+    await this.comment(`capped:${job}:${this.day()}`, spendCapComment(job));
+    return { kind: "leave", reason: "a retry hit today's spend cap; retrying tomorrow" };
+  }
+
+  /** Starts the job in its own invocation. It counts as done only once a later cycle finds its run. */
+  private async dispatch(job: string, replay: Replay): Promise<RetryOutcome | null> {
+    if (!(await this.mark(`started:${job}`))) {
+      this.pending.push(job);
+      return null;
+    }
+    let res: DispatchResult;
     try {
       res = await this.ctx.dispatchJob!(job, { decisionId: this.d.id });
     } catch (err) {
-      res = { ok: false, reason: errorMessage(err) };
+      res = { kind: "timeout", reason: errorMessage(err) };
     }
-    if (res.ok) {
-      this.lines.push(`${job} started in its own run`);
-      await this.mark(`done:${job}`);
-      return null;
+    this.ctx.log?.event("carryout.dispatched", { decision_id: this.d.id, job, result: res.kind, ...("reason" in res ? { reason: res.reason } : {}) }, res.kind === "accepted" ? "info" : "warn");
+    switch (res.kind) {
+      case "accepted":
+      case "timeout":
+        // Running (or maybe running): the next cycle's list_runs decides.
+        this.pending.push(job);
+        return null;
+      case "refused":
+        if (res.reason === LOCKED) {
+          this.pending.push(job);
+          return null;
+        }
+        return this.finalRefusal(job, res.reason);
+      case "unavailable":
+        return this.inline(job, replay);
+      case "error":
+        await this.comment(`byhand:${job}`, byHand(job, `Carry-out couldn't start ${job} in its own run (${res.reason}).`));
+        this.pending.push(job);
+        return null;
     }
-    this.ctx.log?.event("carryout.dispatch_failed", { decision_id: this.d.id, job, reason: res.reason }, "warn");
-    await this.comment(`byhand:${job}`, byHand(job, `Carry-out couldn't start ${job} in its own run (${res.reason}).`));
-    this.pending.push(job);
-    return null;
   }
 
   private async inline(job: string, replay: Replay): Promise<RetryOutcome | null> {
@@ -245,18 +306,20 @@ class Retry {
       this.pending.push(job);
       return null;
     }
-    await this.mark(`started:${job}`);
+    // Without the mark a crash here could run the job twice: wait for the next cycle.
+    if (!this.seen.has(`started:${job}`) && !(await this.mark(`started:${job}`))) {
+      this.pending.push(job);
+      return null;
+    }
     const res = await this.runOne(job, replay);
-    if (res.status === "refused" && LOCKED.test(res.reason ?? "")) {
+    if (res.status === "refused" && res.reason === LOCKED) {
       // Another run holds the lock: nothing ran, so nothing is recorded as done.
       this.lines.push(`${job} is running already; it is retried next cycle`);
       this.pending.push(job);
       return null;
     }
-    if (res.spendCap) {
-      await this.comment(`capped:${job}:${this.day()}`, spendCapComment(job));
-      return { kind: "leave", reason: "a retry hit today's spend cap; retrying tomorrow" };
-    }
+    if (res.spendCap) return this.capped(job);
+    if (res.status === "refused") return this.finalRefusal(job, res.reason ?? "refused");
     this.lines.push(describe(job, res));
     await this.mark(`done:${job}`);
     return null;

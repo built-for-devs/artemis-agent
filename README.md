@@ -193,7 +193,7 @@ When a decision is answered, `artemis carryout` handles it:
 | `pick_one` | The originating skill runs with the chosen option. |
 | `answer` | The originating skill runs with the text. An auth-failure decision resumes its job. |
 | `yes_with_changes` | The originating skill runs with the note and raises a new decision. |
-| Run failure: **Retry now** | The job runs again, forced, under its own run, for each job that failed this way, with the failed run's deploy event and audience. On Vercel each job is started in its own invocation (its cron URL with `?force=1&retry=<decision>`); elsewhere it runs inside carry-out, and one that doesn't fit the cycle waits for the next. Progress is kept in Quiver's run state, so a cycle that dies never runs a job twice. A job held by another run's lock is retried next cycle. When a job can't be retried (no production URL, a job longer than any cycle) or a retry hits the day spend cap, the decision stays answered with a comment saying what to do. It closes once every job has had its attempt. |
+| Run failure: **Retry now** | The job runs again, forced, under its own run, for each job that failed this way, with the failed run's deploy event and audience. On Vercel each job is started in its own invocation (its cron URL with `?force=1&retry=<decision>`), and counts as retried once a later cycle finds its run; elsewhere it runs inside carry-out, and one that doesn't fit the cycle waits for the next. Progress is kept in Quiver's run state, so a cycle that dies never runs a job twice. A job held by another run's lock is retried next cycle. When a job can't be retried (no production URL, a job longer than any cycle) or a retry hits the day spend cap, the decision stays answered with a comment saying what to do. It closes once every job has had its attempt. |
 | Run failure: **Pause this job** | `pause_job` for each job that failed this way, with the reason. |
 | Run failure: **Dismiss** | `complete_decision` with no result. |
 
@@ -255,7 +255,7 @@ The config file is searched in this order: `--config`, `ARTEMIS_CONFIG`, `./arte
 | `host` | `local`, `vercel`, `netlify` or `railway`. |
 | `jobsDir` | Optional. Folder of job files, relative to the working directory. `ARTEMIS_JOBS_DIR` overrides it. Default: `jobs/` in this checkout (`dist/jobs/` when built), `./jobs` in a client repo. |
 | `scoring` | Default `high` and `low` lines. A workspace rubric's own lines win. |
-| `carryout.everyMinutes` | How often carry-out runs: 11 or more (a cycle's lock lasts at least 10 minutes), rounded up to an even cron interval (11 runs every 12 minutes). `artemis doctor` shows the interval and lock. |
+| `carryout.everyMinutes` | How often carry-out runs: 11 or more (a cycle's lock lasts at least 10 minutes; a smaller value is raised to 11 with a warning), rounded up to an even cron interval (11 runs every 12 minutes). `artemis doctor` shows the interval and lock. |
 | `watch` | Repos (`owner/name`) and branch for the deploy webhook and the poll fallback. `siteRepos` lists more repos that carry-out may open pull requests against without watching them. `deployHookSecret` (16 or more characters) verifies `X-Hub-Signature-256`. |
 | `product.repos` | Optional. Product repos (`owner/name`) the model may read with the `repo.read` tools. Needs `connectors.github`. See [Product repos](#product-repos). |
 | `product.sites` | Your own domains (`acme.dev`). A job with both `repo.read` and `browser.read` (such as `agent-readiness`) fetches pages only on these and their subdomains. Shared hosts and public suffixes (`vercel.app`, `github.io`, `co.uk`) are refused: use your own domain, such as `acme.vercel.app`. See [Product repos](#product-repos). |
@@ -266,7 +266,7 @@ The config file is searched in this order: `--config`, `ARTEMIS_CONFIG`, `./arte
 | `logs` | `dir` (default `runs`), `retentionDays` (default 30) and `content` (default `false`: model calls are logged as sizes and sha256 hashes; `true` logs prompts and output). |
 | `http.timeoutMs` | Timeout for every outbound HTTP call: connectors, Treg, notify, governance and Quiver (default 30000). |
 | `vercel.plan` | `hobby` (default), `pro` or `enterprise`. Sets the function limit (`maxDuration`: 300 s on Hobby, 800 s on Pro and Enterprise) and how often a schedule may run (every 15 minutes at most on Hobby). Enterprise gets Pro's limits. |
-| `vercel.url` | The production URL carry-out starts retried jobs at, when `VERCEL_PROJECT_PRODUCTION_URL` isn't set. |
+| `vercel.url` | The production origin (https, no path) carry-out starts retried jobs at, when `VERCEL_PROJECT_PRODUCTION_URL` isn't set. |
 | `timezone` | IANA zone for every schedule. `UTC` when the config leaves it out; the example config reads `ARTEMIS_TIMEZONE` and falls back to `Europe/Dublin`. |
 
 ### Environment variables

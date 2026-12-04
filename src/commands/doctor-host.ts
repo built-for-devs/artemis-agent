@@ -70,6 +70,11 @@ export function checkHostedTimeouts(add: CheckSink, config: ArtemisConfig, jobs:
 
 /** Carry-out's interval against its lock: the lock must be gone before the next cycle starts. */
 export function checkCarryoutInterval(add: CheckSink, config: ArtemisConfig): void {
+  const from = config.carryout.clampedFrom;
+  if (from !== undefined) {
+    add("carryout", "carry-out interval", "warn", `carryout.everyMinutes is ${from}, below the minimum of 11; using 11 (every ${carryoutEveryMinutes(config)} min) so a cycle's lock is gone before the next one starts. Set it to 11 or more.`);
+    return;
+  }
   const every = carryoutEveryMinutes(config);
   const timeout = carryoutTimeoutSec(config);
   const lock = timeout + LOCK_GRACE_SEC;

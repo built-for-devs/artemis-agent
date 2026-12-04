@@ -56,27 +56,46 @@ export async function GET(request: Request): Promise<Response> {
   return Response.json({ status: outcome.status, run_id: outcome.runId, reason: outcome.reason ?? null });
 }
 
-/** A dispatched retry: the replay is read before answering, so carry-out may close the decision after the 202. */
+/**
+ * A dispatched retry. Answers before the job runs, so carry-out isn't held for the job's length:
+ * - 503 without waitUntil (the job can't run after the response); carry-out then runs it itself,
+ * - 422 when the decision isn't a run-failure decision,
+ * - 409 { reason: "paused" | "locked" } when run_started would refuse it now,
+ * - 202 otherwise, and the job runs after the response. Carry-out confirms it by its run.
+ */
 async function startRetry(config: Awaited<ReturnType<typeof loadConfig>>, job: string, decisionId: string): Promise<Response> {
   if (decisionId.length > 200) return Response.json({ error: "retry: decision id too long" }, { status: 400 });
+  const waitUntil = vercelWaitUntil();
+  if (!waitUntil) return Response.json({ error: "retry: no waitUntil, so the job can't run after the response" }, { status: 503 });
   let replay: Awaited<ReturnType<typeof retryReplay>>;
   const quiver = await connectQuiver(config);
   try {
-    replay = await retryReplay(decisionId, job, { quiver });
-  } catch (err) {
-    return Response.json({ error: `retry: ${errorMessage(err)}` }, { status: 422 });
+    try {
+      replay = await retryReplay(decisionId, job, { quiver });
+    } catch (err) {
+      return Response.json({ error: `retry: ${errorMessage(err)}` }, { status: 422 });
+    }
+    const refusal = await wouldRefuse(quiver, job);
+    if (refusal) return Response.json({ status: "refused", reason: refusal }, { status: 409 });
   } finally {
     await quiver.close();
   }
-  const run = runNamedJob(config, job, { force: true, ...replay }).then(
-    () => undefined,
-    (err: unknown) => process.stderr.write(`${JSON.stringify({ event: "retry.failed", job, decision_id: decisionId, error: errorMessage(err) })}\n`),
+  waitUntil(
+    runNamedJob(config, job, { force: true, ...replay }).then(
+      () => undefined,
+      (err: unknown) => process.stderr.write(`${JSON.stringify({ event: "retry.failed", job, decision_id: decisionId, error: errorMessage(err) })}\n`),
+    ),
   );
-  // After the response when waitUntil exists; otherwise before it, so it is not frozen mid-run.
-  const waitUntil = vercelWaitUntil();
-  if (waitUntil) waitUntil(run);
-  else await run;
   return Response.json({ status: "accepted", job, decision_id: decisionId }, { status: 202 });
+}
+
+/** What run_started would refuse a forced run for right now: a pause, or a live lock. */
+async function wouldRefuse(quiver: Awaited<ReturnType<typeof connectQuiver>>, job: string): Promise<"paused" | "locked" | null> {
+  const jobs = await quiver.listJobs();
+  if (jobs.some((j) => j.job === job && j.paused)) return "paused";
+  const running = await quiver.listRuns({ job, status: "running", limit: 5 });
+  const now = Date.now();
+  return running.some((r) => Date.parse(String(r["lock_until"] ?? "")) > now) ? "locked" : null;
 }
 
 export async function POST(request: Request): Promise<Response> {

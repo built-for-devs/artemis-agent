@@ -353,7 +353,7 @@ describe("review fixes: retries", () => {
     const two = await cycle(() => new Date(start + 1_800_000));
     expect(ran).toEqual(["demo-post-job", "demo-post-other"]);
     expect(two.done).toEqual([id]);
-    expect(String(q.fake.decisions.find((d) => d.id === id)!["note"])).toBe("Retried: demo-post-other ran again and finished; demo-post-job retried in an earlier cycle.");
+    expect(String(q.fake.decisions.find((d) => d.id === id)!["note"])).toBe("Retried: demo-post-other ran again and finished; demo-post-job had its attempt in an earlier cycle.");
   });
 
   it("a deploy-triggered failure is retried with its original event and audience, as its own decision", async () => {
