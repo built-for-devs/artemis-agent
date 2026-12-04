@@ -23,6 +23,7 @@ export default defineConfig({
   scoring: { high: 8, low: 5 },
   carryout: { everyMinutes: 30 },
   watch: { repos: list(env("ARTEMIS_WATCH_REPOS")), branch: "main", deployHookSecret: env("DEPLOY_HOOK_SECRET") },
+  product: { repos: list(env("ARTEMIS_PRODUCT_REPOS")), sites: list(env("ARTEMIS_PRODUCT_SITES")) },
   connectors: {
     github: env("GITHUB_TOKEN"),
     linkedin: env("LINKEDIN_TOKEN"),

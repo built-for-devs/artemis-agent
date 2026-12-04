@@ -6,7 +6,7 @@ Thanks for helping. The agent runs skills it does not own, so most of the care h
 
 - **Skills are not here.** Skills and adapters live in the [Artemis catalog](https://github.com/built-for-devs/artemis). Quiver vendors the catalog and serves it over MCP (`list_skills`, `get_skill`); the runner loads skills from there, or from a local catalog checkout named by `ARTEMIS_SKILLS_DIR`. Change a skill in the catalog.
 - **Nothing leaves the workspace without a decision.** Outbound actions run only for a decision answered yes, and carry out exactly the payload the approver saw. Changes to `src/carryout/`, `src/connectors/` or `src/runner/outbound.ts` need a test that proves this still holds.
-- **Quiver is read-only for context.** Do not add a path that writes context, calls `answer_decision`, or exposes a code-only tool to a model. The forbidden and code-only lists in `src/quiver/tools.ts` are checked by tests.
+- **The agent never changes context itself.** Do not add a path that applies context, calls `answer_decision`, or exposes a code-only tool to a model. The only context tool a model may get is `propose_context_update`, through the `quiver.propose` scope: it creates a proposal a person accepts or rejects in Quiver. The forbidden and code-only lists in `src/quiver/tools.ts` are checked by tests.
 - **Secrets stay out of logs and output.** Keys and tokens are redacted before anything is written. Never log a credential, and never return one from a tool.
 - **Secrets enter through `env()` in the config file.** Code outside the config reads the validated config object.
 
