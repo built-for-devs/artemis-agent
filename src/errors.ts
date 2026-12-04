@@ -77,6 +77,17 @@ export class GovernanceRefusedError extends ArtemisError {}
 
 export class TimeoutError extends ArtemisError {}
 
+/** A model's reply hit its token limit twice, so its JSON (or list) is incomplete. */
+export class OutputCutOffError extends ArtemisError {
+  readonly step: string;
+  readonly maxTokens: number;
+  constructor(step: string, maxTokens: number) {
+    super(`The ${step}'s output was cut off at ${maxTokens} tokens.`);
+    this.step = step;
+    this.maxTokens = maxTokens;
+  }
+}
+
 /** The one message for a Quiver that does not serve list_skills and get_skill. */
 export const SKILLS_UNAVAILABLE = "Quiver doesn't serve Artemis skills: upgrade Quiver or set ARTEMIS_SKILLS_DIR";
 

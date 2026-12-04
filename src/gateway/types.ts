@@ -66,6 +66,19 @@ export interface CompletionResult extends ProviderResult {
   provider: Provider;
   model: string;
   costUsd: number;
+  /** True when the provider stopped because the output reached maxTokens (see wasCutOff); missing means false. */
+  cutOff?: boolean;
+}
+
+/**
+ * Stop reasons that mean the output hit its token limit: Anthropic "max_tokens" (and
+ * "model_context_window_exceeded"), OpenAI and OpenRouter "length", Google "MAX_TOKENS".
+ */
+const CUT_OFF_STOP_REASONS = new Set(["max_tokens", "model_context_window_exceeded", "length", "MAX_TOKENS"]);
+
+/** True when a provider's stop reason says the output was cut off at the token limit. */
+export function wasCutOff(stopReason: string): boolean {
+  return CUT_OFF_STOP_REASONS.has(stopReason);
 }
 
 export interface CallTrace {
@@ -77,6 +90,8 @@ export interface CallTrace {
   outputTokens: number;
   costUsd: number;
   ms: number;
+  /** The provider's stop reason, as it sent it. */
+  stopReason: string;
   cacheReadTokens?: number;
   cacheWriteTokens?: number;
 }

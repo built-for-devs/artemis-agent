@@ -1,5 +1,7 @@
 // Job execution: the six steps of the spec's Runner, with lock and crash recovery and
 // auth-failure handling. Quiver holds run state; the agent holds nothing between runs.
+import { hostFunctionLimitSec } from "../hosts/function-limit.ts";
+import { flushBeforeFinish, type FlushedBugs } from "../bugs/flush.ts";
 import { BugReporter, type BugOverrides } from "../bugs/reporter.ts";
 import { secretsOf, type ArtemisConfig } from "../config.ts";
 import type { FetchLike } from "../connectors/http.ts";
@@ -15,7 +17,7 @@ import { startTelemetry, type Telemetry } from "../telemetry/index.ts";
 import type { Sleep } from "../util/backoff.ts";
 import type { LogSink } from "../telemetry/logger.ts";
 import { raiseFailureDecision, shortError, type FailureReplay } from "./failure.ts";
-import { buildFinding, type Finding } from "./finding.ts";
+import { buildFinding, withHeldBackNote, type Finding, type Produced } from "./finding.ts";
 import { RunLedger } from "./produced.ts";
 import { runSkill, step, StepError } from "./skill.ts";
 
@@ -113,6 +115,7 @@ export async function handleFailure(opts: {
 export async function runJob(req: RunRequest, deps: RunDeps): Promise<RunOutcome> {
   const { config, quiver, job } = { ...deps, job: req.job };
   const now = deps.now ?? (() => new Date());
+  const startedAt = now().getTime();
   const redact = createRedactor(secretsOf(config));
   const tel = startTelemetry({
     config,
@@ -126,7 +129,15 @@ export async function runJob(req: RunRequest, deps: RunDeps): Promise<RunOutcome
   const audience = req.audience ?? job.audience;
   const bugs = new BugReporter({ config, quiver, log: () => tel.log, now, ...deps.bugs });
   const unwatch = bugs.watch(quiver, { job: job.name, skill: job.skill });
-  // Every exit reports what the run captured, then closes telemetry.
+  // Quiver calls may wait out a 429 while this says so; set to the run's deadline once it starts.
+  let waitGuard: (ms: number) => boolean = () => true;
+  // When the run must have ended (set once it starts); the pre-finish flush keeps clear of its last 30 s.
+  let deadlineAt: number | undefined;
+  /** Reports what the run captured so far, before the run's final write (see flushBeforeFinish). */
+  const flushBugs = (): Promise<FlushedBugs> =>
+    flushBeforeFinish({ bugs, quiver, waitGuard, log: tel.log, ...(deadlineAt !== undefined ? { timeLeftMs: deadlineAt - now().getTime() } : {}), ...(deps.bugs?.flushBudgetMs !== undefined ? { budgetMs: deps.bugs.flushBudgetMs } : {}) });
+  const decisionsOf = (ids: readonly string[]): Produced[] => ids.map((id) => ({ kind: "decision", id }));
+  // Every exit reports what the run captured (anything left), then closes telemetry.
   const end = async (status: "done" | "failed", attributes?: Parameters<Telemetry["end"]>[1]): Promise<void> => {
     unwatch();
     await bugs.flush();
@@ -157,7 +168,11 @@ export async function runJob(req: RunRequest, deps: RunDeps): Promise<RunOutcome
   bugs.setCatalogVersion(skill.catalogVersion);
   // Nothing waits out a 429 past the run's lock (its timeout plus five minutes).
   const runDeadline = now().getTime() + (job.timeoutSec + LOCK_GRACE_SEC) * 1000;
-  quiver.setWaitGuard((ms) => now().getTime() + ms < runDeadline);
+  // The run's end must fit in its timeout, and in the host's function limit where the host
+  // stops the function outright (Vercel, Netlify): the lock's five extra minutes do not help there.
+  deadlineAt = startedAt + Math.min(job.timeoutSec, hostFunctionLimitSec(config) ?? Number.POSITIVE_INFINITY) * 1000;
+  waitGuard = (ms) => now().getTime() + ms < runDeadline;
+  quiver.setWaitGuard(waitGuard);
   tel.log.event("run.started", { job: job.name, skill: job.skill, audience: audience ?? null, catalog_version: skill.catalogVersion, run_from: runFromOf(skill) });
 
   let daySpent = 0;
@@ -185,16 +200,19 @@ export async function runJob(req: RunRequest, deps: RunDeps): Promise<RunOutcome
   async function finishFailed(err: unknown): Promise<RunOutcome> {
     const stepName = err instanceof StepError ? err.step : "agent";
     bugs.capture({ source: "run_failed", step: stepName, error: err, job: job.name, skill: job.skill });
+    const bugOut = await flushBugs();
     const replay: FailureReplay = { ...(req.inputs && Object.keys(req.inputs).length > 0 ? { inputs: req.inputs } : {}), ...(req.audience ? { audience: req.audience } : {}) };
     const { error, decisionId } = await handleFailure({ quiver, tel, job, runId, stepName, err, now: now(), replay });
     const usage = gateway?.usage ?? [];
-    const finding = failedFinding({ ledger, stepName, error, decisionId, costUsd: gateway?.costUsd ?? 0, usage });
+    const decisionIds = [...(decisionId ? [decisionId] : []), ...bugOut.asked];
+    const failed = failedFinding({ ledger, stepName, error, decisionId, costUsd: gateway?.costUsd ?? 0, usage });
+    const finding = withHeldBackNote({ ...failed, produced: [...failed.produced, ...decisionsOf(bugOut.asked)] }, bugOut.held);
     await deliver(finding, "failed");
     await quiver
-      .runFinished({ runId, status: "failed", costUsd: finding.cost_usd, summary: finding, failedStep: stepName, error, decisionsCreated: decisionId ? 1 : 0, usage })
+      .runFinished({ runId, status: "failed", costUsd: finding.cost_usd, summary: finding, failedStep: stepName, error, decisionsCreated: decisionIds.length, usage })
       .catch((e: unknown) => tel.log.event("run_finished.failed", { error: errorMessage(e) }, "error"));
     await end("failed", { "artemis.failed_step": stepName });
-    return { status: "failed", runId, reason: error, finding, decisionIds: decisionId ? [decisionId] : [], costUsd: finding.cost_usd, usage };
+    return { status: "failed", runId, reason: error, finding, decisionIds, costUsd: finding.cost_usd, usage };
   }
 
   async function deliver(finding: Finding, status: "done" | "failed"): Promise<void> {
@@ -234,23 +252,29 @@ export async function runJob(req: RunRequest, deps: RunDeps): Promise<RunOutcome
     // Dedupe keys are written only after the step that used them succeeded.
     for (const seen of markSeen ?? []) await step("finish", tel, {}, () => quiver.markSeen(seen.source, seen.keys));
 
+    // A bug decision this run raised is in its finding, so the webhook tells the operator.
+    const bugOut = await flushBugs();
+    const decisionIds = [...result.decisionIds, ...bugOut.asked];
     const usage = gw.usage;
-    const finding = result.finish.nothing_new
-      ? buildFinding({ headline: "0 new", line: result.finish.line || `${job.skill}: nothing new.`, noted: result.noted, costUsd: gw.costUsd, usage })
-      : buildFinding({
-          headline: result.finish.headline,
-          line: result.finish.line,
-          noted: result.noted,
-          produced: result.produced,
-          costUsd: gw.costUsd,
-          usage,
-        });
+    const finding = withHeldBackNote(
+      result.finish.nothing_new
+        ? buildFinding({ headline: "0 new", line: result.finish.line || `${job.skill}: nothing new.`, noted: result.noted, produced: decisionsOf(bugOut.asked), costUsd: gw.costUsd, usage })
+        : buildFinding({
+            headline: result.finish.headline,
+            line: result.finish.line,
+            noted: result.noted,
+            produced: [...result.produced, ...decisionsOf(bugOut.asked)],
+            costUsd: gw.costUsd,
+            usage,
+          }),
+      bugOut.held,
+    );
     await deliver(finding, "done");
     await step("finish", tel, {}, () =>
-      quiver.runFinished({ runId, status: "done", costUsd: gw.costUsd, summary: finding, decisionsCreated: result.decisionIds.length, usage }),
+      quiver.runFinished({ runId, status: "done", costUsd: gw.costUsd, summary: finding, decisionsCreated: decisionIds.length, usage }),
     );
-    await end("done", { "artemis.cost_usd": gw.costUsd, "artemis.decisions": result.decisionIds.length });
-    return { status: "done", runId, finding, decisionIds: result.decisionIds, costUsd: gw.costUsd, usage };
+    await end("done", { "artemis.cost_usd": gw.costUsd, "artemis.decisions": decisionIds.length });
+    return { status: "done", runId, finding, decisionIds, costUsd: gw.costUsd, usage };
   } catch (err) {
     return finishFailed(err);
   }

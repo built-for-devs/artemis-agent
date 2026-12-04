@@ -2,6 +2,7 @@
 // context. Uses a second provider when the workspace has keys for two.
 import type { ArtemisConfig, Provider } from "../config.ts";
 import type { Gateway } from "../gateway/index.ts";
+import { completeWhole } from "../gateway/whole.ts";
 import { DEFAULT_REVIEW_MODEL } from "../gateway/prices.ts";
 import { rubricToText, type Rubric } from "../scoring/rubric.ts";
 
@@ -23,9 +24,13 @@ export function pickReviewer(config: ArtemisConfig, available: Provider[]): { pr
   return { provider: main, model: config.models.judge, crossProvider: false };
 }
 
+/** Room for seven findings, and for a reasoning model's thinking, which counts toward the limit. */
+const REVIEW_MAX_TOKENS = 4096;
+
 export async function reviewOutput(opts: { gateway: Gateway; config: ArtemisConfig; rubric: Rubric; output: string }): Promise<ReviewResult> {
   const reviewer = pickReviewer(opts.config, opts.gateway.availableProviders());
-  const res = await opts.gateway.complete({
+  // Findings are read line by line, so a reply still cut off after the retry is kept as it is.
+  const res = await completeWhole(opts.gateway, {
     tier: "judge",
     purpose: "review",
     provider: reviewer.provider,
@@ -33,8 +38,8 @@ export async function reviewOutput(opts: { gateway: Gateway; config: ArtemisConf
     system:
       "You review a draft against its rubric with no other context. List numbered findings, most important first, each one concrete and checkable (quote the line). At most seven. No preamble.",
     messages: [{ role: "user", content: [{ type: "text", text: `${rubricToText(opts.rubric)}\n\nDraft:\n<<<\n${opts.output}\n>>>` }] }],
-    maxTokens: 1500,
-  });
+    maxTokens: REVIEW_MAX_TOKENS,
+  }, { step: "review step", retryMaxTokens: REVIEW_MAX_TOKENS * 2, keepCutOff: true });
   const findings = res.text
     .split("\n")
     .map((l) => l.trim())

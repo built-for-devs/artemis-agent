@@ -10,7 +10,7 @@ import { loggableMessages } from "./redact.ts";
 import { AnthropicAdapter } from "./providers/anthropic.ts";
 import { GoogleAdapter } from "./providers/google.ts";
 import { OPENROUTER_BASE_URL, OpenAIAdapter } from "./providers/openai.ts";
-import type { CallTrace, CompletionRequest, CompletionResult, ProviderAdapter, Usage } from "./types.ts";
+import { wasCutOff, type CallTrace, type CompletionRequest, type CompletionResult, type ProviderAdapter, type Usage } from "./types.ts";
 import { summarizeUsage, type UsageEntry } from "./usage.ts";
 
 export * from "./types.ts";
@@ -117,6 +117,11 @@ export class Gateway {
       .map(([p]) => p);
   }
 
+  /** The config's output token cap for the model a request would use (models.maxOutput), if any. */
+  outputCap(req: Pick<CompletionRequest, "tier" | "model">): number | undefined {
+    return this.config.models.maxOutput?.[this.modelFor(req)];
+  }
+
   modelFor(req: Pick<CompletionRequest, "tier" | "model">): string {
     return req.model ?? this.config.models[req.tier];
   }
@@ -154,6 +159,7 @@ export class Gateway {
         outputTokens: res.usage.outputTokens,
         costUsd,
         ms: Date.now() - started,
+        stopReason: res.stopReason,
         ...cacheFields(res.usage),
       };
       this.traces.push(traceRow);
@@ -162,7 +168,7 @@ export class Gateway {
         ...(this.config.logs.content ? contentFields(req, res.text) : sizeFields(req, res.text)),
         tool_calls: res.toolCalls.map((c) => c.name),
       });
-      return { ...res, provider, model, costUsd };
+      return { ...res, provider, model, costUsd, cutOff: wasCutOff(res.stopReason) };
     };
     const result = this.telemetry
       ? await this.telemetry.span("gateway.complete", { "gen_ai.request.model": model, "artemis.tier": req.tier, "artemis.purpose": purpose }, async (span) => {

@@ -251,7 +251,7 @@ The config file is searched in this order: `--config`, `ARTEMIS_CONFIG`, `./arte
 | Key | Meaning |
 |---|---|
 | `quiver` | MCP endpoint (Streamable HTTP) and the agent's workspace-scoped key, sent as `Authorization: Bearer`. |
-| `models` | Provider (`anthropic`, `openai`, `google` or `openrouter`), the model for each tier (`design`, `draft`, `judge`), keys and spend caps. `review` (optional) names the reviewer `{ provider, model }`. `prices` adds or overrides USD per million tokens (`inputPerMTok`, `outputPerMTok`, and optionally `cacheReadPerMTok`, `cacheWritePerMTok`). A model with no price is refused, so the caps always hold. |
+| `models` | Provider (`anthropic`, `openai`, `google` or `openrouter`), the model for each tier (`design`, `draft`, `judge`), keys and spend caps. `review` (optional) names the reviewer `{ provider, model }`. `prices` adds or overrides USD per million tokens (`inputPerMTok`, `outputPerMTok`, and optionally `cacheReadPerMTok`, `cacheWritePerMTok`). A model with no price is refused, so the caps always hold. `maxOutput` (optional) sets the most output tokens to ask a model for, by model name, for scoring, grading and review; those calls never ask for more than 20,000. |
 | `host` | `local`, `vercel`, `netlify` or `railway`. |
 | `jobsDir` | Optional. Folder of job files, relative to the working directory. `ARTEMIS_JOBS_DIR` overrides it. Default: `jobs/` in this checkout (`dist/jobs/` when built), `./jobs` in a client repo. |
 | `scoring` | Default `high` and `low` lines. A workspace rubric's own lines win. |
@@ -624,14 +624,23 @@ Each report names an area, from the error's top stack frame:
 - the tool, skill and job names
 - the step and where the call came from
 - the stack frames inside the artemis-agent package, as package paths
-- the catalog, agent and Node.js versions
+- the catalog, agent and Node.js versions (see below)
 - the fingerprint
 
-**What is sent in `ask` mode.** The same, plus the whole redacted error message, because a person reads the report before anything is sent.
+**What is sent in `ask` mode.** The same, plus the whole redacted error message, because a person reads the report before anything is sent. If the message fails the leak scan (below), the decision is still raised, with only the `auto` fields. It says the full error message was withheld because it may contain private data.
 
 Prompts and model output are not part of a report.
 
-The fingerprint hashes the area, kind, tool, skill or job, and the error's first line with these replaced: quoted text in any quote style, ids, numbers, timestamps and URLs. So the same bug has the same fingerprint everywhere, whatever text the error echoed. The fingerprint is a hash; the message itself is not sent in `auto` mode.
+**Versions.** Each version must match an exact format, or it is left out:
+- the catalog version: a git commit (exactly 7, 12, 40 or 64 lowercase hex characters), a semver, or `local`
+- the agent version: a semver
+- the Node.js version: `v` plus a semver
+
+A bare commit is all hex, so the leak scan skips it; otherwise every catalog commit would look like a key. Every other version is scanned, because a label such as `1.2.0-acme` is free text. A version the scan flags is left out of the report.
+
+**One bug, one report.** The fingerprint hashes the area, kind, tool, error type, code, the top three stack frames inside the package, and the error's first line. In that line, quoted text in any quote style, ids, numbers, timestamps and URLs are replaced first. The skill and job are not part of it. So the same bug has the same fingerprint everywhere and in every job, whatever text the error echoed. The fingerprint is a hash; the message itself is not sent in `auto` mode.
+
+In `ask` mode, the first job that hits a bug raises the decision and is named in it ("Jobs affected: weekly-report."). Each other job that hits the same bug while the decision is pending adds one comment, "Also seen in job context-health.", instead of a new decision. This needs an agent key. With a person's key the agent does not comment, because Quiver treats that person's comment as their answer.
 
 **What is stripped.** Every string is cut to 16 KB, normalized (NFKC, with zero-width characters removed), then goes through these steps, in order:
 
@@ -663,7 +672,11 @@ A multi-word name also gives its company-suffix stem ("Globex Corporation" gives
 
 Hostnames of other companies (an API the agent called, a CDN) are kept unless they are under one of your domains or are internal hostnames.
 
-Then a leak scan checks the result against every step above, plus PEM headers (checked first), AWS access keys and JWTs. A hit blocks the report: nothing is sent or printed, and the run log records `bug.blocked` with the rule that matched, never the value.
+Then a leak scan checks the result against every step above, plus PEM headers (checked first), AWS access keys and JWTs. In `ask` mode, a hit in the message withholds the message, as above; the run log records `bug.withheld`. Otherwise a hit blocks the report: nothing is sent or printed, and the run log records `bug.blocked`. Either way, the log names the rule that matched, never the value.
+
+**Held-back reports show on the run.** A run that held a report back, blocked or with its message withheld, says so in its finding. The noted line "Bug reports held back by the privacy check" shows the count. The finding is saved to Quiver, so you see it on the Runs page on any host, including Vercel and Netlify, where there are no local run logs.
+
+Reports are sent before the run's final status is saved, so the finding can include this line, along with any new "Report this bug" decision (which also triggers the run webhook). Sending never waits out a Quiver rate limit and gets at most 15 seconds. After that, the run saves without waiting. Carry-out cycles work the same way.
 
 Nothing is sent when Quiver's context cannot be read, or reads but gives no names. Without those names the redactor cannot tell which product, company or customers to strip, so the report stays a local draft, and its issue link says that names from Quiver's context were not stripped.
 
@@ -675,7 +688,7 @@ Nothing is sent when Quiver's context cannot be read, or reads but gives no name
 | `auto` | The report is filed with Quiver's `report_bug` when the run ends, with the structured fields only. |
 | `off` | Nothing is captured or sent. |
 
-The same fingerprint is reported at most once in 7 days, and at most `bugReports.maxPerDay` reports go out a day.
+The same fingerprint is reported at most once in 7 days, and at most `bugReports.maxPerDay` reports go out a day. Adding a job to a pending decision is not a new report, so it does not count toward the daily limit.
 
 - On local and Railway hosts this is kept in `runs/bug-reports.json` (in the `logs.dir` folder). It sits under a lock file and is written by rename, so two processes cannot both send one report. A lock is taken over only when it is older than 30 seconds, the process that holds it is gone, and it has not changed in between.
 - On Vercel and Netlify the local count lasts one invocation. There, `auto` mode relies on Quiver's own dedupe by fingerprint and its global cap, and `ask` mode on the decision's `idempotency_key` (`bug:<fingerprint>`).

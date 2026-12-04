@@ -20,6 +20,10 @@ export interface BugRecord {
   /** ISO time the report was reserved, filed, asked about or drafted. */
   at: string;
   outcome: string;
+  /** The ask decision raised for it, so later runs that hit the same bug can link to it. */
+  decisionId?: string;
+  /** Keys (see jobKey) of the jobs that decision counts. */
+  jobs?: string[];
 }
 
 export interface BugStore {
@@ -173,18 +177,33 @@ export function defaultBugStore(config: ArtemisConfig): BugStore {
   return hasDisk(config.host) ? new FileBugStore(join(resolve(config.logs.dir), "bug-reports.json")) : processStore;
 }
 
-/** Whether a fingerprint may be reported now. */
-export function admit(records: readonly BugRecord[], fingerprint: string, now: Date, maxPerDay: number): Admission {
-  const since = now.getTime() - DEDUPE_DAYS * DAY_MS;
-  if (records.some((r) => r.fingerprint === fingerprint && Date.parse(r.at) > since)) return "seen_recently";
-  const today = now.toISOString().slice(0, 10);
-  return records.filter((r) => r.at.slice(0, 10) === today).length >= maxPerDay ? "capped" : "ok";
+/** A "sending" reservation older than this was left by a process that ended mid-send. */
+export const SENDING_STALE_MS = 3_600_000;
+
+/** True for a record still in force: inside the dedupe window, and not a stale reservation. */
+function live(r: BugRecord, now: Date): boolean {
+  const at = Date.parse(r.at);
+  if (r.outcome === "sending" && now.getTime() - at > SENDING_STALE_MS) return false;
+  return at > now.getTime() - DEDUPE_DAYS * DAY_MS;
 }
 
-/** A new list with the report added and records older than the dedupe window dropped. */
+/** Whether a fingerprint may be reported now. */
+export function admit(records: readonly BugRecord[], fingerprint: string, now: Date, maxPerDay: number): Admission {
+  const current = records.filter((r) => live(r, now));
+  if (current.some((r) => r.fingerprint === fingerprint)) return "seen_recently";
+  const today = now.toISOString().slice(0, 10);
+  // Joining a decision another run raised sent no report, so it takes no daily slot.
+  return current.filter((r) => r.at.slice(0, 10) === today && r.outcome !== "linked").length >= maxPerDay ? "capped" : "ok";
+}
+
+/** A new list with the report added, and records out of the dedupe window or stale reservations dropped. */
 export function remember(records: readonly BugRecord[], entry: Omit<BugRecord, "at">, now: Date): BugRecord[] {
-  const since = now.getTime() - DEDUPE_DAYS * DAY_MS;
-  return [...records.filter((r) => Date.parse(r.at) > since), { ...entry, at: now.toISOString() }];
+  return [...records.filter((r) => live(r, now)), { ...entry, at: now.toISOString() }];
+}
+
+/** Drops a reservation whose send never finished. */
+export function release(store: BugStore, fingerprint: string): void {
+  store.update((records) => records.filter((r) => !(r.fingerprint === fingerprint && r.outcome === "sending")));
 }
 
 /**
@@ -200,7 +219,34 @@ export function reserve(store: BugStore, fingerprint: string, now: Date, maxPerD
   return gate;
 }
 
-/** Records how a reserved report ended. */
-export function settle(store: BugStore, fingerprint: string, outcome: string): void {
-  store.update((records) => records.map((r) => (r.fingerprint === fingerprint && r.outcome === "sending" ? { ...r, outcome } : r)));
+/** Records how a reserved report ended, the decision it raised and the jobs that decision counts. */
+export function settle(store: BugStore, fingerprint: string, outcome: string, decisionId?: string, jobs?: readonly string[]): void {
+  store.update((records) =>
+    records.map((r) =>
+      r.fingerprint === fingerprint && r.outcome === "sending"
+        ? { ...r, outcome, ...(decisionId ? { decisionId } : {}), ...(jobs || r.jobs ? { jobs: [...new Set([...(r.jobs ?? []), ...(jobs ?? [])])] } : {}) }
+        : r,
+    ),
+  );
+}
+
+/** The job keys stored for a fingerprint's decision. */
+export function jobsFor(records: readonly BugRecord[], fingerprint: string): string[] {
+  return [...new Set(records.filter((r) => r.fingerprint === fingerprint).flatMap((r) => r.jobs ?? []))];
+}
+
+/** Adds a job key to the newest record of a fingerprint (setting its decision if it had none). */
+export function addJob(store: BugStore, fingerprint: string, decisionId: string, key: string): void {
+  store.update((records) => {
+    const i = records.map((r) => r.fingerprint).lastIndexOf(fingerprint);
+    if (i < 0) return records;
+    const r = records[i]!;
+    const updated: BugRecord = { ...r, decisionId: r.decisionId ?? decisionId, jobs: [...new Set([...(r.jobs ?? []), key])] };
+    return [...records.slice(0, i), updated, ...records.slice(i + 1)];
+  });
+}
+
+/** The decision a recent report of this fingerprint raised, if any. */
+export function decisionFor(records: readonly BugRecord[], fingerprint: string): string | undefined {
+  return [...records].reverse().find((r) => r.fingerprint === fingerprint && r.decisionId)?.decisionId;
 }
