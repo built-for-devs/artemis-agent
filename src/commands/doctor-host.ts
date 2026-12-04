@@ -1,14 +1,12 @@
 // doctor's host checks: local scheduler tooling (local host only), CRON_SECRET strength, and
 // hosted job timeouts against the Vercel plan's function limit.
 import type { ArtemisConfig } from "../config.ts";
+import { isPlaceholderSecret } from "../hosts/vercel/cron-secret.ts";
 import { PLAN_NAMES, vercelFunctionLimitSec } from "../hosts/vercel/limits.ts";
 import type { JobDefinition } from "../job.ts";
 import type { CheckSink } from "./doctor-checks.ts";
 
 export const CRON_SECRET_MIN = 32;
-
-/** Placeholders a script writes when it meant to write a value. */
-const PLACEHOLDERS = new Set(["undefined", "null", "none", '""', "''"]);
 
 export function checkHostTooling(add: CheckSink, config: ArtemisConfig, which: (bin: string) => boolean, platform: NodeJS.Platform = process.platform): void {
   switch (config.host) {
@@ -39,10 +37,10 @@ export function checkCronSecret(add: CheckSink, config: ArtemisConfig, env: Node
     add("vercel", "CRON_SECRET", "warn", `Not set here, so doctor can't check it. Make sure the Vercel project has CRON_SECRET with ${CRON_SECRET_MIN}+ characters (openssl rand -hex 32), or every scheduled call is refused.`);
     return;
   }
-  const trimmed = value.trim();
-  if (trimmed === "" || PLACEHOLDERS.has(trimmed.toLowerCase())) {
+  if (isPlaceholderSecret(value)) {
     const level = onVercel ? "fail" : "warn";
-    add("vercel", "CRON_SECRET", level, `CRON_SECRET is ${trimmed === "" ? "empty" : `the word "${trimmed}"`}, not a secret. Make one with openssl rand -hex 32 and set it here and in the Vercel project.`);
+    // The value is never printed, not even a placeholder: it may still be what the route accepts.
+    add("vercel", "CRON_SECRET", level, `CRON_SECRET is ${value.trim() === "" ? "empty" : "a placeholder"}, not a secret, and scheduled calls are refused. Make one with openssl rand -hex 32 and set it here and in the Vercel project.`);
     return;
   }
   if (value.length < CRON_SECRET_MIN) {

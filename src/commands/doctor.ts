@@ -6,7 +6,7 @@
 import { execFileSync } from "node:child_process";
 import { TregClient } from "../adapters/treg/index.ts";
 import { REPORT_BUG_TOOL } from "../bugs/contract.ts";
-import type { ArtemisConfig } from "../config.ts";
+import { secretsOf, type ArtemisConfig } from "../config.ts";
 import type { FetchLike } from "../connectors/http.ts";
 import { requestJson } from "../connectors/http.ts";
 import { errorMessage } from "../errors.ts";
@@ -16,7 +16,8 @@ import { SKILL_TOOLS } from "../quiver/tools.ts";
 import type { SkillEntry } from "../skills/contract.ts";
 import { LocalSkillSource, skillSourceFor, type SkillSource } from "../skills/loader.ts";
 import { sendTestSpan, telemetryMode } from "../telemetry/index.ts";
-import { makeCheck, type Check, type CheckSink } from "./doctor-checks.ts";
+import { TREG_SCOPES } from "../runner/tools.ts";
+import { makeCheck, scrubSecrets, type Check, type CheckSink } from "./doctor-checks.ts";
 import { checkCronSecret, checkHostedTimeouts, checkHostTooling } from "./doctor-host.ts";
 import { checkModels } from "./doctor-models.ts";
 import { checkJobTools, checkKeyKind, checkWorkspace } from "./doctor-quiver.ts";
@@ -49,8 +50,10 @@ const usesGithub = (jobs: readonly JobDefinition[]): boolean => jobs.some((j) =>
 
 export async function doctor(config: ArtemisConfig, jobs: JobDefinition[], deps: DoctorDeps): Promise<Check[]> {
   const checks: Check[] = [makeCheck("config", "config", "ok", `loaded: host ${config.host}, timezone ${config.timezone}, ${jobs.length} job${jobs.length === 1 ? "" : "s"}`)];
-  const add: CheckSink = (service, name, level, detail) => checks.push(makeCheck(service, name, level, detail));
   const env = deps.env ?? process.env;
+  // No line doctor prints may hold any part of a secret, even from an error message.
+  const secrets = [...secretsOf(config), ...Object.values(config.models.keys).filter((k): k is string => Boolean(k)), env["CRON_SECRET"] ?? ""];
+  const add: CheckSink = (service, name, level, detail) => checks.push(makeCheck(service, name, level, scrubSecrets(detail, secrets)));
   const fetchFn: FetchLike = deps.fetch ?? ((input, init) => fetch(input, init));
 
   // Quiver: the key kind first, then the tools the jobs need.
@@ -80,7 +83,7 @@ export async function doctor(config: ArtemisConfig, jobs: JobDefinition[], deps:
   );
 
   await checkModels(add, config, { fetch: fetchFn });
-  await checkTreg(add, config, deps.fetch);
+  await checkTreg(add, config, jobs, deps.fetch);
   await checkConnectors(add, config, jobs, fetchFn);
 
   // Skills: list_skills over Quiver's MCP, or the local catalog ARTEMIS_SKILLS_DIR names.
@@ -108,15 +111,19 @@ export async function doctor(config: ArtemisConfig, jobs: JobDefinition[], deps:
   return checks;
 }
 
-async function checkTreg(add: CheckSink, config: ArtemisConfig, fetchFn: FetchLike | undefined): Promise<void> {
+async function checkTreg(add: CheckSink, config: ArtemisConfig, jobs: readonly JobDefinition[], fetchFn: FetchLike | undefined): Promise<void> {
   if (!config.treg.token) {
     add("treg", "configured", "ok", "not configured: Google AI Overviews, AI Mode and paid data are skipped");
     return;
   }
   const treg = new TregClient({ token: config.treg.token, timeoutMs: config.http.timeoutMs, ...(config.treg.org ? { org: config.treg.org } : {}), ...(fetchFn ? { fetch: fetchFn } : {}) });
+  // A job with a Treg-backed scope calls Treg; a rejected token fails its run (auth treg).
+  const users = jobs.filter((j) => j.tools.some((t) => TREG_SCOPES.includes(t))).map((j) => j.name);
   for (const r of await treg.checkPaths()) {
     if (r.ok) add("treg", `path ${r.path}`, "ok", r.detail);
-    else add("treg", `path ${r.path}`, "warn", `${r.detail}. Jobs run without this data.`);
+    else if (/^auth \d+/.test(r.detail)) {
+      add("treg", `path ${r.path}`, users.length > 0 ? "fail" : "warn", `Treg rejected the token (${r.detail.slice(5)}). ${users.length > 0 ? `${users.join(", ")} will fail` : "No loaded job reads paid data, so nothing fails yet"}. Create a new Treg token and set TREG_TOKEN.`);
+    } else add("treg", `path ${r.path}`, "warn", `${r.detail}. Jobs run without this data.`);
   }
 }
 

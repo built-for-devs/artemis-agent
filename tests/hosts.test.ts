@@ -148,6 +148,9 @@ describe("vercel host", () => {
     expect(cronAuthorized("Bearer abc", "abc")).toBe(true);
     expect(cronAuthorized("Bearer abc", undefined)).toBe(false);
     expect(cronAuthorized("abc", "abc")).toBe(false);
+    // A placeholder secret authorises nothing, even when the caller sends it.
+    expect(cronAuthorized("Bearer undefined", "undefined")).toBe(false);
+    expect(cronAuthorized("Bearer  ", " ")).toBe(false);
   });
 });
 
@@ -242,5 +245,30 @@ describe("railway host and install dispatch", () => {
     expect(() => defineJob({ name: "x", skill: "x", schedule: "sometimes", tools: ["quiver.read"], timeoutSec: 60, hosted: true })).toThrow(/schedule/);
     expect(() => defineJob({ name: "x", skill: "x", tools: ["quiver.read"], timeoutSec: 60, hosted: true })).toThrow(/schedule or a webhook/);
     expect(() => defineJob({ name: "x", skill: "x", schedule: "daily 07:00", tools: ["read"], timeoutSec: 60, hosted: true })).toThrow(/scope.action/);
+  });
+});
+
+describe("vercel host review fixes", () => {
+  const jobsOf = (schedule: string) => [defineJob({ name: "j", skill: "s", schedule, tools: ["quiver.read"], timeoutSec: 300, hosted: true })];
+  const scheduleOf = (plan: ReturnType<typeof vercelPlan>, name: string) => JSON.parse(plan.writes.at(-1)!.content).schedules[name]?.schedule;
+
+  it("writes only valid crons for carry-out intervals that don't divide an hour or a day", () => {
+    for (const [everyMinutes, plan, want] of [[90, "hobby", "0 */2 * * *"], [50, "hobby", "*/60 * * * *"], [50, "pro", "*/60 * * * *"], [7, "pro", "*/10 * * * *"], [5, "hobby", "*/15 * * * *"], [1000, "pro", "0 0 * * *"]] as const) {
+      const p = vercelPlan(makeConfig({ carryout: { everyMinutes }, vercel: { plan } }), [], { cwd: "/p", now: summer, uninstall: false });
+      const cron = scheduleOf(p, "artemis-carryout");
+      expect([want, want.replace("*/60 * * * *", "0 * * * *")]).toContain(cron);
+      expect(cron).toMatch(/^[\d*/ ]+$/);
+    }
+  });
+
+  it("keeps schedules it doesn't own, even when they target /api/cron/, and refuses a name clash", () => {
+    const current = { schedules: { "nightly-backup": { schedule: "0 2 * * *", path: "/api/cron/backup" } } };
+    const plan = vercelPlan(makeConfig(), jobsOf("daily 07:00"), { cwd: "/p", now: summer, uninstall: false, current: JSON.stringify(current) });
+    const json = JSON.parse(plan.writes.at(-1)!.content);
+    expect(json.schedules["nightly-backup"]).toEqual(current.schedules["nightly-backup"]);
+    const un = vercelPlan(makeConfig(), jobsOf("daily 07:00"), { cwd: "/p", now: summer, uninstall: true, current: JSON.stringify(json) });
+    expect(JSON.parse(un.writes[0]!.content).schedules).toEqual(current.schedules);
+    const clash = { schedules: { "artemis-j": { schedule: "0 2 * * *", path: "/api/other" } } };
+    expect(() => vercelPlan(makeConfig(), jobsOf("daily 07:00"), { cwd: "/p", now: summer, uninstall: false, current: JSON.stringify(clash) })).toThrow(/artemis-j.*Nothing was written/);
   });
 });

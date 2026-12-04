@@ -30,7 +30,7 @@ export function checkJobTools(add: CheckSink, names: readonly string[], jobs: re
   const runner = RUNNER_TOOLS.filter((t) => !has(t));
   if (runner.length > 0) {
     problems += 1;
-    add("quiver", "tools the jobs need", "fail", `Quiver doesn't offer ${list(runner)}, which every job needs. No job can run. Check that QUIVER_MCP_URL is your workspace's MCP endpoint, then ask Built for Devs.`);
+    add("quiver", "tools the jobs need", "fail", `Quiver doesn't offer ${list(runner)}, which the runner needs for every job and for carry-out. No job can run. Check that QUIVER_MCP_URL is your workspace's MCP endpoint, then ask Built for Devs.`);
   }
   for (const job of jobs) {
     const missing = job.tools.flatMap((scope) => scopeWriteTools(scope).filter((t) => !has(t)).map((t) => ({ scope, tool: t })));

@@ -3,7 +3,7 @@
 import type { ArtemisConfig, Provider } from "../config.ts";
 import type { FetchLike } from "../connectors/http.ts";
 import { timedFetch } from "../connectors/http.ts";
-import { errorMessage } from "../errors.ts";
+import { TimeoutError } from "../errors.ts";
 import { priceFor } from "../gateway/prices.ts";
 import { OPENROUTER_BASE_URL } from "../gateway/providers/openai.ts";
 import { pickReviewer } from "../review/index.ts";
@@ -44,7 +44,8 @@ export async function testModelKey(provider: Provider, key: string, opts: { fetc
     if (res.status === 400 && provider === "google" && /API_KEY_INVALID|API key not valid/i.test(await res.text())) return { kind: "rejected", status: 400 };
     return { kind: "unchecked", reason: `${PROVIDER_NAMES[provider]} answered ${res.status}` };
   } catch (err) {
-    return { kind: "unchecked", reason: errorMessage(err) };
+    // Never the error message: fetch echoes a malformed header value, which is the key.
+    return { kind: "unchecked", reason: err instanceof TimeoutError ? `no answer within ${opts.timeoutMs} ms` : `the request failed (${err instanceof Error ? err.name : "error"})` };
   }
 }
 
@@ -62,16 +63,24 @@ export async function checkModels(add: CheckSink, config: ArtemisConfig, deps: {
     }
   }
   const keys = Object.entries(config.models.keys).filter((e): e is [Provider, string] => typeof e[1] === "string" && e[1].length > 0);
+  const reviewer = pickReviewer(config, keys.map(([p]) => p));
+  // Jobs call the main provider, and reviews call the reviewer's; any other key is spare.
+  const used = new Set<Provider>([main, reviewer.provider]);
   for (const [provider, key] of keys) {
     const label = PROVIDER_NAMES[provider];
     const size = `set (${key.length} chars)`;
+    const spare = used.has(provider) ? "" : `No job uses ${label}, so nothing fails, but `;
+    const level = used.has(provider) ? "fail" : "warn";
+    if (/\s/.test(key)) {
+      add(provider, "model key", level, `${spare}${KEY_VARS[provider]} has a space or line break in it, so ${label} will refuse it. Copy the key again, with nothing around it.`);
+      continue;
+    }
     const result = await testModelKey(provider, key, { fetch: deps.fetch, timeoutMs: config.http.timeoutMs });
     if (result.kind === "accepted") add(provider, "model key", "ok", `${size}, ${label} accepted it`);
     else if (result.kind === "rejected") {
-      add(provider, "model key", "fail", `${label} rejected the key (${result.status}). Jobs that use ${label} will fail. Create a new key and set ${KEY_VARS[provider]}.`);
+      add(provider, "model key", level, `${label} rejected the key (${result.status}). ${spare ? `${spare}remove or replace it` : `Jobs that use ${label} will fail. Create a new key and set ${KEY_VARS[provider]}`}.`);
     } else add(provider, "model key", "warn", `${size}, but doctor couldn't check it: ${result.reason}. Run doctor again later.`);
   }
-  const reviewer = pickReviewer(config, keys.map(([p]) => p));
   if (reviewer.crossProvider) {
     add("models", "reviews", "ok", `Drafts are reviewed by ${PROVIDER_NAMES[reviewer.provider]} (${reviewer.model}), not ${name}, because that key is set. ${PROVIDER_NAMES[reviewer.provider]} is billed for reviews and sees the drafts.`);
   }

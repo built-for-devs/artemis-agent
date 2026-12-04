@@ -71,7 +71,7 @@ describe("doctor: Quiver tools the jobs need", () => {
     const checks = await run(makeConfig(), STOCK, { client });
     const details = by(checks, "tools the jobs need").map((c) => `${c.level} ${c.detail}`);
     expect(details).toEqual([
-      expect.stringMatching(/^fail Quiver doesn't offer spend, which every job needs/),
+      expect.stringMatching(/^fail Quiver doesn't offer spend, which the runner needs for every job and for carry-out/),
       expect.stringMatching(/^fail social-pipeline needs save_content \(quiver.saveContent\)/),
     ]);
   });
@@ -210,5 +210,65 @@ describe("doctor: product repos (until PR #16's productReposStatus is wired in)"
     const { client } = await fakeQuiver({}, { ...ws, settings: { ...ws.settings, removeTools: ["apply_context_update", "answer_decision", "action_proposal"] } });
     const checks = await run(makeConfig(), [], { client });
     expect(checks.find((c) => c.name === "key")!.level).toBe("ok");
+  });
+});
+
+describe("doctor review fixes", () => {
+  it("never prints any part of a model key, even one with a line break that makes fetch throw", async () => {
+    const key = "sk-ant-api03-SECRETPARTONE\nSECRETPARTTWO-0000";
+    const throwing = Object.assign(async (_u: string, init?: RequestInit) => {
+      throw new TypeError(`Headers.append: "${(init?.headers as Record<string, string>)["x-api-key"]}" is an invalid header value.`);
+    }, { calls: [] as string[] });
+    const checks = await run(makeConfig({ models: { keys: { anthropic: key } } }), [], { fetch: throwing });
+    const text = formatChecks(checks);
+    expect(text).not.toContain("SECRETPARTONE");
+    expect(text).not.toContain("SECRETPARTTWO");
+    expect(by(checks, "model key")[0]).toMatchObject({ level: "fail", detail: expect.stringContaining("line break") });
+  });
+
+  it("scrubs config secrets from any error doctor prints", async () => {
+    const token = "ghp_SECRETTOKENVALUE123456789";
+    const leaky = doctorFetch(async () => {
+      throw new TypeError(`Headers.append: "Bearer ${token}" is an invalid header value.`);
+    });
+    const checks = await run(makeConfig({ connectors: { github: token } }), [], { fetch: leaky });
+    expect(formatChecks(checks)).not.toContain("SECRETTOKENVALUE");
+  });
+
+  it("never prints a placeholder CRON_SECRET", async () => {
+    const checks = await run(makeConfig({ host: "vercel", vercel: { plan: "pro" } }), [], { env: { CRON_SECRET: "changeme-placeholder" } });
+    expect(formatChecks(checks)).not.toContain("changeme");
+    const undef = await run(makeConfig({ host: "vercel", vercel: { plan: "pro" } }), [], { env: { CRON_SECRET: "undefined" } });
+    expect(formatChecks(undef)).not.toMatch(/"undefined"|word "/);
+    expect(by(undef, "CRON_SECRET")[0]!.level).toBe("fail");
+  });
+
+  it("requires list_jobs for carry-out and the dedupe tools", async () => {
+    for (const tool of ["list_jobs", "last_seen", "mark_seen"]) {
+      const { client, fake } = await agentQuiver();
+      delete fake.tools[tool];
+      const checks = await run(makeConfig(), [], { client });
+      expect(by(checks, "tools the jobs need")[0]).toMatchObject({ level: "fail", detail: expect.stringContaining(tool) });
+    }
+  });
+
+  it("fails a rejected Treg token when a loaded job reads paid data, warns otherwise", async () => {
+    const treg = doctorFetch(async (url) => (url.startsWith("https://treg.to/") ? new Response("no", { status: 401 }) : new Response("nf", { status: 404 })));
+    const config = makeConfig({ treg: { token: "treg_token_123456" } });
+    const paid = await run(config, [stock("weekly-report", { tools: ["quiver.read", "analytics.read"] })], { fetch: treg });
+    expect(paid.filter((c) => c.service === "treg").every((c) => c.level === "fail")).toBe(true);
+    expect(paid.find((c) => c.service === "treg")!.detail).toMatch(/Treg rejected the token/);
+    const none = await run(config, [stock("weekly-report")], { fetch: treg });
+    expect(none.filter((c) => c.service === "treg").every((c) => c.level === "warn")).toBe(true);
+  });
+
+  it("only fails a rejected key for the providers the jobs use (main and reviewer)", async () => {
+    const fetch = doctorFetch(async () => new Response("nf", { status: 404 }));
+    const gemini = Object.assign(async (url: string, init?: RequestInit) => (url.includes("generativelanguage") ? new Response("bad", { status: 403 }) : fetch(url, init)), { calls: [] as string[] });
+    const config = makeConfig({ models: { keys: { anthropic: ANTHROPIC_KEY, openai: "sk-openai-test-000000", google: "AIza-test-0000000000" }, review: { provider: "openai", model: "gpt-5.5-mini" } } });
+    const checks = await run(config, [], { fetch: gemini });
+    expect(by(checks, "model key").find((c) => c.service === "google")).toMatchObject({ level: "warn", detail: expect.stringContaining("No job uses Google") });
+    const main = await run(makeConfig({ models: { keys: { anthropic: ANTHROPIC_KEY } } }), [], { fetch: doctorFetch(undefined, 401) });
+    expect(by(main, "model key")[0]!.level).toBe("fail");
   });
 });

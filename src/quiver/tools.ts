@@ -89,6 +89,12 @@ export const RUNNER_TOOLS: readonly string[] = Object.freeze([
   "list_decisions",
   "complete_decision",
   "pause_job",
+  "resume_job",
+  // Carry-out reads paused jobs before it handles any decision.
+  "list_jobs",
+  // Dedupe: job pre() steps (listening, the change-pipeline poll) and the deploy hook.
+  "last_seen",
+  "mark_seen",
   "spend",
 ]);
 

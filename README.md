@@ -88,7 +88,7 @@ A job runs a skill and leaves its results in Quiver. Anything that would leave t
 
    - `ok`: fine.
    - `WARN`: worth fixing, but every job still runs. For example, a job's audience the workspace doesn't have, an empty context section a job reads, or a short `CRON_SECRET`.
-   - `FAIL`: a loaded job can't run until you fix it. For example, a personal key instead of an Agent MCP key, a model key the provider rejects, a job's skill missing from the catalog, or a hosted job whose timeout is longer than the Vercel plan allows.
+   - `FAIL`: a loaded job can't run until you fix it. For example, a personal key instead of an Agent MCP key, a model key the provider rejects (for the provider your jobs or reviews use; a spare key is a `WARN`), a Treg token Treg rejects when a job reads paid data, a job's skill missing from the catalog, or a hosted job whose timeout is longer than the Vercel plan allows.
 
    `doctor` exits 1 only when there is a `FAIL` line. Don't run a job or install a schedule until it exits 0; `WARN` lines don't block that. The checks cover: the key kind and the Quiver tools your jobs use; each job's audience and the context sections its skill reads; the skill tools and every job's skill; each model key, tested with a models-list call to its provider (no part of a key is printed, only its length); Treg routing; the GitHub token; the host; `CRON_SECRET` and job timeouts on Vercel; and telemetry. A passing run on Linux, on Hosted with the example config, looks like this. On macOS, the host check looks for `launchctl` instead of `crontab`; with `host: "vercel"` there is no local scheduler check.
 
@@ -652,7 +652,8 @@ Start with `npx artemis doctor` (`npm run doctor` in a gtm-stack repo). Every `W
 | `FAIL quiver key: Can't reach Quiver with the agent key: auth quiver` (401) | The key is wrong, revoked or not an MCP key. Create an Agent MCP key in **Settings → API tokens** and check `QUIVER_MCP_URL` ends in `/api/mcp`. |
 | `FAIL quiver key: This is a personal key.` | The key acts as a person, so the agent could answer its own decisions. A workspace admin creates an **Agent MCP key** in **Settings → API tokens**. |
 | `FAIL quiver tools the jobs need: ...` | The line names the job and the tool. `saves memories (quiver.memory)`: Agent MCP keys can't save memories, so remove `quiver.memory` from that job's tools. Anything else: the Quiver deployment is older than the runner; upgrade it. |
-| `FAIL <provider> model key: <Provider> rejected the key` | The provider refused the key (401 or 403). Create a new key and set it. A `WARN` here means doctor couldn't reach the provider; run it again later. |
+| `FAIL <provider> model key: <Provider> rejected the key` | The provider refused the key (401 or 403), or the key has a space or line break in it. Create or copy the key again and set it. A `WARN` here means doctor couldn't reach the provider, or the key is a spare no job uses. |
+| `FAIL treg path ...: Treg rejected the token` | A loaded job reads paid data through Treg, and Treg refused `TREG_TOKEN`. Create a new token. |
 | `WARN context job audiences: ...` | The job names an audience the workspace doesn't have. It still runs, without that audience (or with your ICP definition when the workspace has no audiences). Add the audience in Quiver → Context, or change the job's `audience`. |
 | `WARN context sections the jobs read: ...` | A section the job's skill reads is empty. The job runs, but its output is thinner. Fill it in under Quiver → Context. |
 | `FAIL vercel job timeouts: ...` | A hosted job's `timeoutSec` is longer than the Vercel plan's function limit (300 s on Hobby, 800 s on Pro and Enterprise). Lower it, or set `vercel.plan` (`ARTEMIS_VERCEL_PLAN`) to the plan the team is on. |

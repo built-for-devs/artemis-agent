@@ -22,6 +22,23 @@ export function makeCheck(service: string, name: string, level: CheckLevel, deta
   return { service, name, level, ok: level === "ok", detail };
 }
 
+const MIN_SECRET_PIECE = 6;
+
+/**
+ * Removes every secret, and every piece of a secret split on whitespace (a key pasted with a
+ * line break), from text doctor prints. Errors from fetch can echo a header value verbatim.
+ */
+export function scrubSecrets(text: string, secrets: readonly string[]): string {
+  const pieces = new Set<string>();
+  for (const secret of secrets) {
+    if (secret.length >= MIN_SECRET_PIECE) pieces.add(secret);
+    for (const part of secret.split(/\s+/)) if (part.length >= MIN_SECRET_PIECE) pieces.add(part);
+  }
+  let out = text;
+  for (const piece of [...pieces].sort((a, b) => b.length - a.length)) out = out.split(piece).join("[redacted]");
+  return out;
+}
+
 export function formatChecks(checks: readonly Check[]): string {
   const lines = checks.map((c) => `${LABEL[c.level]} ${c.service.padEnd(10)} ${c.name}: ${c.detail}`);
   return [LEGEND, ...lines].join("\n");

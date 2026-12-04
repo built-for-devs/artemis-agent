@@ -68,15 +68,33 @@ export function scheduleName(job: string): string {
   return `artemis-${job}`;
 }
 
-const ours = (path: unknown): boolean => typeof path === "string" && path.startsWith(CRON_PATH);
+const SCHEDULE_PREFIX = "artemis-";
+
+/** A legacy cron an earlier install wrote: every cron it wrote targets /api/cron/<job>. */
+const ourCron = (path: unknown): boolean => typeof path === "string" && path.startsWith(CRON_PATH);
+
+/** A schedule this install owns: an artemis-<job> name whose target is exactly /api/cron/<job>. */
+const ourSchedule = (name: string, s: VercelSchedule): boolean => name.startsWith(SCHEDULE_PREFIX) && s.path === `${CRON_PATH}${name.slice(SCHEDULE_PREFIX.length)}`;
+
+/**
+ * Intervals a five-field cron can run at even gaps: divisors of an hour, or whole hours that
+ * divide a day. Anything else (50, 90 minutes) has an uneven gap or no valid cron.
+ */
+const EVEN_INTERVALS: readonly number[] = Object.freeze([1, 2, 3, 4, 5, 6, 10, 12, 15, 20, 30, 60, 120, 180, 240, 360, 480, 720, 1440]);
 
 /** The schedule to install, or a note saying why it is left out or changed. */
 function fitToPlan(config: ArtemisConfig, name: string, schedule: Schedule): { schedule?: Schedule; note?: string } {
+  if (schedule.kind !== "interval") return { schedule };
   const min = vercelMinIntervalMinutes(config.vercel.plan);
-  if (schedule.kind !== "interval" || schedule.minutes >= min) return { schedule };
   const plan = PLAN_NAMES[config.vercel.plan];
-  if (name !== "carryout") return { note: `${name} runs every ${schedule.minutes} minutes; Vercel ${plan} runs a schedule at most every ${min} minutes, so it is left out` };
-  return { schedule: { kind: "interval", minutes: min, source: `every ${min}m` }, note: `carry-out runs every ${min} minutes on Vercel ${plan} (its shortest schedule); Pro and Enterprise run it on carryout.everyMinutes` };
+  if (schedule.minutes < min && name !== "carryout") {
+    return { note: `${name} runs every ${schedule.minutes} minutes; Vercel ${plan} runs a schedule at most every ${min} minutes, so it is left out` };
+  }
+  // The next even interval at or above both the request and the plan's floor.
+  const minutes = EVEN_INTERVALS.find((m) => m >= Math.max(schedule.minutes, min)) ?? 1440;
+  if (minutes === schedule.minutes) return { schedule };
+  const why = schedule.minutes < min ? `Vercel ${plan} runs a schedule at most every ${min} minutes` : `a cron schedule can't run every ${schedule.minutes} minutes at even gaps`;
+  return { schedule: { kind: "interval", minutes, source: `every ${minutes}m` }, note: `${name === "carryout" ? "carry-out" : name} runs every ${minutes} minutes, not ${schedule.minutes}: ${why}` };
 }
 
 export function vercelPlan(
@@ -90,8 +108,8 @@ export function vercelPlan(
   let json: VercelJson = {};
   if (opts.current) json = JSON.parse(opts.current) as VercelJson;
   const oldCrons = json.crons ?? [];
-  const otherCrons = oldCrons.filter((c) => !ours(c.path));
-  const otherSchedules = Object.fromEntries(Object.entries(json.schedules ?? {}).filter(([, s]) => !ours(s.path)));
+  const otherCrons = oldCrons.filter((c) => !ourCron(c.path));
+  const otherSchedules = Object.fromEntries(Object.entries(json.schedules ?? {}).filter(([name, s]) => !ourSchedule(name, s)));
   const schedules: Record<string, VercelSchedule> = {};
   const limit = vercelFunctionLimitSec(config.vercel.plan);
   const planName = PLAN_NAMES[config.vercel.plan];
@@ -100,13 +118,17 @@ export function vercelPlan(
       const fitted = fitToPlan(config, entry.name, entry.schedule);
       if (fitted.note) plan.notes.push(fitted.note);
       if (!fitted.schedule) continue;
-      schedules[scheduleName(entry.name)] = { schedule: toCron(fitted.schedule), timezone: config.timezone, path: `${CRON_PATH}${entry.name}`, requestMethod: "GET" };
+      const name = scheduleName(entry.name);
+      if (name in otherSchedules) {
+        throw new ConfigError(`vercel.json already has a schedule named ${name} that targets ${String(otherSchedules[name]!.path ?? "something else")}, not ${CRON_PATH}${entry.name}. Rename that schedule or the job. Nothing was written.`);
+      }
+      schedules[name] = { schedule: toCron(fitted.schedule), timezone: config.timezone, path: `${CRON_PATH}${entry.name}`, requestMethod: "GET" };
     }
     for (const job of jobs) {
       if (job.schedule && !job.hosted) plan.notes.push(`${job.name} has hosted: false and runs on local or Railway, not Vercel`);
       if (job.hosted && job.timeoutSec > limit) plan.notes.push(`${job.name} may run ${job.timeoutSec} s, but Vercel ${planName} stops functions at ${limit} s. Lower its timeoutSec to ${limit} or less, or set the plan to pro if the team is on Pro`);
     }
-    if (oldCrons.some((c) => ours(c.path))) plan.notes.push("converted the crons an earlier install wrote to Vercel Schedules; each job is scheduled once");
+    if (oldCrons.some((c) => ourCron(c.path))) plan.notes.push("converted the crons an earlier install wrote to Vercel Schedules; each job is scheduled once");
     plan.notes.push(`schedules run in ${config.timezone}, daylight saving included; re-run install only when jobs or the timezone change`);
     plan.notes.push("set CRON_SECRET (32+ characters: openssl rand -hex 32) in the Vercel project; the handler rejects calls without it");
   }

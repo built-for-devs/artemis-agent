@@ -7,12 +7,14 @@
 // after the response with waitUntil.
 import { createHash, timingSafeEqual } from "node:crypto";
 import { loadConfig } from "../../config.ts";
+import { isPlaceholderSecret } from "./cron-secret.ts";
 import { deployWebhook, runCarryoutCycle, runNamedJob, type Defer } from "../../runtime.ts";
 import { BAD_SIGNATURE, HOOK_OFF, signatureWellFormed } from "../../triggers/webhook.ts";
 
 /** Constant-time: both sides are hashed to equal length before comparing. */
 export function cronAuthorized(header: string | null, secret: string | undefined): boolean {
-  if (!secret || header === null) return false;
+  // An empty or placeholder secret ("undefined") authorises nothing.
+  if (!secret || isPlaceholderSecret(secret) || header === null) return false;
   const digest = (s: string): Buffer => createHash("sha256").update(s).digest();
   return timingSafeEqual(digest(header), digest(`Bearer ${secret}`));
 }

@@ -16,7 +16,7 @@ Set `vercel: { plan: "hobby" | "pro" | "enterprise" }` in `artemis.config.ts` (`
 
 Source: https://vercel.com/docs/schedules and https://vercel.com/docs/functions/limitations#max-duration.
 
-On Hobby, `schedule install` leaves out jobs that run more often than every 15 minutes, and runs carry-out at most every 15 minutes. A hosted job whose `timeoutSec` is longer than the plan's function limit is cut off mid-run: `schedule install` notes it, and `doctor` fails it. Jobs with `hosted: false` (`ai-visibility`, `agent-readiness`, the `change-pipeline` poll) stay off Vercel; run them on local or Railway, or move the team to a host without a function ceiling.
+On Hobby, `schedule install` leaves out jobs that run more often than every 15 minutes, and runs carry-out at most every 15 minutes. A carry-out interval that a cron can't run at even gaps (50 or 90 minutes, say) is rounded up to the next one that can (60, 120), with a note. A hosted job whose `timeoutSec` is longer than the plan's function limit is cut off mid-run: `schedule install` notes it, and `doctor` fails it. Jobs with `hosted: false` (`ai-visibility`, `agent-readiness`, the `change-pipeline` poll) stay off Vercel; run them on local or Railway, or move the team to a host without a function ceiling.
 
 ## Install
 
@@ -49,6 +49,8 @@ Earlier versions wrote legacy `crons` entries in UTC. Install now converts the `
 
 Each schedule targets the job's route (a `path` target) with `GET`, not a private function. The one route serves every job, and Vercel sends `CRON_SECRET` to path targets as a Bearer token, which the handler checks. That also lets you call a job by hand (below).
 
+Install owns only schedules named `artemis-<job>` that target `/api/cron/<job>`. Your own schedules are kept, even ones that target `/api/cron/`. If one of yours is already named `artemis-<job>`, install stops and writes nothing.
+
 Remove what install wrote, and nothing else:
 
 ```sh
@@ -59,7 +61,7 @@ npx artemis schedule install --uninstall
 
 Set in the Vercel project:
 
-- `CRON_SECRET`: Vercel sends it as `Authorization: Bearer <CRON_SECRET>` on every scheduled call, and the handler rejects calls without it. Use 32 or more random characters: `openssl rand -hex 32`. `doctor` fails an empty value or a placeholder such as `undefined`, and warns on a short one.
+- `CRON_SECRET`: Vercel sends it as `Authorization: Bearer <CRON_SECRET>` on every scheduled call, and the handler rejects calls without it. An empty or placeholder value such as `undefined` authorises nothing. Use 32 or more random characters: `openssl rand -hex 32`. `doctor` fails an empty value or a placeholder such as `undefined`, and warns on a short one.
 - `QUIVER_MCP_URL`, `QUIVER_AGENT_KEY`, the model key (`ANTHROPIC_API_KEY` by default), `ARTEMIS_HOST=vercel`, `ARTEMIS_TIMEZONE`, and any connector keys.
 
 Without a committed `artemis.config.ts`, the build in this repo's checkout compiles `artemis.config.example.ts`, which reads everything from the environment.
