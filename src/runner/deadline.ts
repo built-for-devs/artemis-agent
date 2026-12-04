@@ -11,8 +11,10 @@ export { HostDeadlineError };
 const PURPOSE_STEPS: Readonly<Record<string, string>> = Object.freeze({ "agent-loop": "agent", score: "score", review: "review" });
 
 export interface RunDeadlineOptions {
-  /** Epoch ms the invocation (and so the run) started. */
+  /** Epoch ms the run started. */
   startedAt: number;
+  /** Epoch ms the host's invocation started, when it started before the run (a job run inside carry-out). Defaults to startedAt. */
+  invocationStartedAt?: number;
   timeoutSec: number;
   /** The host's function limit; omitted where nothing stops the function. */
   host?: HostLimit;
@@ -30,7 +32,7 @@ export class RunDeadline {
 
   constructor(opts: RunDeadlineOptions) {
     const jobAt = opts.startedAt + opts.timeoutSec * 1000;
-    const hostAt = opts.host ? opts.startedAt + (opts.host.sec - HOST_RESERVE_SEC) * 1000 : Number.POSITIVE_INFINITY;
+    const hostAt = opts.host ? (opts.invocationStartedAt ?? opts.startedAt) + (opts.host.sec - HOST_RESERVE_SEC) * 1000 : Number.POSITIVE_INFINITY;
     this.at = Math.min(jobAt, hostAt);
     this.hostBound = hostAt < jobAt;
     this.timeoutSec = opts.timeoutSec;

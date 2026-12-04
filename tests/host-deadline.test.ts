@@ -11,6 +11,7 @@ import { defineJob, type JobDefinition } from "../src/job.ts";
 import { HOST_RESERVE_SEC, hostFunctionLimit } from "../src/hosts/function-limit.ts";
 import { HostDeadlineError, RunDeadline } from "../src/runner/deadline.ts";
 import { failureSummary } from "../src/runner/failure.ts";
+import { vercelPlan } from "../src/hosts/vercel/install.ts";
 import { runJob } from "../src/runner/index.ts";
 import { agentLoop } from "../src/runner/loop.ts";
 import { ToolRegistry } from "../src/runner/tools.ts";
@@ -339,5 +340,29 @@ describe("doctor: hosted job timeouts against the host's limit", () => {
       ["tight", "warn"],
       ["over", "fail"],
     ]);
+  });
+});
+
+describe("schedule install notes the same warning as doctor", () => {
+  const summer = new Date("2026-07-01T12:00:00Z");
+  const plan = (config: ReturnType<typeof makeConfig>, timeoutSec: number) =>
+    vercelPlan(config, [defineJob({ name: "social-pipeline", skill: "demo-post", schedule: "daily 07:00", tools: ["quiver.read"], timeoutSec, hosted: true })], { cwd: "/p", now: summer, uninstall: false }).notes;
+
+  it("notes a timeoutSec between the limit less the reserve and the limit, in doctor's words", async () => {
+    const config = makeConfig({ host: "vercel" });
+    const notes = plan(config, 300);
+    const { client } = await agentQuiver();
+    const checks = await doctor(config, [defineJob({ name: "social-pipeline", skill: "demo-post", schedule: "daily 07:00", tools: ["quiver.read"], timeoutSec: 300, hosted: true })], { connectQuiver: async () => client, fetch: doctorFetch(), env: { CRON_SECRET: "c".repeat(64) }, which: () => true });
+    const warn = checks.find((c) => c.name === "job timeouts")!;
+    expect(warn.level).toBe("warn");
+    expect(notes).toContain(warn.detail);
+    expect(plan(config, 261)).toContain(warn.detail.replace("300 s, but", "261 s, but").replace("may run 300", "may run 261"));
+  });
+
+  it("says nothing at or below the limit less the reserve, and keeps its note above the limit", () => {
+    const config = makeConfig({ host: "vercel" });
+    expect(plan(config, 260).filter((n) => /may run/.test(n))).toEqual([]);
+    expect(plan(config, 600).filter((n) => /may run/.test(n))).toEqual([expect.stringMatching(/^social-pipeline may run 600 s, but Vercel Hobby stops functions at 300 s\. Lower/)]);
+    expect(plan(makeConfig({ host: "vercel", vercel: { plan: "pro" } }), 760).filter((n) => /may run/.test(n))).toEqual([]);
   });
 });

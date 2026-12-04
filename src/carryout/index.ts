@@ -41,6 +41,13 @@ export interface CarryoutDeps {
   span?: <T>(name: string, attrs: Record<string, string>, fn: () => Promise<T>) => Promise<T>;
   /** When the cycle must be finished (its lock time). No deadline when omitted. */
   deadline?: Date;
+  /**
+   * When long work (a skill rerun, a job run inline) must be finished, where the host stops the
+   * function outright: the host's limit less the agent's reserve, so what follows the cycle
+   * (bug flush, run_finished) still fits. Short items (a connector call, a dispatch) are held to
+   * `deadline` only. Defaults to `deadline`.
+   */
+  workDeadline?: Date;
   /** The per-call timeout outbound and Quiver calls use, for worst-case estimates. */
   callTimeoutMs?: number;
   /** Worst-case time of re-running a skill (its job's timeout). */
@@ -102,18 +109,25 @@ class Cycle {
   private readonly results: Map<string, OutboundResult>;
   private readonly callMs: number;
   private readonly deps: CarryoutDeps;
-  /** The whole cycle's time, from start to deadline. */
+  /** The whole cycle's time for long work, from start to its deadline. */
   private readonly budgetMs: number;
 
   constructor(deps: CarryoutDeps) {
     this.deps = deps;
-    this.budgetMs = deps.deadline ? deps.deadline.getTime() - deps.now().getTime() : Number.POSITIVE_INFINITY;
+    const work = deps.workDeadline ?? deps.deadline;
+    this.budgetMs = work ? work.getTime() - deps.now().getTime() : Number.POSITIVE_INFINITY;
     this.results = deps.results ?? new Map();
     this.callMs = deps.callTimeoutMs ?? DEFAULT_CALL_TIMEOUT_MS;
   }
 
   private remainingMs(): number {
     return this.deps.deadline ? this.deps.deadline.getTime() - this.deps.now().getTime() : Number.POSITIVE_INFINITY;
+  }
+
+  /** Time left for long work (reruns, inline jobs). */
+  private workRemainingMs(): number {
+    const work = this.deps.workDeadline ?? this.deps.deadline;
+    return work ? work.getTime() - this.deps.now().getTime() : Number.POSITIVE_INFINITY;
   }
 
   /** A wait fits when the wait, one more attempt and the completion still fit. */
@@ -138,7 +152,9 @@ class Cycle {
   async run(answered: Decision[]): Promise<void> {
     for (const [i, d] of answered.entries()) {
       const plan = planFor(d);
-      if (this.remainingMs() < worstCaseMs(plan, this.estimates())) {
+      // A rerun is long work: it must fit before the host's limit less the reserve, or the decision stays answered for the next cycle.
+      const left = plan.kind === "rerun" ? this.workRemainingMs() : this.remainingMs();
+      if (left < worstCaseMs(plan, this.estimates())) {
         this.leave(answered.slice(i), "deadline: the next decision's worst case does not fit in the lock time left");
         return;
       }
@@ -264,7 +280,7 @@ class Cycle {
         dispatchJob: this.deps.dispatchJob,
         needMs: (job) => (this.deps.jobMs?.(job) ?? DEFAULT_RERUN_MS) + completionMs(this.callMs),
         budgetMs: this.budgetMs,
-        remainingMs: () => this.remainingMs(),
+        remainingMs: () => this.workRemainingMs(),
         span,
       },
       d,

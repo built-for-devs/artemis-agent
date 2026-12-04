@@ -347,6 +347,8 @@ When time runs short the run ends itself instead of being killed:
 - A redraft is skipped when there isn't time for one (it needs about as long as the first draft and its score took), and the review is skipped when there isn't time for it. The run finishes with the best draft, and says what it skipped in its noted lines.
 - A run that runs out of time before it has a draft ends as failed, with `Stopped at <step>: the job ran out of time (Vercel Hobby allows 300 s). Raise the plan or lower the work.`, and `run_finished` is called, so Quiver does not keep it "running" and a forced rerun is not refused as `locked`.
 
+Carry-out follows the same rule. On these hosts a cycle ends its work by the invocation's start plus the limit less 40 s, and so does every skill rerun and retried job inside it. A rerun whose job `timeoutSec` plus the time to record it won't fit in what is left isn't started: its decision stays answered and the next cycle picks it up. `schedule install` and `doctor` give the same warning for a `timeoutSec` inside the limit but within 40 s of it.
+
 Local and Railway have no host limit, so none of this applies there: the run is held only to `timeoutSec`.
 
 Tool scopes a job can request:

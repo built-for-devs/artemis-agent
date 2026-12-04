@@ -31,3 +31,21 @@ export function hostFunctionLimit(config: ArtemisConfig): HostLimit | undefined 
 export function hostFunctionLimitSec(config: ArtemisConfig): number | undefined {
   return hostFunctionLimit(config)?.sec;
 }
+
+/** The ARTEMIS_VERCEL_PLAN hint, for a team that is on Hobby by default but may be on Pro. */
+export function planHint(config: ArtemisConfig): string {
+  return config.host === "vercel" && config.vercel.plan === "hobby" ? ", or set ARTEMIS_VERCEL_PLAN=pro if the team is on Pro or Enterprise" : "";
+}
+
+/**
+ * What to tell a client about a hosted job whose timeoutSec is inside the host's limit but
+ * within the reserve of it (doctor and `schedule install` say the same thing).
+ */
+export function reserveWarning(config: ArtemisConfig, job: { name: string; timeoutSec: number }, host: HostLimit): string {
+  return `${job.name} may run ${job.timeoutSec} s, but ${host.label} stops functions at ${host.sec} s and the agent keeps ${HOST_RESERVE_SEC} s to finish cleanly. A slow run will stop early with a note instead of finishing its work. Set the job's timeoutSec to ${host.sec - HOST_RESERVE_SEC} or less${planHint(config)}.`;
+}
+
+/** True when the timeout is inside the host's limit but past the limit less the reserve. */
+export function inReserveBand(timeoutSec: number, host: HostLimit): boolean {
+  return timeoutSec > host.sec - HOST_RESERVE_SEC && timeoutSec <= host.sec;
+}

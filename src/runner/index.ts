@@ -38,6 +38,8 @@ export interface RunDeps {
   bugs?: BugOverrides;
   /** Spend made today that Quiver has not recorded yet (a carry-out cycle running this job). */
   extraDaySpendUsd?: number;
+  /** When the host's invocation started, if before this run (carry-out running a job inline); the host's limit counts from it. */
+  invocationStartedAt?: number;
 }
 
 /** Quiver's lock runs five minutes past a run's timeout. */
@@ -174,10 +176,11 @@ export async function runJob(req: RunRequest, deps: RunDeps): Promise<RunOutcome
   // The run's end must fit in its timeout, and in the host's function limit where the host
   // stops the function outright (Vercel, Netlify): the lock's five extra minutes do not help there.
   const host = hostFunctionLimit(config);
-  deadlineAt = startedAt + Math.min(job.timeoutSec, host?.sec ?? Number.POSITIVE_INFINITY) * 1000;
+  const invocationStartedAt = deps.invocationStartedAt ?? startedAt;
+  deadlineAt = Math.min(startedAt + job.timeoutSec * 1000, host ? invocationStartedAt + host.sec * 1000 : Number.POSITIVE_INFINITY);
   // The run's one deadline for its work: counted from when the invocation started, and kept the
   // host's reserve short of the limit, so the end (bug flush, run_finished) still fits.
-  const deadline = new RunDeadline({ startedAt, timeoutSec: job.timeoutSec, ...(host ? { host } : {}), now: () => now().getTime() });
+  const deadline = new RunDeadline({ startedAt, invocationStartedAt, timeoutSec: job.timeoutSec, ...(host ? { host } : {}), now: () => now().getTime() });
   waitGuard = (ms) => now().getTime() + ms < runDeadline;
   quiver.setWaitGuard(waitGuard);
   tel.log.event("run.started", { job: job.name, skill: job.skill, audience: audience ?? null, catalog_version: skill.catalogVersion, run_from: runFromOf(skill) });
