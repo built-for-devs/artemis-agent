@@ -20,9 +20,13 @@ import { carryoutTimeoutSec, runCarryoutCycle } from "../src/runtime.ts";
 import { startTelemetry } from "../src/telemetry/index.ts";
 import { MemorySink } from "../src/telemetry/logger.ts";
 import { RateLimitError, TimeoutError } from "../src/errors.ts";
-import { factoryFor, fakeQuiver, finish, fixedNow, judge, makeConfig, ROOT, ScriptedAdapter, text, toolCall } from "./helpers.ts";
+import { factoryFor, fakeQuiver, finish, fixedNow, judge, makeConfig as baseConfig, ScriptedAdapter, text, toolCall } from "./helpers.ts";
 
-afterAll(() => rmSync(join(ROOT, "runs-test"), { recursive: true, force: true }));
+// This file's run logs go to its own directory. The shared runs-test directory is written by
+// other test files running in parallel, and removing it here raced their writes.
+const LOGS = mkdtempSync(join(tmpdir(), "artemis-run-reporting-"));
+const makeConfig: typeof baseConfig = (overrides = {}) => baseConfig({ logs: { dir: LOGS }, ...overrides });
+afterAll(() => rmSync(LOGS, { recursive: true, force: true }));
 
 const postJob = defineJob({ name: "demo-post-job", skill: "demo-post", audience: "platform-engineers", schedule: "daily 07:00", tools: ["quiver.read", "quiver.saveArtifact"], timeoutSec: 60, hosted: true });
 const otherJob = defineJob({ ...postJob, name: "demo-post-other" });
