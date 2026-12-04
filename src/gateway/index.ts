@@ -10,7 +10,7 @@ import { loggableMessages } from "./redact.ts";
 import { AnthropicAdapter } from "./providers/anthropic.ts";
 import { GoogleAdapter } from "./providers/google.ts";
 import { OPENROUTER_BASE_URL, OpenAIAdapter } from "./providers/openai.ts";
-import type { CallTrace, CompletionRequest, CompletionResult, ProviderAdapter } from "./types.ts";
+import type { CallTrace, CompletionRequest, CompletionResult, ProviderAdapter, Usage } from "./types.ts";
 
 export * from "./types.ts";
 
@@ -138,6 +138,7 @@ export class Gateway {
         outputTokens: res.usage.outputTokens,
         costUsd,
         ms: Date.now() - started,
+        ...cacheFields(res.usage),
       };
       this.traces.push(traceRow);
       this.telemetry?.log.event("gateway.call", {
@@ -173,6 +174,14 @@ export class Gateway {
     this.adapters.set(provider, adapter);
     return adapter;
   }
+}
+
+/** Cached-token counts for the trace row, present only when the provider reported them. */
+function cacheFields(usage: Usage): Pick<CallTrace, "cacheReadTokens" | "cacheWriteTokens"> {
+  return {
+    ...(usage.cacheReadTokens !== undefined ? { cacheReadTokens: usage.cacheReadTokens } : {}),
+    ...(usage.cacheWriteTokens !== undefined ? { cacheWriteTokens: usage.cacheWriteTokens } : {}),
+  };
 }
 
 const sha256 = (s: string): string => createHash("sha256").update(s).digest("hex");

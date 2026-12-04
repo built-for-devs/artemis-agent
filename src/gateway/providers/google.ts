@@ -1,7 +1,7 @@
 // Google Gemini adapter through @google/genai. https://ai.google.dev/gemini-api/docs/function-calling
-import { GoogleGenAI, type Content } from "@google/genai";
+import { GoogleGenAI, type Content, type GenerateContentResponseUsageMetadata } from "@google/genai";
 import { toServiceError } from "../../errors.ts";
-import type { CompletionRequest, Message, ProviderAdapter, ProviderResult } from "../types.ts";
+import type { CompletionRequest, Message, ProviderAdapter, ProviderResult, Usage } from "../types.ts";
 
 export function toGeminiContents(messages: Message[]): Content[] {
   return messages.map((m) => ({
@@ -17,6 +17,17 @@ export function toGeminiContents(messages: Message[]): Content[] {
       }
     }),
   }));
+}
+
+/** Gemini caches implicitly. promptTokenCount includes the cached part, so it is subtracted. */
+export function geminiUsage(u: GenerateContentResponseUsageMetadata | undefined): Usage {
+  const prompt = u?.promptTokenCount ?? 0;
+  const cached = u?.cachedContentTokenCount;
+  return {
+    inputTokens: typeof cached === "number" ? Math.max(0, prompt - cached) : prompt,
+    outputTokens: u?.candidatesTokenCount ?? 0,
+    ...(typeof cached === "number" ? { cacheReadTokens: cached } : {}),
+  };
 }
 
 export class GoogleAdapter implements ProviderAdapter {
@@ -56,10 +67,7 @@ export class GoogleAdapter implements ProviderAdapter {
           name: c.name ?? "",
           input: (c.args ?? {}) as Record<string, unknown>,
         })),
-        usage: {
-          inputTokens: res.usageMetadata?.promptTokenCount ?? 0,
-          outputTokens: res.usageMetadata?.candidatesTokenCount ?? 0,
-        },
+        usage: geminiUsage(res.usageMetadata),
         stopReason: String(res.candidates?.[0]?.finishReason ?? "STOP"),
       };
     } catch (err) {
