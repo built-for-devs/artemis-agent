@@ -8,7 +8,7 @@ import { doctor, type Check } from "../src/commands/doctor.ts";
 import { TimeoutError } from "../src/errors.ts";
 import { Gateway } from "../src/gateway/index.ts";
 import { defineJob, type JobDefinition } from "../src/job.ts";
-import { HOST_RESERVE_SEC, hostFunctionLimit } from "../src/hosts/function-limit.ts";
+import { COMPLETION_SEC, HOST_RESERVE_SEC, hostFunctionLimit, recommendedTimeoutSec } from "../src/hosts/function-limit.ts";
 import { HostDeadlineError, RunDeadline } from "../src/runner/deadline.ts";
 import { failureSummary } from "../src/runner/failure.ts";
 import { vercelPlan } from "../src/hosts/vercel/install.ts";
@@ -50,17 +50,17 @@ describe("the reserve and the host's limit", () => {
   it("is a named reserve of 30 to 45 s, and only hosts that stop the function have a limit", () => {
     expect(HOST_RESERVE_SEC).toBeGreaterThanOrEqual(30);
     expect(HOST_RESERVE_SEC).toBeLessThanOrEqual(45);
-    expect(hostFunctionLimit(makeConfig({ host: "vercel" }))).toEqual({ sec: 300, label: "Vercel Hobby" });
-    expect(hostFunctionLimit(makeConfig({ host: "vercel", vercel: { plan: "pro" } }))).toEqual({ sec: 800, label: "Vercel Pro" });
-    expect(hostFunctionLimit(makeConfig({ host: "vercel", vercel: { plan: "enterprise" } }))).toEqual({ sec: 800, label: "Vercel Enterprise" });
-    expect(hostFunctionLimit(makeConfig({ host: "netlify" }))).toEqual({ sec: 900, label: "Netlify" });
+    expect(hostFunctionLimit(makeConfig({ host: "vercel" }))).toEqual({ sec: 300, label: "Vercel Hobby", canRaise: true });
+    expect(hostFunctionLimit(makeConfig({ host: "vercel", vercel: { plan: "pro" } }))).toEqual({ sec: 800, label: "Vercel Pro", canRaise: true });
+    expect(hostFunctionLimit(makeConfig({ host: "vercel", vercel: { plan: "enterprise" } }))).toEqual({ sec: 800, label: "Vercel Enterprise", canRaise: true });
+    expect(hostFunctionLimit(makeConfig({ host: "netlify" }))).toEqual({ sec: 900, label: "Netlify", canRaise: false });
     expect(hostFunctionLimit(makeConfig({ host: "railway" }))).toBeUndefined();
     expect(hostFunctionLimit(makeConfig({ host: "local" }))).toBeUndefined();
   });
 });
 
 describe("RunDeadline", () => {
-  const host = { sec: 300, label: "Vercel Hobby" };
+  const host = { sec: 300, label: "Vercel Hobby", canRaise: true };
   const at = (startedAt: number, timeoutSec: number, h?: typeof host) => new RunDeadline({ startedAt, timeoutSec, ...(h ? { host: h } : {}), now: () => START });
 
   it("is the earlier of the job's timeout and the host's limit less the reserve, from the invocation start", () => {
@@ -80,6 +80,7 @@ describe("RunDeadline", () => {
     expect(err).toBeInstanceOf(HostDeadlineError);
     expect(err).toBeInstanceOf(TimeoutError);
     expect(err.message).toBe("Stopped at drafting: the job ran out of time (Vercel Hobby allows 300 s). Raise the plan or lower the work.");
+    expect(at(START, 900, { sec: 900, label: "Netlify", canRaise: false }).stopError("agent-loop").message).toBe("Stopped at drafting: the job ran out of time (Netlify allows 900 s). Lower the work or run it elsewhere.");
     expect(at(START, 120, host).stopError("score").message).toBe("Stopped at scoring: the job ran out of time (its timeoutSec of 120 s). Raise timeoutSec or lower the work.");
   });
 });
@@ -87,8 +88,8 @@ describe("RunDeadline", () => {
 describe("a hosted run that would outlast the host's limit", () => {
   it("on Vercel Hobby with timeoutSec 300, stops before the model call that would pass 300 s less the reserve, and calls run_finished", async () => {
     const c = clock();
-    // Each model call takes 100 s: the third ends at 300 s, past the 260 s the run may use.
-    const { fake, adapter, out } = await runOn("vercel", c, [], 300, () => (c.advance(100), toolCall("save_artifact", { type: "social_content", title: "Post", content: "Draft" })));
+    // Each model call takes 90 s: the third ends at 270 s, past the 260 s the run may use.
+    const { fake, adapter, out } = await runOn("vercel", c, [], 300, () => (c.advance(90), toolCall("save_artifact", { type: "social_content", title: "Post", content: "Draft" })));
     expect(adapter.requests).toHaveLength(3);
     expect(out.status).toBe("failed");
     expect(out.reason).toBe("Stopped at drafting: the job ran out of time (Vercel Hobby allows 300 s). Raise the plan or lower the work.");
@@ -191,11 +192,11 @@ describe("a slow run keeps its best draft", () => {
 
   it("keeps the first draft when the redraft itself runs out of time", async () => {
     const c = clock();
-    // Estimated to fit (draft 40 s + score 10 s, 210 s left), but the redraft's calls take 100 s each.
+    // Estimated to fit (draft 40 s + score 10 s, 210 s left), but the redraft's calls take 110 s each.
     const { out, fake } = await runOn("vercel", c, [
       after(c, 40, finish({ output: "A seamless post." })),
       after(c, 10, judge([1, 1], true)),
-    ], 300, () => (c.advance(100), toolCall("save_artifact", { type: "social_content", title: "Redraft", content: "More" })));
+    ], 300, () => (c.advance(110), toolCall("save_artifact", { type: "social_content", title: "Redraft", content: "More" })));
     expect(out.status).toBe("done");
     expect(notes(out)).toContain("The redraft ran out of time before Vercel Hobby's 300 s limit and was dropped. The first draft is what the decision shows; check the saved draft in Quiver.");
     expect(fake.decisions).toHaveLength(1);
@@ -231,7 +232,7 @@ describe("hosts with no function limit keep today's behavior", () => {
 });
 
 describe("the loop and the failure it leaves", () => {
-  const deadline = new RunDeadline({ startedAt: START, timeoutSec: 300, host: { sec: 300, label: "Vercel Hobby" }, now: () => START });
+  const deadline = new RunDeadline({ startedAt: START, timeoutSec: 300, host: { sec: 300, label: "Vercel Hobby", canRaise: true }, now: () => START });
 
   it("stops between tool calls once the time is gone, but still lets finish through", async () => {
     let t = 0;
@@ -250,7 +251,7 @@ describe("the loop and the failure it leaves", () => {
 
   it("tells a person the host's limit was the cause, not that the timeout should be raised", () => {
     const summary = failureSummary("agent", deadline.stopError("agent-loop"));
-    expect(summary).toBe("The run stopped at the drafting step so it could finish cleanly before its time ran out. The job ran out of time (Vercel Hobby allows 300 s). Raise the plan or lower the work.");
+    expect(summary).toMatch(/^The run stopped at the drafting step so it could finish cleanly before its time ran out\. The job ran out of time \(Vercel Hobby allows 300 s\)\. Raise the plan or lower the work\. A retry would run into the same limit/);
     expect(summary).not.toMatch(/raise the job's timeout/);
   });
 });
@@ -302,9 +303,9 @@ describe("doctor: hosted job timeouts against the host's limit", () => {
     ["hobby", 300],
     ["pro", 800],
     ["enterprise", 800],
-  ] as const)("Vercel %s: ok up to the limit less the reserve, a warning up to the limit, a failure above", async (plan, limitSec) => {
+  ] as const)("Vercel %s: ok up to what carry-out can rerun, a warning up to the limit, a failure above", async (plan, limitSec) => {
     const config = makeConfig({ host: "vercel", vercel: { plan } });
-    const safe = limitSec - HOST_RESERVE_SEC;
+    const safe = limitSec - HOST_RESERVE_SEC - COMPLETION_SEC;
     expect(await level(config, safe)).toEqual(["ok"]);
     expect(await level(config, safe + 1)).toEqual(["warn"]);
     expect(await level(config, limitSec)).toEqual(["warn"]);
@@ -313,8 +314,8 @@ describe("doctor: hosted job timeouts against the host's limit", () => {
 
   it("Netlify is held to its 900 s the same way", async () => {
     const config = makeConfig({ host: "netlify" });
-    expect(await level(config, 900 - HOST_RESERVE_SEC)).toEqual(["ok"]);
-    expect(await level(config, 900 - HOST_RESERVE_SEC + 1)).toEqual(["warn"]);
+    expect(await level(config, 900 - HOST_RESERVE_SEC - COMPLETION_SEC)).toEqual(["ok"]);
+    expect(await level(config, 900 - HOST_RESERVE_SEC - COMPLETION_SEC + 1)).toEqual(["warn"]);
     expect(await level(config, 900)).toEqual(["warn"]);
     expect(await level(config, 901)).toEqual(["fail"]);
   });
@@ -326,12 +327,13 @@ describe("doctor: hosted job timeouts against the host's limit", () => {
   });
 
   it("words the warning for a client: what happens, and what to set", async () => {
+    expect(recommendedTimeoutSec({ sec: 300, label: "Vercel Hobby", canRaise: true })).toBe(170);
     const [warn] = await timeouts(makeConfig({ host: "vercel" }), [stock("social-pipeline", 300)]);
     expect(warn!.detail).toBe(
-      `social-pipeline may run 300 s, but Vercel Hobby stops functions at 300 s and the agent keeps ${HOST_RESERVE_SEC} s to finish cleanly. A slow run will stop early with a note instead of finishing its work. Set the job's timeoutSec to ${300 - HOST_RESERVE_SEC} or less, or set ARTEMIS_VERCEL_PLAN=pro if the team is on Pro or Enterprise.`,
+      `social-pipeline may run 300 s, but Vercel Hobby stops functions at 300 s. The agent keeps ${HOST_RESERVE_SEC} s of that to finish cleanly, and carry-out needs ${COMPLETION_SEC} s more to rerun a job. A slow run will stop early with a note instead of finishing its work, and carry-out won't rerun it. Set the job's timeoutSec to 170 or less, or set ARTEMIS_VERCEL_PLAN=pro if the team is on Pro or Enterprise.`,
     );
     const [fail] = await timeouts(makeConfig({ host: "vercel" }), [stock("social-pipeline", 600)]);
-    expect(fail!.detail).toMatch(/^social-pipeline may run 600 s, but Vercel Hobby stops functions at 300 s, so a long run is cut off\. Set the job's timeoutSec to 260 or less/);
+    expect(fail!.detail).toBe("social-pipeline may run 600 s, but Vercel Hobby stops functions at 300 s, so a long run is cut off. Set the job's timeoutSec to 170 or less, or set ARTEMIS_VERCEL_PLAN=pro if the team is on Pro or Enterprise.");
   });
 
   it("reports each job on its own level", async () => {
@@ -348,21 +350,23 @@ describe("schedule install notes the same warning as doctor", () => {
   const plan = (config: ReturnType<typeof makeConfig>, timeoutSec: number) =>
     vercelPlan(config, [defineJob({ name: "social-pipeline", skill: "demo-post", schedule: "daily 07:00", tools: ["quiver.read"], timeoutSec, hosted: true })], { cwd: "/p", now: summer, uninstall: false }).notes;
 
-  it("notes a timeoutSec between the limit less the reserve and the limit, in doctor's words", async () => {
+  it("notes a timeoutSec past what carry-out can rerun, in doctor's words", async () => {
     const config = makeConfig({ host: "vercel" });
-    const notes = plan(config, 300);
     const { client } = await agentQuiver();
-    const checks = await doctor(config, [defineJob({ name: "social-pipeline", skill: "demo-post", schedule: "daily 07:00", tools: ["quiver.read"], timeoutSec: 300, hosted: true })], { connectQuiver: async () => client, fetch: doctorFetch(), env: { CRON_SECRET: "c".repeat(64) }, which: () => true });
-    const warn = checks.find((c) => c.name === "job timeouts")!;
-    expect(warn.level).toBe("warn");
-    expect(notes).toContain(warn.detail);
-    expect(plan(config, 261)).toContain(warn.detail.replace("300 s, but", "261 s, but").replace("may run 300", "may run 261"));
+    const doctorSays = async (timeoutSec: number) => {
+      const jobs = [defineJob({ name: "social-pipeline", skill: "demo-post", schedule: "daily 07:00", tools: ["quiver.read"], timeoutSec, hosted: true })];
+      const checks = await doctor(config, jobs, { connectQuiver: async () => client, fetch: doctorFetch(), env: { CRON_SECRET: "c".repeat(64) }, which: () => true });
+      return checks.find((c) => c.name === "job timeouts")!;
+    };
+    for (const timeoutSec of [171, 300, 301, 600]) {
+      const said = await doctorSays(timeoutSec);
+      expect(said.level).toBe(timeoutSec > 300 ? "fail" : "warn");
+      expect(plan(config, timeoutSec)).toContain(said.detail);
+    }
   });
 
-  it("says nothing at or below the limit less the reserve, and keeps its note above the limit", () => {
-    const config = makeConfig({ host: "vercel" });
-    expect(plan(config, 260).filter((n) => /may run/.test(n))).toEqual([]);
-    expect(plan(config, 600).filter((n) => /may run/.test(n))).toEqual([expect.stringMatching(/^social-pipeline may run 600 s, but Vercel Hobby stops functions at 300 s\. Lower/)]);
-    expect(plan(makeConfig({ host: "vercel", vercel: { plan: "pro" } }), 760).filter((n) => /may run/.test(n))).toEqual([]);
+  it("says nothing at or below what carry-out can rerun", () => {
+    expect(plan(makeConfig({ host: "vercel" }), 170).filter((n) => /may run/.test(n))).toEqual([]);
+    expect(plan(makeConfig({ host: "vercel", vercel: { plan: "pro" } }), 670).filter((n) => /may run/.test(n))).toEqual([]);
   });
 });

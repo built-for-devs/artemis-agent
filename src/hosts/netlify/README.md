@@ -22,7 +22,7 @@ This writes:
 
 In a client repo that installs the agent as a package, `npx artemis schedule install` writes functions that import `artemis-agent/hosts/netlify`, lists the config file, the jobs folder and `node_modules/artemis-agent` in `included_files`, and leaves out the `[build]` command. See [Use as a dependency](../../../README.md#use-as-a-dependency).
 
-Netlify schedules are UTC; install converts from the config timezone using that day's offset. Jobs with `hosted: false` stay off Netlify. A job's `timeoutSec` must fit inside the background function's 15 minutes, and should sit below it: the agent holds the last 40 s back (860 s) to finish cleanly, counted from when the invocation started. A run that would pass that point skips its redraft or review, or stops, and calls `run_finished`. `doctor` warns for a `timeoutSec` above 860 s and fails above 900 s.
+Netlify schedules are UTC; install converts from the config timezone using that day's offset. Jobs with `hosted: false` stay off Netlify. A job's `timeoutSec` must fit inside the background function's 15 minutes, and should sit well below it: the agent holds the last 40 s back (a run's work ends at 860 s) to finish cleanly, counted from when the background function started, and carry-out needs 90 s more to rerun a job. A run that would pass that point skips its redraft or review, or stops, and calls `run_finished`. `doctor` warns for a `timeoutSec` above 770 s and fails above 900 s. Netlify's limit is fixed, so a job that needs more has to do less, or run elsewhere.
 
 ## Environment
 

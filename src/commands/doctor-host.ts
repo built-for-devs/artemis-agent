@@ -3,7 +3,7 @@
 import { carryoutEveryMinutes, carryoutTimeoutSec, LOCK_GRACE_SEC } from "../carryout/interval.ts";
 import type { ArtemisConfig } from "../config.ts";
 import { isPlaceholderSecret } from "../hosts/vercel/cron-secret.ts";
-import { HOST_RESERVE_SEC, hostFunctionLimit, inReserveBand, planHint, reserveWarning } from "../hosts/function-limit.ts";
+import { COMPLETION_SEC, HOST_RESERVE_SEC, hostFunctionLimit, inReserveBand, overLimitMessage, reserveWarning } from "../hosts/function-limit.ts";
 import { PLAN_NAMES } from "../hosts/vercel/limits.ts";
 import type { JobDefinition } from "../job.ts";
 import type { CheckSink } from "./doctor-checks.ts";
@@ -61,19 +61,17 @@ export function checkHostedTimeouts(add: CheckSink, config: ArtemisConfig, jobs:
   const host = hostFunctionLimit(config);
   if (!host) return;
   const section = config.host;
-  const safe = host.sec - HOST_RESERVE_SEC;
-  const proHint = planHint(config);
   let flagged = 0;
   for (const job of jobs.filter((j) => j.hosted)) {
     if (job.timeoutSec > host.sec) {
       flagged += 1;
-      add(section, "job timeouts", "fail", `${job.name} may run ${job.timeoutSec} s, but ${host.label} stops functions at ${host.sec} s, so a long run is cut off. Set the job's timeoutSec to ${safe} or less${proHint}.`);
+      add(section, "job timeouts", "fail", overLimitMessage(config, job, host));
     } else if (inReserveBand(job.timeoutSec, host)) {
       flagged += 1;
       add(section, "job timeouts", "warn", reserveWarning(config, job, host));
     }
   }
-  if (flagged === 0) add(section, "job timeouts", "ok", `every hosted job finishes inside ${host.label}'s ${host.sec} s limit, with ${HOST_RESERVE_SEC} s to spare`);
+  if (flagged === 0) add(section, "job timeouts", "ok", `every hosted job finishes inside ${host.label}'s ${host.sec} s limit, with ${HOST_RESERVE_SEC + COMPLETION_SEC} s to spare for finishing and carry-out`);
 }
 
 /** Carry-out's interval against its lock: the lock must be gone before the next cycle starts. */

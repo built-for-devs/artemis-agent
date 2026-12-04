@@ -2,7 +2,7 @@
 // metrics, and a guarded generic call for the model's tools. Context is read-only: the
 // forbidden tools are filtered from every list and refused on every call.
 import { z } from "zod";
-import { AuthError, ForbiddenToolError, QuiverToolError, QuiverUnreachableError, RateLimitError, statusOf, TimeoutError } from "../errors.ts";
+import { AuthError, ForbiddenToolError, HostDeadlineError, QuiverToolError, QuiverUnreachableError, RateLimitError, statusOf, TimeoutError } from "../errors.ts";
 import { realSleep, withBackoff, type Sleep } from "../util/backoff.ts";
 import type { UsageEntry } from "../gateway/usage.ts";
 import { isForbidden } from "./tools.ts";
@@ -121,6 +121,14 @@ export class QuiverClient {
     this.sleep = opts.sleep ?? realSleep;
   }
 
+  /** Milliseconds the next call may take (set by a hosted run so no call outlasts the host's kill); undefined for no limit. */
+  private callLimit: (() => number) | undefined;
+
+  /** Holds every call to the time the limit allows: none starts with no time left, and one still running at the limit is given up on. */
+  setCallLimit(limit: (() => number) | undefined): void {
+    this.callLimit = limit;
+  }
+
   /** Limits 429 waits to what fits before the caller's deadline. */
   setWaitGuard(canWait: (ms: number) => boolean): void {
     this.canWait = canWait;
@@ -207,7 +215,26 @@ export class QuiverClient {
     if (isForbidden(name)) throw new ForbiddenToolError(name);
     this.calls.push(name);
     // A 429 backs off 1 then 5 minutes (same policy as carry-out), then fails.
-    return withBackoff(() => this.callOnce(name, args, opts.via ?? "code"), { sleep: this.sleep, canWait: (ms) => this.canWait(ms) });
+    return withBackoff(() => this.withinLimit(name, () => this.callOnce(name, args, opts.via ?? "code")), { sleep: this.sleep, canWait: (ms) => this.canWait(ms) });
+  }
+
+  private async withinLimit<T>(name: string, fn: () => Promise<T>): Promise<T> {
+    const limit = this.callLimit;
+    if (!limit) return fn();
+    const ms = limit();
+    if (ms <= 0) throw new HostDeadlineError(`Quiver call ${name} skipped: too little time left before the host's limit.`);
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const expired = new Promise<never>((_, reject) => {
+      timer = setTimeout(() => reject(new HostDeadlineError(`Quiver call ${name} did not answer before the host's limit.`)), ms);
+      timer.unref?.();
+    });
+    const running = fn();
+    running.catch(() => undefined);
+    try {
+      return await Promise.race([running, expired]);
+    } finally {
+      clearTimeout(timer);
+    }
   }
 
   private async callOnce(name: string, args: Record<string, unknown>, via: "model" | "code"): Promise<unknown> {

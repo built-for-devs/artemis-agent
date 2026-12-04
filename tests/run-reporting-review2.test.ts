@@ -238,15 +238,16 @@ describe("vercel.url", () => {
 });
 
 describe("retry comments need an agent key", () => {
-  it("a person's key never comments (Quiver would take it as their answer); the decision still waits", async () => {
+  it("a person's key never comments (Quiver would take it as their answer); a retry that can never fit still closes", async () => {
     const w = await sharedRetry();
     w.at(10 * MIN);
     vi.spyOn(w.client, "isAgentKey").mockResolvedValue(false);
     const comment = vi.spyOn(w.client, "commentDecision");
     const big = new Map([...jobs].map(([k, j]) => [k, { ...j, timeoutSec: 5000 }]));
     const res = await runCarryoutCycle(makeConfig({ host: "vercel" }), { quiver: w.client, jobs: big, sink: new MemorySink(), env: {}, now: w.clock, sleep: async () => undefined });
-    expect(res.summary!.left).toEqual([w.id]);
     expect(comment).not.toHaveBeenCalled();
-    expect(decisionOf(w).status).toBe("answered");
+    expect(res.summary!.done).toEqual([w.id]);
+    expect(decisionOf(w).status).toBe("done");
+    expect(String(decisionOf(w)["note"])).toMatch(/can't finish within the host's time limit/);
   });
 });

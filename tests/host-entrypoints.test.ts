@@ -35,7 +35,7 @@ describe("Netlify background trigger", () => {
     const ok = '{"job":"weekly-report"}';
     const d = deps();
     expect((await runBackground(backgroundRequest(ok, ts, signTimestamped(secret, ts, ok)), d)).status).toBe(202);
-    expect(d.run).toHaveBeenCalledWith({ job: "weekly-report" });
+    expect(d.run).toHaveBeenCalledWith({ job: "weekly-report" }, { invocationStartedAt: now.getTime() });
     const unknown = '{"job":"rm-rf"}';
     expect((await runBackground(backgroundRequest(unknown, ts, signTimestamped(secret, ts, unknown)), d)).status).toBe(400);
     const old = String(now.getTime() - 6 * 60_000);
@@ -44,8 +44,19 @@ describe("Netlify background trigger", () => {
     expect((await runBackground(backgroundRequest(ok, ts, sign(secret, ok)), d)).status).toBe(401);
     const deploy = JSON.stringify({ deploy: { repo: "acme/app", sha: "abc", kind: "push" } });
     expect((await runBackground(backgroundRequest(deploy, ts, signTimestamped(secret, ts, deploy)), d)).status).toBe(202);
-    expect(d.run).toHaveBeenLastCalledWith({ deploy: { repo: "acme/app", sha: "abc", kind: "push" } });
+    expect(d.run).toHaveBeenLastCalledWith({ deploy: { repo: "acme/app", sha: "abc", kind: "push" } }, { invocationStartedAt: now.getTime() });
     expect(d.run).toHaveBeenCalledTimes(2);
+  });
+
+  it("takes the background function's start at entry, before it loads the job list", async () => {
+    let t = now.getTime();
+    const ts = String(t);
+    const body = '{"job":"weekly-report"}';
+    const run = vi.fn(async () => undefined);
+    const d = { ...deps(run), now: () => new Date(t), jobNames: async () => ((t += 200_000), ["weekly-report"]) };
+    expect((await runBackground(backgroundRequest(body, ts, signTimestamped(secret, ts, body)), d)).status).toBe(202);
+    // 200 s went on setup; the limit still counts from the entry.
+    expect(run).toHaveBeenCalledWith({ job: "weekly-report" }, { invocationStartedAt: now.getTime() });
   });
 
   it("enqueue posts a timestamped signature the background function accepts", async () => {

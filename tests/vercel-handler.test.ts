@@ -34,7 +34,7 @@ describe("vercel cron handler", () => {
     expect(res.status).toBe(202);
     expect(await res.json()).toEqual({ status: "accepted", job: "change-pipeline", decision_id: "dec_7" });
     expect(retryReplay).toHaveBeenCalledWith("dec_7", "change-pipeline", expect.anything());
-    expect(runNamedJob).toHaveBeenLastCalledWith(expect.anything(), "change-pipeline", { force: true, inputs: { event: { sha: "abc123" } }, audience: "devs" });
+    expect(runNamedJob).toHaveBeenLastCalledWith(expect.anything(), "change-pipeline", { force: true, inputs: { event: { sha: "abc123" } }, audience: "devs" }, { invocationStartedAt: expect.any(Number) });
   });
 
   it("a retry whose decision isn't a run failure is refused without running anything", async () => {
@@ -48,11 +48,26 @@ describe("vercel cron handler", () => {
   it("runs the job named in the path, and reruns it the same day with ?force=1", async () => {
     const plain = await call("/api/cron/daily-review", `Bearer ${SECRET}`);
     expect(await plain.json()).toEqual({ status: "done", run_id: "run_1", reason: null });
-    expect(runNamedJob).toHaveBeenLastCalledWith(expect.anything(), "daily-review", {});
+    expect(runNamedJob).toHaveBeenLastCalledWith(expect.anything(), "daily-review", {}, { invocationStartedAt: expect.any(Number) });
     await call("/api/cron/daily-review?force=1", `Bearer ${SECRET}`);
-    expect(runNamedJob).toHaveBeenLastCalledWith(expect.anything(), "daily-review", { force: true });
+    expect(runNamedJob).toHaveBeenLastCalledWith(expect.anything(), "daily-review", { force: true }, { invocationStartedAt: expect.any(Number) });
     await call("/api/cron/daily-review?force=yes", `Bearer ${SECRET}`);
-    expect(runNamedJob).toHaveBeenLastCalledWith(expect.anything(), "daily-review", {});
+    expect(runNamedJob).toHaveBeenLastCalledWith(expect.anything(), "daily-review", {}, { invocationStartedAt: expect.any(Number) });
+  });
+
+  it("takes the invocation's start at entry, before the config loads, and passes it to the job and to carry-out", async () => {
+    let configLoadedAt = 0;
+    loadConfig.mockImplementation(async () => {
+      await new Promise((r) => setTimeout(r, 30));
+      configLoadedAt = Date.now();
+      return makeConfig({ host: "vercel" });
+    });
+    await call("/api/cron/daily-review", `Bearer ${SECRET}`);
+    const jobStart = (runNamedJob.mock.calls.at(-1)![3] as { invocationStartedAt: number }).invocationStartedAt;
+    expect(jobStart).toBeLessThanOrEqual(configLoadedAt - 20);
+    await call("/api/cron/carryout", `Bearer ${SECRET}`);
+    const cycleStart = (runCarryoutCycle.mock.calls.at(-1)![1] as { invocationStartedAt: number }).invocationStartedAt;
+    expect(cycleStart).toBeLessThanOrEqual(configLoadedAt - 20);
   });
 
   it("refuses ?force=1 without the secret, before anything runs", async () => {

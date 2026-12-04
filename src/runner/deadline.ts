@@ -63,7 +63,7 @@ export class RunDeadline {
   stopError(stepOrPurpose: string): HostDeadlineError {
     const at = stepLabel(PURPOSE_STEPS[stepOrPurpose] ?? stepOrPurpose);
     const why = this.hostBound && this.host
-      ? `the job ran out of time (${this.host.label} allows ${this.host.sec} s). Raise the plan or lower the work.`
+      ? `the job ran out of time (${this.host.label} allows ${this.host.sec} s). ${this.host.canRaise ? "Raise the plan or lower the work." : "Lower the work or run it elsewhere."}`
       : `the job ran out of time (its timeoutSec of ${this.timeoutSec} s). Raise timeoutSec or lower the work.`;
     return new HostDeadlineError(`Stopped at ${at}: ${why}`);
   }

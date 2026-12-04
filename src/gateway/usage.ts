@@ -13,6 +13,8 @@ export interface UsageEntry {
   /** Prompt-cache tokens, present only when non-zero. */
   cache_read_tokens?: number;
   cache_write_tokens?: number;
+  /** Calls given up on at the run's deadline, with estimated input tokens and no output; present only when non-zero. */
+  aborted_calls?: number;
 }
 
 /** What one model call contributes: a gateway trace or a parsed gateway.call log line. */
@@ -26,6 +28,7 @@ export interface UsageCall {
   /** Set by providers with prompt caching; read with `?? 0` so traces without them still sum. */
   cacheReadTokens?: number;
   cacheWriteTokens?: number;
+  aborted?: boolean;
 }
 
 /** Quiver accepts at most this many entries, each string at most MAX_FIELD_CHARS. */
@@ -53,6 +56,7 @@ export function summarizeUsage(calls: readonly UsageCall[]): UsageEntry[] {
       cost_usd: prev.cost_usd + money(c.costUsd),
       cache_read_tokens: (prev.cache_read_tokens ?? 0) + count(c.cacheReadTokens ?? 0),
       cache_write_tokens: (prev.cache_write_tokens ?? 0) + count(c.cacheWriteTokens ?? 0),
+      aborted_calls: (prev.aborted_calls ?? 0) + (c.aborted ? 1 : 0),
     });
   }
   return [...by.values()]
@@ -75,6 +79,7 @@ export function mergeUsage(lists: readonly (readonly UsageEntry[])[]): UsageEntr
       cost_usd: prev.cost_usd + money(e.cost_usd),
       cache_read_tokens: (prev.cache_read_tokens ?? 0) + count(e.cache_read_tokens ?? 0),
       cache_write_tokens: (prev.cache_write_tokens ?? 0) + count(e.cache_write_tokens ?? 0),
+      aborted_calls: (prev.aborted_calls ?? 0) + count(e.aborted_calls),
     });
   }
   return [...by.values()]
@@ -98,6 +103,7 @@ export function parseUsage(raw: unknown): UsageEntry[] | null {
       cost_usd: money(e["cost_usd"]),
       cache_read_tokens: count(e["cache_read_tokens"]),
       cache_write_tokens: count(e["cache_write_tokens"]),
+      aborted_calls: count(e["aborted_calls"]),
     }),
   );
 }
@@ -119,6 +125,7 @@ export function usageCallsFromLog(text: string): UsageCall[] {
         costUsd: money(r["costUsd"]),
         cacheReadTokens: count(r["cacheReadTokens"]),
         cacheWriteTokens: count(r["cacheWriteTokens"]),
+        ...(r["aborted"] === true ? { aborted: true } : {}),
       });
     } catch {
       // A torn line (the process stopped mid-write) carries nothing we can count.
@@ -129,8 +136,8 @@ export function usageCallsFromLog(text: string): UsageCall[] {
 
 /** Rounds cost to 6 decimals and drops cache counts that are zero. */
 function finalize(e: UsageEntry): UsageEntry {
-  const { cache_read_tokens: read, cache_write_tokens: write, ...rest } = e;
-  return { ...rest, cost_usd: roundUsd(rest.cost_usd), ...(read ? { cache_read_tokens: read } : {}), ...(write ? { cache_write_tokens: write } : {}) };
+  const { cache_read_tokens: read, cache_write_tokens: write, aborted_calls: aborted, ...rest } = e;
+  return { ...rest, cost_usd: roundUsd(rest.cost_usd), ...(read ? { cache_read_tokens: read } : {}), ...(write ? { cache_write_tokens: write } : {}), ...(aborted ? { aborted_calls: aborted } : {}) };
 }
 
 export function roundUsd(n: number): number {

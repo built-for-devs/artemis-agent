@@ -96,6 +96,8 @@ export interface CallTrace {
   stopReason: string;
   cacheReadTokens?: number;
   cacheWriteTokens?: number;
+  /** The call was given up on at the run's deadline: tokens are an estimate (input only), cost is from them. */
+  aborted?: boolean;
 }
 
 export interface ProviderAdapter {

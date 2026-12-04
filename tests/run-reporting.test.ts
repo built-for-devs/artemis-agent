@@ -287,22 +287,20 @@ describe("carry-out of a run-failure decision", () => {
     expect(fake.paused.size).toBe(0);
   });
 
-  it("a retry longer than any cycle stays answered with one comment per job saying how to run it by hand", async () => {
+  it("a retry that can never fit the host's limit is said so once per job and closed, like a rerun", async () => {
     const { fake, client, id } = await failedTwice();
     fake.answer(id, { choice: "pick", text: "retry-now" });
     const big = new Map([...jobs].map(([k, j]) => [k, { ...j, timeoutSec: 5000 }]));
     const ack = await client.createDecision({ type: "yes_no", question: "Noted?", idempotency_key: "ack", created_by: "artemis:x", action: { skill: "artemis:acknowledge", params: {} } });
     fake.answer(ack, { choice: "yes" });
     const res = await runCarryoutCycle(makeConfig({ host: "vercel" }), { quiver: client, jobs: big, sink: new MemorySink(), env: {}, now: fixedNow(), sleep: async () => undefined });
-    const message = (job: string) => `This job is too long to retry from carry-out on this plan. Run it by hand: npm run run -- ${job} --force (or call the job's cron URL with ?force=1).`;
-    expect(res.summary!.left).toEqual([id]);
+    const message = (job: string) => `${job} can't finish within Vercel Hobby's 300 s limit, so it won't run from carry-out. Raise the plan, or run it by hand with npm run run -- ${job} --force.`;
+    expect(res.summary!.done).toEqual([id]);
     expect(res.summary!.declined).toEqual([ack]);
     const decision = fake.decisions.find((d) => d.id === id)!;
-    expect(decision).toMatchObject({ status: "answered" });
+    expect(decision).toMatchObject({ status: "done" });
     expect((decision["comments"] as { body: string }[]).slice(-2).map((c) => c.body)).toEqual([message("demo-post-job"), message("demo-post-other")]);
-    // The next cycle doesn't comment again.
-    await runCarryoutCycle(makeConfig({ host: "vercel" }), { quiver: client, jobs: big, sink: new MemorySink(), env: {}, now: fixedNow(), sleep: async () => undefined });
-    expect((fake.decisions.find((d) => d.id === id)!["comments"] as unknown[]).length).toBe((decision["comments"] as unknown[]).length);
+    expect(String(decision["note"])).toMatch(/can't finish within the host's time limit/);
     expect(fake.runs.filter((r) => r.status === "done" && r.job.startsWith("demo-post"))).toHaveLength(0);
   });
 

@@ -157,7 +157,7 @@ export class Gateway {
       if (limit && limit.remainingMs() <= 0) throw limit.stopError(purpose);
       const started = Date.now();
       // A 429 backs off 1 then 5 minutes, then fails the run (which raises a decision).
-      const res = await this.withinLimit(purpose, (signal) => withBackoff(() => adapter.complete(model, signal ? { ...req, signal } : req), {
+      const res = await this.withinLimit(purpose, () => this.recordAborted({ req, provider, model, price, purpose, started }), (signal) => withBackoff(() => adapter.complete(model, signal ? { ...req, signal } : req), {
         sleep: this.sleep,
         canWait: (ms) => (this.deadline === undefined || this.clock() + ms < this.deadline) && (limit === undefined || ms < limit.remainingMs()),
         onWait: (ms, attempt) => this.telemetry?.log.event("gateway.backoff", { provider, wait_ms: ms, attempt }, "warn"),
@@ -207,7 +207,7 @@ export class Gateway {
    * provider's request is told to abort, and the call fails with the run's own stop error.
    * Without a limit the call runs as it always did.
    */
-  private async withinLimit<T>(purpose: string, call: (signal?: AbortSignal) => Promise<T>): Promise<T> {
+  private async withinLimit<T>(purpose: string, onAbort: () => void, call: (signal?: AbortSignal) => Promise<T>): Promise<T> {
     const limit = this.callLimit;
     if (!limit) return call();
     const controller = new AbortController();
@@ -215,6 +215,7 @@ export class Gateway {
     const expired = new Promise<never>((_, reject) => {
       timer = setTimeout(() => {
         controller.abort();
+        onAbort();
         reject(limit.stopError(purpose));
       }, Math.max(0, limit.remainingMs()));
       timer.unref?.();
@@ -227,6 +228,29 @@ export class Gateway {
     } finally {
       clearTimeout(timer);
     }
+  }
+
+  /**
+   * A call given up on at the run's deadline was probably billed for its input. Its input tokens
+   * are estimated from the request (no output), priced like any call, and counted toward the caps.
+   */
+  private recordAborted(c: { req: CompletionRequest; provider: Provider; model: string; price: ReturnType<typeof priceFor>; purpose: string; started: number }): void {
+    const chars = c.req.system.length + JSON.stringify(c.req.messages).length + JSON.stringify(c.req.tools ?? []).length;
+    const usage: Usage = { inputTokens: Math.ceil(chars / 4), outputTokens: 0 };
+    const row: CallTrace = {
+      purpose: c.purpose,
+      tier: c.req.tier,
+      provider: c.provider,
+      model: c.model,
+      inputTokens: usage.inputTokens,
+      outputTokens: 0,
+      costUsd: costOf(usage, c.price),
+      ms: Date.now() - c.started,
+      stopReason: "aborted",
+      aborted: true,
+    };
+    this.traces.push(row);
+    this.telemetry?.log.event("gateway.call", { ...row, tool_calls: [] }, "warn");
   }
 
   private adapterFor(provider: Provider): ProviderAdapter {

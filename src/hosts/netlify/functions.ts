@@ -24,7 +24,7 @@ export interface NetlifyDeps {
   /** Known job names (defaults to the configured jobs folder). */
   jobNames?: () => Promise<string[]>;
   /** What the background function runs (defaults to the real runtime). */
-  run?: (work: BackgroundWork) => Promise<void>;
+  run?: (work: BackgroundWork, timing: { invocationStartedAt: number }) => Promise<void>;
 }
 
 export type BackgroundWork = { job: string } | { deploy: DeployEvent };
@@ -80,16 +80,18 @@ function parseWork(raw: string, known: string[]): BackgroundWork | null {
   return null;
 }
 
-const runReal = async (work: BackgroundWork): Promise<void> => {
+const runReal = async (work: BackgroundWork, { invocationStartedAt }: { invocationStartedAt: number }): Promise<void> => {
   const config = await loadConfig();
   if ("deploy" in work) {
     if (!config.watch.repos.includes(work.deploy.repo)) return;
-    await runDeployEvent(config, work.deploy);
-  } else if (work.job === CARRYOUT) await runCarryoutCycle(config);
-  else await runNamedJob(config, work.job);
+    await runDeployEvent(config, work.deploy, { invocationStartedAt });
+  } else if (work.job === CARRYOUT) await runCarryoutCycle(config, { invocationStartedAt });
+  else await runNamedJob(config, work.job, {}, { invocationStartedAt });
 };
 
 export async function runBackground(request: Request, deps: NetlifyDeps = {}): Promise<Response> {
+  // The 15-minute limit counts from the background function's entry: loading jobs is part of it.
+  const invocationStartedAt = (deps.now ?? (() => new Date()))().getTime();
   const raw = await request.text();
   const env = deps.env ?? process.env;
   const now = (deps.now ?? (() => new Date()))();
@@ -99,7 +101,7 @@ export async function runBackground(request: Request, deps: NetlifyDeps = {}): P
   const known = await (deps.jobNames ?? (async () => [...(await loadJobs(jobsDirFor(await loadConfig()))).keys()]))();
   const work = parseWork(raw, known);
   if (!work) return new Response("Unknown job", { status: 400 });
-  await (deps.run ?? runReal)(work);
+  await (deps.run ?? runReal)(work, { invocationStartedAt });
   return new Response(null, { status: 202 });
 }
 

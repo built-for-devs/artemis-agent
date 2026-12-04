@@ -42,17 +42,19 @@ export function vercelDefer(waitUntil: WaitUntil | undefined = vercelWaitUntil()
 }
 
 export async function GET(request: Request): Promise<Response> {
+  // Vercel's function limit counts from here: loading the config and connecting to Quiver are part of it.
+  const invocationStartedAt = Date.now();
   if (!cronAuthorized(request.headers.get("authorization"), process.env["CRON_SECRET"])) {
     return new Response("Unauthorized", { status: 401 });
   }
   const url = new URL(request.url);
   const job = url.pathname.split("/").filter(Boolean).pop() ?? "";
   const config = await loadConfig();
-  if (job === "carryout") return Response.json(await runCarryoutCycle(config));
+  if (job === "carryout") return Response.json(await runCarryoutCycle(config, { invocationStartedAt }));
   const force = url.searchParams.get("force") === "1";
   const retry = url.searchParams.get("retry");
-  if (force && retry) return startRetry(config, job, retry);
-  const outcome = await runNamedJob(config, job, force ? { force } : {});
+  if (force && retry) return startRetry(config, job, retry, invocationStartedAt);
+  const outcome = await runNamedJob(config, job, force ? { force } : {}, { invocationStartedAt });
   return Response.json({ status: outcome.status, run_id: outcome.runId, reason: outcome.reason ?? null });
 }
 
@@ -63,7 +65,7 @@ export async function GET(request: Request): Promise<Response> {
  * - 409 { reason: "paused" | "locked" } when run_started would refuse it now,
  * - 202 otherwise, and the job runs after the response. Carry-out confirms it by its run.
  */
-async function startRetry(config: Awaited<ReturnType<typeof loadConfig>>, job: string, decisionId: string): Promise<Response> {
+async function startRetry(config: Awaited<ReturnType<typeof loadConfig>>, job: string, decisionId: string, invocationStartedAt: number): Promise<Response> {
   if (decisionId.length > 200) return Response.json({ error: "retry: decision id too long" }, { status: 400 });
   const waitUntil = vercelWaitUntil();
   if (!waitUntil) return Response.json({ error: "retry: no waitUntil, so the job can't run after the response" }, { status: 503 });
@@ -81,7 +83,8 @@ async function startRetry(config: Awaited<ReturnType<typeof loadConfig>>, job: s
     await quiver.close();
   }
   waitUntil(
-    runNamedJob(config, job, { force: true, ...replay }).then(
+    // The job runs in this same invocation, after the response: the limit counts from its entry.
+    runNamedJob(config, job, { force: true, ...replay }, { invocationStartedAt }).then(
       () => undefined,
       (err: unknown) => process.stderr.write(`${JSON.stringify({ event: "retry.failed", job, decision_id: decisionId, error: errorMessage(err) })}\n`),
     ),
@@ -99,6 +102,7 @@ async function wouldRefuse(quiver: Awaited<ReturnType<typeof connectQuiver>>, jo
 }
 
 export async function POST(request: Request): Promise<Response> {
+  const invocationStartedAt = Date.now();
   const config = await loadConfig();
   // Off (no secret) is 503 whatever the request carries; only a bad signature is 401.
   if (!config.watch.deployHookSecret) return Response.json(HOOK_OFF.body, { status: HOOK_OFF.status });
@@ -108,6 +112,6 @@ export async function POST(request: Request): Promise<Response> {
   request.headers.forEach((value, key) => {
     headers[key] = value;
   });
-  const result = await deployWebhook(config, { rawBody, headers }, { defer: vercelDefer() });
+  const result = await deployWebhook(config, { rawBody, headers }, { defer: vercelDefer(), invocationStartedAt });
   return Response.json(result.body, { status: result.status });
 }

@@ -6,11 +6,12 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 import { defineJob } from "../src/job.ts";
+import { doctor } from "../src/commands/doctor.ts";
 import { HOST_RESERVE_SEC } from "../src/hosts/function-limit.ts";
 import { runJob } from "../src/runner/index.ts";
 import { runCarryoutCycle } from "../src/runtime.ts";
 import { MemorySink } from "../src/telemetry/logger.ts";
-import { agentQuiver, factoryFor, fakeQuiver, makeConfig as baseConfig, ScriptedAdapter, toolCall } from "./helpers.ts";
+import { agentQuiver, doctorFetch, factoryFor, fakeQuiver, makeConfig as baseConfig, ScriptedAdapter, toolCall } from "./helpers.ts";
 
 const LOGS = mkdtempSync(join(tmpdir(), "artemis-carryout-deadline-"));
 const makeConfig: typeof baseConfig = (overrides = {}) => baseConfig({ logs: { dir: LOGS }, ...overrides });
@@ -21,7 +22,11 @@ const job = (timeoutSec: number) => defineJob({ name: "demo-post-job", skill: "d
 const slowCall = () => toolCall("save_artifact", { type: "social_content", title: "Post", content: "Draft" });
 
 /** One answered decision that reruns demo-post, then a carry-out cycle on `host`. */
-async function cycle(host: "vercel" | "local", timeoutSec: number, opts: { callSec?: number; setupSec?: number; personalKey?: boolean; listSec?: number; ack?: boolean } = {}) {
+async function cycle(
+  host: "vercel" | "local" | "netlify",
+  timeoutSec: number,
+  opts: { callSec?: number; setupSec?: number; personalKey?: boolean; listSec?: number; ack?: boolean; noJob?: boolean; invocationAgoSec?: number; completeFails?: number; cycles?: number } = {},
+) {
   let t = START;
   const clock = () => new Date(t);
   const { fake, client } = await (opts.personalKey ? fakeQuiver({ now: clock }) : agentQuiver({ now: clock }));
@@ -41,17 +46,25 @@ async function cycle(host: "vercel" | "local", timeoutSec: number, opts: { callS
     const call = client.call.bind(client);
     client.call = (async (tool: string, args?: Record<string, unknown>) => (tool === "get_skill" && (t += opts.setupSec! * 1000), call(tool, args))) as typeof client.call;
   }
+  if (opts.completeFails) fake.transient.set("complete_decision", { message: "boom", times: opts.completeFails });
   const adapter = new ScriptedAdapter([], () => ((t += (opts.callSec ?? 1) * 1000), slowCall()));
-  const res = await runCarryoutCycle(makeConfig({ host }), {
-    quiver: client,
-    jobs: new Map([["demo-post-job", job(timeoutSec)]]),
-    adapterFactory: factoryFor(adapter),
-    sink: new MemorySink(),
-    env: {},
-    now: clock,
-    sleep: async () => undefined,
-    results: new Map(),
-  });
+  const once = () =>
+    runCarryoutCycle(makeConfig({ host }), {
+      quiver: client,
+      jobs: opts.noJob ? new Map() : new Map([["demo-post-job", job(timeoutSec)]]),
+      adapterFactory: factoryFor(adapter),
+      sink: new MemorySink(),
+      env: {},
+      now: clock,
+      sleep: async () => undefined,
+      results: new Map(),
+      ...(opts.invocationAgoSec ? { invocationStartedAt: START - opts.invocationAgoSec * 1000 } : {}),
+    });
+  let res = await once();
+  for (let i = 1; i < (opts.cycles ?? 1); i += 1) {
+    t += 15 * 60_000;
+    res = await once();
+  }
   return { fake, adapter, res, id, ack };
 }
 
@@ -116,17 +129,72 @@ describe("a carry-out rerun on a host with a function limit", () => {
   });
 });
 
+describe("what doctor calls fine is never closed", () => {
+  const sweep = [100, 170, 171, 200, 300, 301, 600];
+  it.each(sweep)("a %s s job on Hobby: closed by carry-out exactly when doctor does not call it ok", async (timeoutSec) => {
+    const { client } = await agentQuiver();
+    const config = makeConfig({ host: "vercel" });
+    const checks = await doctor(config, [job(timeoutSec)], { connectQuiver: async () => client, fetch: doctorFetch(), env: { CRON_SECRET: "c".repeat(64) }, which: () => true });
+    const level = checks.find((c) => c.name === "job timeouts")!.level;
+    const { res, id } = await cycle("vercel", timeoutSec);
+    expect(res.summary!.refused.includes(id)).toBe(level !== "ok");
+  });
+
+  it("never closes a rerun of a skill no job runs: it is left answered with one comment, however many cycles pass", async () => {
+    const { fake, res, id } = await cycle("vercel", 200, { noJob: true, cycles: 2 });
+    expect(res.summary!.refused).toEqual([]);
+    expect(res.summary!.left).toEqual([id]);
+    expect(fake.decisions.find((d) => d.id === id)!["status"]).toBe("answered");
+    const comments = ((fake.decisions.find((d) => d.id === id)!["comments"] as { body: string }[] | undefined) ?? []).map((c) => c.body);
+    expect(comments).toEqual(["Carry-out can't tell whether demo-post fits Vercel Hobby's 300 s limit, because no job in this agent runs it. It stays answered. Add a job for it, or run the skill by hand."]);
+  });
+});
+
+describe("carry-out says it once, even when closing the decision fails", () => {
+  it("posts the comment one time across cycles when complete_decision fails after it", async () => {
+    // Two failed completions use up the first cycle's tries; the next cycle's succeeds.
+    const { fake, id } = await cycle("vercel", 200, { completeFails: 2, cycles: 2 });
+    const comments = ((fake.decisions.find((d) => d.id === id)!["comments"] as { body: string }[] | undefined) ?? []).map((c) => c.body);
+    expect(comments).toHaveLength(1);
+    expect(fake.decisions.find((d) => d.id === id)!["status"]).toBe("failed");
+  });
+
+  it("on Netlify the message says to lower the work, since the limit is fixed", async () => {
+    const { fake, res, id } = await cycle("netlify", 900);
+    expect(res.summary!.refused).toEqual([id]);
+    const comments = ((fake.decisions.find((d) => d.id === id)!["comments"] as { body: string }[] | undefined) ?? []).map((c) => c.body);
+    expect(comments).toEqual(["demo-post-job can't finish within Netlify's 900 s limit, so it won't run from carry-out. Lower the work, or run it by hand with npm run run -- demo-post-job --force."]);
+  });
+});
+
+describe("setup before carry-out counts toward the invocation", () => {
+  it("a cycle that began 100 s before the cycle code ran has less time for a rerun that fits a whole cycle", async () => {
+    // 160 + 90 = 250 s fits a 260 s cycle, but 100 s of it went on setup.
+    const { adapter, res, id } = await cycle("vercel", 160, { invocationAgoSec: 100 });
+    expect(adapter.requests).toHaveLength(0);
+    expect(res.summary!.left).toEqual([id]);
+  });
+
+  it("holds short items to the host's limit less the time the last write needs, so an item at the very end is left", async () => {
+    // The invocation started 285 s ago: 15 s from the kill, 5 s past what the last write keeps. An
+    // acknowledge's worst case (its calls and three tries to record it) does not fit in that.
+    const { res, ack } = await cycle("vercel", 160, { invocationAgoSec: 285, ack: true });
+    expect(res.summary!.declined).toEqual([]);
+    expect(res.summary!.left).toContain(ack);
+  });
+});
+
 describe("a job run inside carry-out", () => {
   it("counts the host's limit from the invocation's start, not from the job's own start", async () => {
     let t = START;
     const { fake, client } = await agentQuiver({ now: () => new Date(t) });
-    const adapter = new ScriptedAdapter([], () => ((t += 100_000), slowCall()));
+    const adapter = new ScriptedAdapter([], () => ((t += 40_000), slowCall()));
     const out = await runJob(
       { job: job(300) },
-      // The invocation started 200 s ago: 60 s of the 260 remain, so one 100 s call is the last.
+      // The invocation started 200 s ago: 60 s of the 260 remain, so two 40 s calls are the most.
       { config: makeConfig({ host: "vercel" }), quiver: client, adapterFactory: factoryFor(adapter), sink: new MemorySink(), now: () => new Date(t), env: {}, invocationStartedAt: START - 200_000 },
     );
-    expect(adapter.requests).toHaveLength(1);
+    expect(adapter.requests).toHaveLength(2);
     expect(out.status).toBe("failed");
     expect(fake.runs.at(-1)!.status).toBe("failed");
   });

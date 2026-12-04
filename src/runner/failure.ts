@@ -54,7 +54,10 @@ const PROGRAMMING_ERRORS = ["TypeError", "ReferenceError", "RangeError", "Syntax
 export function failureSummary(stepName: string, err: unknown): string {
   const label = stepLabel(stepName);
   const step = `The ${label} step failed.`;
-  if (err instanceof HostDeadlineError) return `The run stopped at the ${label} step so it could finish cleanly before its time ran out. ${err.message.replace(/^Stopped at [^:]+: /, "").replace(/^./, (c) => c.toUpperCase())}`;
+  if (err instanceof HostDeadlineError) {
+    const why = err.message.replace(/^Stopped at [^:]+: /, "").replace(/^./, (c) => c.toUpperCase());
+    return `The run stopped at the ${label} step so it could finish cleanly before its time ran out. ${why} A retry would run into the same limit unless the plan, the job's work or its timeout changes first, so Retry now isn't offered: pause the job until that's done, or dismiss this.`;
+  }
   if (err instanceof TimeoutError) return `The run ran out of time at the ${label} step. A retry often works; if it keeps happening, raise the job's timeout.`;
   if (err instanceof RateLimitError || err instanceof RateLimitStop) {
     const who = err.service === "quiver" ? "Quiver" : `The model provider (${err.service})`;
@@ -134,10 +137,11 @@ export async function raiseFailureDecision(opts: {
   const raise = (key: string) =>
     quiver.raiseDecision({
       type: "pick_one",
-      question: `${job.name} failed at the ${label} step. What should the agent do?`,
+      question: err instanceof HostDeadlineError ? `${job.name} ran out of time at the ${label} step. What should the agent do?` : `${job.name} failed at the ${label} step. What should the agent do?`,
       summary: failureSummary(stepName, err),
       reason: shortError(error),
-      options: [...FAILURE_OPTIONS],
+      // A retry of a run that ran out of time would hit the same limit: it isn't offered.
+      options: err instanceof HostDeadlineError ? [PAUSE_OPTION, DISMISS_OPTION] : [...FAILURE_OPTIONS],
       idempotency_key: key.slice(0, 200),
       created_by: `artemis:${job.skill}`,
       action: { skill: RUN_FAILURE_SKILL, params: { job: job.name, step: stepName, fingerprint, ...replayParams } },

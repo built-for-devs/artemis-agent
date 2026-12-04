@@ -54,11 +54,34 @@ describe("dispatched retry, real replay", () => {
       expect(started).toBe(true); // the promise was created, but nothing awaited it before the answer
       expect(after).toHaveLength(1);
       await after[0]!();
-      expect(runNamedJob).toHaveBeenCalledWith(expect.anything(), "change-pipeline", { force: true, inputs: { event }, audience: "devs" });
+      expect(runNamedJob).toHaveBeenCalledWith(expect.anything(), "change-pipeline", { force: true, inputs: { event }, audience: "devs" }, { invocationStartedAt: expect.any(Number) });
       expect(stderr.mock.calls.map((c) => String(c[0])).some((l) => l.includes('"event":"retry.failed"') && l.includes("model provider down"))).toBe(true);
     } finally {
       stderr.mockRestore();
     }
+  });
+
+  it("a dispatched retry counts its limit from the handler's entry, before the config loads and Quiver connects", async () => {
+    let connectedAt = 0;
+    loadConfig.mockImplementation(async () => {
+      await new Promise((r) => setTimeout(r, 30));
+      return makeConfig({ host: "vercel" });
+    });
+    const q = await fakeQuiver({ now: fixedNow() });
+    q.client.close = async () => undefined;
+    connectQuiver.mockImplementation(async () => {
+      await new Promise((r) => setTimeout(r, 30));
+      connectedAt = Date.now();
+      return q.client;
+    });
+    await q.client.createDecision({ type: "pick_one", question: "q", options: ["Retry now", "Dismiss"], idempotency_key: "rf-2", created_by: "artemis:demo-post", action: { skill: "artemis:run-failure", params: { job: "change-pipeline" } } });
+    const ids = q.fake.decisions.map((d) => d.id);
+    runNamedJob.mockResolvedValue({ status: "done" });
+    const res = await call(`/api/cron/change-pipeline?force=1&retry=${ids[0]}`);
+    expect(res.status).toBe(202);
+    await after[0]!();
+    const start = (runNamedJob.mock.calls.at(-1)![3] as { invocationStartedAt: number }).invocationStartedAt;
+    expect(start).toBeLessThanOrEqual(connectedAt - 50);
   });
 
   it("refuses with 409 when run_started would: a paused job, or a live lock", async () => {

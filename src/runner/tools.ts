@@ -117,6 +117,8 @@ export class ToolRegistry {
   /** Extra system prompt lines for the tools registered (how adapter operations map onto them). */
   readonly notes: string[] = [];
   finished: FinishPayload | undefined;
+  /** Milliseconds one tool call may take (the time left, capped by http.timeoutMs); set where the host stops the function. */
+  callLimit: (() => number) | undefined;
   private readonly log: RunLog | undefined;
   private readonly ledger: RunLedger | undefined;
 
@@ -141,11 +143,31 @@ export class ToolRegistry {
     return this.defs.map((d) => d.name);
   }
 
+  /** Gives up on a tool call that cannot finish in the time left. The finish tool is local and quick, so it is never held back. */
+  private async withinLimit<T>(name: string, fn: () => Promise<T>): Promise<T> {
+    const limit = this.callLimit;
+    if (!limit || name === "finish") return fn();
+    const ms = limit();
+    if (ms <= 0) throw new Error(`The job ran out of time before ${name} could run.`);
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const expired = new Promise<never>((_, reject) => {
+      timer = setTimeout(() => reject(new Error(`The job ran out of time before ${name} finished.`)), ms);
+      timer.unref?.();
+    });
+    const running = fn();
+    running.catch(() => undefined);
+    try {
+      return await Promise.race([running, expired]);
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
   async execute(call: ToolCall): Promise<ToolResult> {
     const handler = this.handlers.get(call.name);
     if (!handler) return { output: `unknown tool ${call.name}; available: ${this.names().join(", ")}`, isError: true };
     try {
-      const result = await handler(call.input);
+      const result = await this.withinLimit(call.name, () => handler(call.input));
       // Recorded as soon as it is saved, so a later failure still reports it.
       this.ledger?.recordToolResult(call.name, result);
       const text = typeof result === "string" ? result : JSON.stringify(result);

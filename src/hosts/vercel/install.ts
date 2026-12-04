@@ -15,7 +15,7 @@ import type { JobDefinition } from "../../job.ts";
 import { toCron, type Schedule } from "../../triggers/schedule.ts";
 import { evenIntervalAtLeast } from "../../carryout/interval.ts";
 import { CHECKOUT_LAYOUT, emptyPlan, scheduledEntries, type InstallPlan, type PackageLayout } from "../plan.ts";
-import { inReserveBand, reserveWarning } from "../function-limit.ts";
+import { inReserveBand, overLimitMessage, reserveWarning } from "../function-limit.ts";
 import { PLAN_NAMES, vercelFunctionLimitSec, vercelMinIntervalMinutes } from "./limits.ts";
 
 export const CRON_PATH = "/api/cron/";
@@ -130,8 +130,9 @@ export function vercelPlan(
     }
     for (const job of jobList) {
       if (job.schedule && !job.hosted) plan.notes.push(`${job.name} has hosted: false and runs on local or Railway, not Vercel`);
-      if (job.hosted && inReserveBand(job.timeoutSec, { sec: limit, label: `Vercel ${planName}` })) plan.notes.push(reserveWarning(config, job, { sec: limit, label: `Vercel ${planName}` }));
-      if (job.hosted && job.timeoutSec > limit) plan.notes.push(`${job.name} may run ${job.timeoutSec} s, but Vercel ${planName} stops functions at ${limit} s. Lower its timeoutSec to ${limit} or less, or set the plan to pro if the team is on Pro`);
+      const host = { sec: limit, label: `Vercel ${planName}`, canRaise: true };
+      if (job.hosted && job.timeoutSec > host.sec) plan.notes.push(overLimitMessage(config, job, host));
+      else if (job.hosted && inReserveBand(job.timeoutSec, host)) plan.notes.push(reserveWarning(config, job, host));
     }
     if (convertedCrons.length > 0) {
       const n = convertedCrons.length;

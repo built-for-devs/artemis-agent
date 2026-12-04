@@ -1,6 +1,6 @@
 // Job execution: the six steps of the spec's Runner, with lock and crash recovery and
 // auth-failure handling. Quiver holds run state; the agent holds nothing between runs.
-import { hostFunctionLimit } from "../hosts/function-limit.ts";
+import { FINAL_WRITE_SEC, hostFunctionLimit, KILL_MARGIN_SEC } from "../hosts/function-limit.ts";
 import { flushBeforeFinish, type FlushedBugs } from "../bugs/flush.ts";
 import { BugReporter, type BugOverrides } from "../bugs/reporter.ts";
 import { secretsOf, type ArtemisConfig } from "../config.ts";
@@ -146,6 +146,7 @@ export async function runJob(req: RunRequest, deps: RunDeps): Promise<RunOutcome
   const end = async (status: "done" | "failed", attributes?: Parameters<Telemetry["end"]>[1]): Promise<void> => {
     unwatch();
     await bugs.flush();
+    quiver.setCallLimit(undefined);
     await tel.end(status, attributes);
   };
 
@@ -181,8 +182,18 @@ export async function runJob(req: RunRequest, deps: RunDeps): Promise<RunOutcome
   // The run's one deadline for its work: counted from when the invocation started, and kept the
   // host's reserve short of the limit, so the end (bug flush, run_finished) still fits.
   const deadline = new RunDeadline({ startedAt, invocationStartedAt, timeoutSec: job.timeoutSec, ...(host ? { host } : {}), now: () => now().getTime() });
-  waitGuard = (ms) => now().getTime() + ms < runDeadline;
+  // Where the host kills the function, nothing waits past it (less a small margin) either: a
+  // Quiver 429 wait must not push the final write beyond the kill.
+  const killAt = host ? invocationStartedAt + host.sec * 1000 : undefined;
+  const waitLimit = killAt === undefined ? runDeadline : Math.min(runDeadline, killAt - KILL_MARGIN_SEC * 1000);
+  waitGuard = (ms) => now().getTime() + ms < waitLimit;
   quiver.setWaitGuard(waitGuard);
+  // Time for optional work (the failure decision, bug reports, the webhook): what is left before
+  // the kill less what run_finished needs. Every Quiver call is held to it; run_finished only to the kill.
+  const optionalMs = (): number => (killAt === undefined ? Number.POSITIVE_INFINITY : killAt - now().getTime() - FINAL_WRITE_SEC * 1000);
+  const lastWriteMs = (): number => (killAt === undefined ? Number.POSITIVE_INFINITY : killAt - now().getTime() - KILL_MARGIN_SEC * 1000);
+  const holdToTime = (limit: () => number): void => quiver.setCallLimit(killAt === undefined ? undefined : limit);
+  holdToTime(optionalMs);
   tel.log.event("run.started", { job: job.name, skill: job.skill, audience: audience ?? null, catalog_version: skill.catalogVersion, run_from: runFromOf(skill) });
 
   let daySpent = 0;
@@ -200,7 +211,7 @@ export async function runJob(req: RunRequest, deps: RunDeps): Promise<RunOutcome
     config,
     daySpentUsd: daySpent,
     telemetry: tel,
-    deadline: runDeadline,
+    deadline: waitLimit,
     ...(deadline.hostLimited ? { callLimit: deadline } : {}),
     now: () => now().getTime(),
     ...(deps.sleep ? { sleep: deps.sleep } : {}),
@@ -220,6 +231,7 @@ export async function runJob(req: RunRequest, deps: RunDeps): Promise<RunOutcome
     const failed = failedFinding({ ledger, stepName, error, decisionId, costUsd: gateway?.costUsd ?? 0, usage, ranOutOfTime: original instanceof HostDeadlineError });
     const finding = withHeldBackNote({ ...failed, produced: [...failed.produced, ...decisionsOf(bugOut.asked)] }, bugOut.held);
     await deliver(finding, "failed");
+    holdToTime(lastWriteMs);
     await quiver
       .runFinished({ runId, status: "failed", costUsd: finding.cost_usd, summary: finding, failedStep: stepName, error, decisionsCreated: decisionIds.length, usage })
       .catch((e: unknown) => tel.log.event("run_finished.failed", { error: errorMessage(e) }, "error"));
@@ -229,7 +241,10 @@ export async function runJob(req: RunRequest, deps: RunDeps): Promise<RunOutcome
 
   async function deliver(finding: Finding, status: "done" | "failed"): Promise<void> {
     if (!shouldNotify(status, finding)) return;
-    const ok = await postWebhook(config.notify.webhook, formatRunNotification(job.name, status, finding), deps.fetch, config.http.timeoutMs);
+    // The webhook is optional: it gets what is left before the last write, never the full timeout.
+    const timeoutMs = Math.min(config.http.timeoutMs, optionalMs());
+    if (timeoutMs <= 0) return;
+    const ok = await postWebhook(config.notify.webhook, formatRunNotification(job.name, status, finding), deps.fetch, timeoutMs);
     if (ok) finding.delivered.push("webhook");
   }
 
@@ -242,6 +257,7 @@ export async function runJob(req: RunRequest, deps: RunDeps): Promise<RunOutcome
       // A skipped run can still record a baseline (first poll of a repo).
       for (const seen of markSeen ?? []) await step("finish", tel, {}, () => quiver.markSeen(seen.source, seen.keys));
       const finding = buildFinding({ headline: "0 new", line: `${job.skill}: nothing new (${skip}).`, costUsd: 0, usage: [] });
+      holdToTime(lastWriteMs);
       await quiver.runFinished({ runId, status: "done", costUsd: 0, summary: finding, decisionsCreated: 0, usage: [] });
       await end("done", { "artemis.skipped": skip });
       return { status: "done", runId, finding, decisionIds: [], costUsd: 0, usage: [] };
@@ -283,6 +299,7 @@ export async function runJob(req: RunRequest, deps: RunDeps): Promise<RunOutcome
       bugOut.held,
     );
     await deliver(finding, "done");
+    holdToTime(lastWriteMs);
     await step("finish", tel, {}, () =>
       quiver.runFinished({ runId, status: "done", costUsd: gw.costUsd, summary: finding, decisionsCreated: decisionIds.length, usage }),
     );
