@@ -1,6 +1,7 @@
 // One trace per run: a root span for the job and a child span per step. Spans are written
 // as JSON lines into the run log always, and exported over OTLP when
 // OTEL_EXPORTER_OTLP_ENDPOINT is set. Only the OpenTelemetry SDK is used; no vendor SDKs.
+import { existsSync, readFileSync, unlinkSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { context, SpanStatusCode, trace, type Attributes, type Span, type Tracer } from "@opentelemetry/api";
 import { ExportResultCode, hrTimeToMilliseconds, type ExportResult } from "@opentelemetry/core";
@@ -120,14 +121,6 @@ export interface TelemetryOptions {
   exporters?: SpanExporter[];
 }
 
-/** Holds log lines until the run has its Quiver id and so its own file. */
-class PendingSink implements LogSink {
-  lines: string[] = [];
-  write(line: string): void {
-    this.lines.push(line);
-  }
-}
-
 /** A buffered line with its placeholder run id replaced by the real one. */
 function withRunId(line: string, from: string, to: string): string {
   try {
@@ -144,13 +137,15 @@ export function startTelemetry(opts: TelemetryOptions): Telemetry {
   let runId = opts.runId;
   const sinkFor = (id: string): LogSink =>
     opts.sink ?? (disk ? fileSink(runLogPath(opts.config, opts.job, id)) : stdoutSink());
-  // On disk, lines written before Quiver issues the run id wait in memory and go into the run's
-  // own file; only a run that never gets an id (a failed start, a refusal) keeps its local-* file.
-  let pending: PendingSink | null = disk && !opts.sink ? new PendingSink() : null;
-  const flushPending = (to: LogSink, from: string, id: string): void => {
-    const lines = pending?.lines ?? [];
-    pending = null;
-    for (const line of lines) to.write(withRunId(line, from, id));
+  // On disk, lines written before Quiver issues the run id go to local-*.jsonl at once (a crash
+  // loses nothing), then move into the run's own file when the id comes. Only a run that never
+  // gets an id (a failed start, a refusal) keeps its local-* file.
+  const moveLocal = (from: string, to: LogSink, id: string): void => {
+    if (!disk || opts.sink) return;
+    const path = runLogPath(opts.config, opts.job, from);
+    if (!existsSync(path)) return;
+    for (const line of readFileSync(path, "utf8").split("\n").filter(Boolean)) to.write(withRunId(line, from, id));
+    unlinkSync(path);
   };
   if (disk && !opts.sink) pruneRuns(resolve(opts.config.logs.dir), opts.config.logs.retentionDays, opts.now ?? new Date());
 
@@ -160,7 +155,7 @@ export function startTelemetry(opts: TelemetryOptions): Telemetry {
     loggerProvider = new LoggerProvider({ resource, processors: [new BatchLogRecordProcessor({ exporter: new OTLPLogExporter() })] });
   }
   const otelLogger = loggerProvider?.getLogger("artemis-agent");
-  let log = new RunLog({ job: opts.job, runId, sink: pending ?? sinkFor(runId), redact: opts.redact, ...(otelLogger ? { otel: otelLogger } : {}) });
+  let log = new RunLog({ job: opts.job, runId, sink: sinkFor(runId), redact: opts.redact, ...(otelLogger ? { otel: otelLogger } : {}) });
 
   const processors: SpanProcessor[] = [new SimpleSpanProcessor({ exporter: new RedactingSpanExporter(new JsonLineSpanExporter(() => log), opts.redact) })];
   for (const e of opts.exporters ?? []) processors.push(new SimpleSpanProcessor({ exporter: new RedactingSpanExporter(e, opts.redact) }));
@@ -201,7 +196,12 @@ export function startTelemetry(opts: TelemetryOptions): Telemetry {
       runId = id;
       root.setAttribute("artemis.run_id", id);
       const sink = sinkFor(id);
-      if (pending) flushPending(sink, previous, id);
+      try {
+        moveLocal(previous, sink, id);
+      } catch (err) {
+        // The lines stay in the local file; the run's own file starts here.
+        log.event("run_log.move_failed", { from: previous, error: err instanceof Error ? err.message : String(err) }, "warn");
+      }
       log = new RunLog({ job: opts.job, runId: id, sink, redact: opts.redact, ...(otelLogger ? { otel: otelLogger } : {}) });
     },
     async end(status, attributes = {}) {
@@ -211,8 +211,6 @@ export function startTelemetry(opts: TelemetryOptions): Telemetry {
       await provider.forceFlush().catch(() => undefined);
       await provider.shutdown().catch(() => undefined);
       await loggerProvider?.shutdown().catch(() => undefined);
-      // No run id ever came: keep what was logged under the placeholder id, so nothing is lost.
-      if (pending) flushPending(sinkFor(runId), runId, runId);
     },
   };
 }

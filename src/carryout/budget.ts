@@ -37,9 +37,10 @@ export function attemptMs(plan: CarryPlan, opts: Estimates): number {
     case "resume_job":
       return opts.callTimeoutMs;
     case "retry_job":
-      // list_runs, last_seen and mark_seen. Each job's run is checked against the time left
-      // before it starts, so a long job never blocks the decisions after it.
-      return 3 * opts.callTimeoutMs;
+      // list_runs, last_seen, a list_runs to check an earlier start, two mark_seen and a dispatch
+      // or comment. Each inline run is checked against the time left before it starts, so a long
+      // job never blocks the decisions after it.
+      return 6 * opts.callTimeoutMs;
     case "pause_job":
       return 2 * opts.callTimeoutMs;
     case "report_bug":

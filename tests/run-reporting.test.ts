@@ -163,9 +163,9 @@ describe("a run that fails after saving", () => {
     expect(saved).toBeTruthy();
     expect(saved["status"]).toBe("draft"); // the runner never moves it
     const finding = out.finding!;
-    expect(finding.headline).toBe("1 saved, then failed at score");
+    expect(finding.headline).toBe("1 saved, then failed at the scoring step");
     expect(finding.produced).toMatchObject([{ kind: "artifact", id: saved["id"] }, { kind: "decision", id: out.decisionIds[0] }]);
-    expect(finding.noted).toEqual([{ kind: "note", metric: 'Saved "Social week: icp 2026-12-07", then the run failed at score. Check it in Quiver before you use it.', value: null, delta: null }]);
+    expect(finding.noted).toEqual([{ kind: "note", metric: 'Saved "Social week: icp 2026-12-07", then the run failed at the scoring step. Check it in Quiver before you use it.', value: null, delta: null }]);
     expect(finding.line).not.toContain("{");
     expect(finding.usage?.length).toBeGreaterThan(0);
 
@@ -251,7 +251,7 @@ describe("carry-out of a run-failure decision", () => {
   });
 
   async function failedTwice() {
-    const q = await fakeQuiver({ now: fixedNow() });
+    const q = await agentQuiver({ now: fixedNow() });
     const fail = () => new ScriptedAdapter([finish({ output: "Relaywire delivered 99.99% of events." }), cutJudge("x")]);
     const first = await runJob({ job: postJob }, deps(q.client, fail()));
     await runJob({ job: otherJob }, deps(q.client, fail()));
@@ -287,7 +287,7 @@ describe("carry-out of a run-failure decision", () => {
     expect(fake.paused.size).toBe(0);
   });
 
-  it("a retry longer than any cycle is closed with a comment saying how to run it by hand", async () => {
+  it("a retry longer than any cycle stays answered with one comment per job saying how to run it by hand", async () => {
     const { fake, client, id } = await failedTwice();
     fake.answer(id, { choice: "pick", text: "retry-now" });
     const big = new Map([...jobs].map(([k, j]) => [k, { ...j, timeoutSec: 5000 }]));
@@ -295,11 +295,14 @@ describe("carry-out of a run-failure decision", () => {
     fake.answer(ack, { choice: "yes" });
     const res = await runCarryoutCycle(makeConfig({ host: "vercel" }), { quiver: client, jobs: big, sink: new MemorySink(), env: {}, now: fixedNow(), sleep: async () => undefined });
     const message = (job: string) => `This job is too long to retry from carry-out on this plan. Run it by hand: npm run run -- ${job} --force (or call the job's cron URL with ?force=1).`;
-    expect(res.summary!.left).toEqual([]);
-    expect(res.summary!.declined).toEqual([id, ack]);
+    expect(res.summary!.left).toEqual([id]);
+    expect(res.summary!.declined).toEqual([ack]);
     const decision = fake.decisions.find((d) => d.id === id)!;
-    expect(decision).toMatchObject({ status: "done", note: `${message("demo-post-job")} ${message("demo-post-other")}` });
+    expect(decision).toMatchObject({ status: "answered" });
     expect((decision["comments"] as { body: string }[]).slice(-2).map((c) => c.body)).toEqual([message("demo-post-job"), message("demo-post-other")]);
+    // The next cycle doesn't comment again.
+    await runCarryoutCycle(makeConfig({ host: "vercel" }), { quiver: client, jobs: big, sink: new MemorySink(), env: {}, now: fixedNow(), sleep: async () => undefined });
+    expect((fake.decisions.find((d) => d.id === id)!["comments"] as unknown[]).length).toBe((decision["comments"] as unknown[]).length);
     expect(fake.runs.filter((r) => r.status === "done" && r.job.startsWith("demo-post"))).toHaveLength(0);
   });
 
@@ -308,10 +311,11 @@ describe("carry-out of a run-failure decision", () => {
     fake.answer(id, { choice: "pick", text: "retry-now" });
     const ack = await client.createDecision({ type: "yes_no", question: "Noted?", idempotency_key: "ack", created_by: "artemis:x", action: { skill: "artemis:acknowledge", params: {} } });
     fake.answer(ack, { choice: "yes" });
-    // The cycle has 900 s; by the time it reaches the retry, 700 s are gone.
+    // The cycle has 900 s; by the time it reaches the retry, 600 s are gone: the retry's own
+    // calls fit, its 600 s job does not.
     const start = fixedNow()().getTime();
     let calls = 0;
-    const now = () => new Date(start + (calls++ === 0 ? 0 : 700_000));
+    const now = () => new Date(start + (calls++ === 0 ? 0 : 600_000));
     const runJobs: string[] = [];
     const res = await runCarryout({
       quiver: client,
@@ -331,11 +335,11 @@ describe("carry-out of a run-failure decision", () => {
 });
 
 describe("review fixes: retries", () => {
-  it("a five-minute interval still carries out an approved decision", async () => {
+  it("the shortest interval still carries out an approved decision", async () => {
     const { fake, client } = await fakeQuiver({ now: fixedNow() });
     const ack = await client.createDecision({ type: "yes_no", question: "Noted?", idempotency_key: "ack5", created_by: "artemis:x", action: { skill: "artemis:acknowledge", params: {} } });
     fake.answer(ack, { choice: "yes" });
-    const res = await runCarryoutCycle(makeConfig({ carryout: { everyMinutes: 5 } }), { quiver: client, jobs, sink: new MemorySink(), env: {}, now: fixedNow(), sleep: async () => undefined });
+    const res = await runCarryoutCycle(makeConfig({ carryout: { everyMinutes: 11 } }), { quiver: client, jobs, sink: new MemorySink(), env: {}, now: fixedNow(), sleep: async () => undefined });
     expect(res.summary!.declined).toEqual([ack]);
     expect(res.summary!.left).toEqual([]);
   });
@@ -360,7 +364,7 @@ describe("review fixes: retries", () => {
     const two = await cycle(() => new Date(start + 1_800_000));
     expect(ran).toEqual(["demo-post-job", "demo-post-other"]);
     expect(two.done).toEqual([id]);
-    expect(String(q.fake.decisions.find((d) => d.id === id)!["note"])).toBe("Retried: demo-post-other ran again and finished; demo-post-job retried in an earlier cycle.");
+    expect(String(q.fake.decisions.find((d) => d.id === id)!["note"])).toBe("Retried: demo-post-other ran again and finished; demo-post-job had its attempt in an earlier cycle.");
   });
 
   it("a deploy-triggered failure is retried with its original event and audience, as its own decision", async () => {
@@ -443,16 +447,14 @@ describe("carry-out host and lock", () => {
   it("keeps the timeout under the cycle for shorter cycles", () => {
     expect(carryoutTimeoutSec(makeConfig({ carryout: { everyMinutes: 30 } }))).toBe(900);
     expect(carryoutTimeoutSec(makeConfig({ carryout: { everyMinutes: 15 } }))).toBe(540);
-    // A short interval never leaves a cycle too little time to carry out a decision.
-    expect(carryoutTimeoutSec(makeConfig({ carryout: { everyMinutes: 10 } }))).toBe(300);
-    expect(carryoutTimeoutSec(makeConfig({ carryout: { everyMinutes: 5 } }))).toBe(300);
-    expect(carryoutTimeoutSec(makeConfig({ carryout: { everyMinutes: 1 } }))).toBe(300);
-    expect(carryoutTimeoutSec(makeConfig({ host: "vercel", carryout: { everyMinutes: 5 } }))).toBe(300);
+    // 11 runs every 12 minutes (an even cron interval).
+    expect(carryoutTimeoutSec(makeConfig({ carryout: { everyMinutes: 11 } }))).toBe(360);
+    expect(carryoutTimeoutSec(makeConfig({ host: "vercel", carryout: { everyMinutes: 11 } }))).toBe(300);
     // Vercel runs carry-out no more often than the plan's shortest schedule (Hobby: 15 minutes).
     expect(carryoutTimeoutSec(makeConfig({ host: "vercel", carryout: { everyMinutes: 30 } }))).toBe(300);
     expect(carryoutTimeoutSec(makeConfig({ host: "vercel", vercel: { plan: "pro" }, carryout: { everyMinutes: 30 } }))).toBe(800);
     expect(carryoutTimeoutSec(makeConfig({ host: "vercel", vercel: { plan: "enterprise" }, carryout: { everyMinutes: 30 } }))).toBe(800);
-    expect(carryoutTimeoutSec(makeConfig({ host: "vercel", vercel: { plan: "enterprise" }, carryout: { everyMinutes: 10 } }))).toBe(300);
+    expect(carryoutTimeoutSec(makeConfig({ host: "vercel", vercel: { plan: "enterprise" }, carryout: { everyMinutes: 11 } }))).toBe(360);
   });
 });
 

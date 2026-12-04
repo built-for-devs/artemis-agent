@@ -163,7 +163,7 @@ A job runs a skill and leaves its results in Quiver. Anything that would leave t
 5. **Score and decide.** It scores the output, redrafts once if the score is low, runs an independent review, and creates decisions with `create_decision`. Each decision carries the idempotency key `<run_id>:<artifact_id>:<n>`.
 6. **Finish.** It calls `run_finished` with the status, cost, finding and `usage` (one entry per provider, model and tier; Quivers that don't store it ignore it).
 
-A run that fails still lists everything it saved before the failure in `produced`, and its headline says so (`2 saved, then failed at score`). Each draft it saved gets a note in `noted` saying the run failed after saving it; the draft's status is left as it is. The failure raises one `pick_one` decision, **Retry now**, **Pause this job** or **Dismiss**, with a one-sentence summary and the error, cut short, as its reason. The same failure in other jobs that day adds a comment to that decision instead of raising another. Auth failures and spend caps keep their own decisions.
+A run that fails still lists everything it saved before the failure in `produced`, and its headline says so (`2 saved, then failed at the scoring step`). Each draft it saved gets a note in `noted` saying the run failed after saving it; the draft's status is left as it is. The failure raises one `pick_one` decision, **Retry now**, **Pause this job** or **Dismiss**, with a one-sentence summary and the error, cut short, as its reason. The same failure in other jobs that day adds a comment to that decision instead of raising another. Auth failures and spend caps keep their own decisions.
 
 When a job names an audience the workspace doesn't have, the run goes on (with the ICP when the context has one), adds a note to `noted` and logs `audience.missing`.
 
@@ -193,7 +193,7 @@ When a decision is answered, `artemis carryout` handles it:
 | `pick_one` | The originating skill runs with the chosen option. |
 | `answer` | The originating skill runs with the text. An auth-failure decision resumes its job. |
 | `yes_with_changes` | The originating skill runs with the note and raises a new decision. |
-| Run failure: **Retry now** | The job runs again, forced, under its own run, for each job that failed this way. A retry that doesn't fit in the cycle waits for the next one. |
+| Run failure: **Retry now** | The job runs again, forced, under its own run, for each job that failed this way, with the failed run's deploy event and audience. On Vercel each job is started in its own invocation (its cron URL with `?force=1&retry=<decision>`), and counts as retried once a later cycle finds its run; elsewhere it runs inside carry-out, and one that doesn't fit the cycle waits for the next. Progress is kept in Quiver's run state, so a cycle that dies never runs a job twice. A job held by another run's lock is retried next cycle. When a job can't be retried (no production URL, a job longer than any cycle) or a retry hits the day spend cap, the decision stays answered with a comment saying what to do. It closes once every job has had its attempt. |
 | Run failure: **Pause this job** | `pause_job` for each job that failed this way, with the reason. |
 | Run failure: **Dismiss** | `complete_decision` with no result. |
 
@@ -255,7 +255,7 @@ The config file is searched in this order: `--config`, `ARTEMIS_CONFIG`, `./arte
 | `host` | `local`, `vercel`, `netlify` or `railway`. |
 | `jobsDir` | Optional. Folder of job files, relative to the working directory. `ARTEMIS_JOBS_DIR` overrides it. Default: `jobs/` in this checkout (`dist/jobs/` when built), `./jobs` in a client repo. |
 | `scoring` | Default `high` and `low` lines. A workspace rubric's own lines win. |
-| `carryout.everyMinutes` | How often carry-out runs. |
+| `carryout.everyMinutes` | How often carry-out runs: 11 or more (a cycle's lock lasts at least 10 minutes; a smaller value is raised to 11 with a warning), rounded up to an even cron interval (11 runs every 12 minutes). `artemis doctor` shows the interval and lock. |
 | `watch` | Repos (`owner/name`) and branch for the deploy webhook and the poll fallback. `siteRepos` lists more repos that carry-out may open pull requests against without watching them. `deployHookSecret` (16 or more characters) verifies `X-Hub-Signature-256`. |
 | `product.repos` | Optional. Product repos (`owner/name`) the model may read with the `repo.read` tools. Needs `connectors.github`. See [Product repos](#product-repos). |
 | `product.sites` | Your own domains (`acme.dev`). A job with both `repo.read` and `browser.read` (such as `agent-readiness`) fetches pages only on these and their subdomains. Shared hosts and public suffixes (`vercel.app`, `github.io`, `co.uk`) are refused: use your own domain, such as `acme.vercel.app`. See [Product repos](#product-repos). |
@@ -266,6 +266,7 @@ The config file is searched in this order: `--config`, `ARTEMIS_CONFIG`, `./arte
 | `logs` | `dir` (default `runs`), `retentionDays` (default 30) and `content` (default `false`: model calls are logged as sizes and sha256 hashes; `true` logs prompts and output). |
 | `http.timeoutMs` | Timeout for every outbound HTTP call: connectors, Treg, notify, governance and Quiver (default 30000). |
 | `vercel.plan` | `hobby` (default), `pro` or `enterprise`. Sets the function limit (`maxDuration`: 300 s on Hobby, 800 s on Pro and Enterprise) and how often a schedule may run (every 15 minutes at most on Hobby). Enterprise gets Pro's limits. |
+| `vercel.url` | The production origin (https, no path) carry-out starts retried jobs at, when `VERCEL_PROJECT_PRODUCTION_URL` isn't set. |
 | `timezone` | IANA zone for every schedule. `UTC` when the config leaves it out; the example config reads `ARTEMIS_TIMEZONE` and falls back to `Europe/Dublin`. |
 
 ### Environment variables
@@ -599,7 +600,7 @@ Prompt caching is on for Anthropic. Repeated parts of a run's prompt are billed 
 
 Every run emits one trace: a root span for the job, and a child span for each step (start, pre, context, prompt, agent, each gateway call, score, review, each decision, finish and each carry-out action). Spans carry tokens, cost, model and Quiver ids as attributes. Logs are JSON lines that carry the run id.
 
-- **Nothing configured.** On local and Railway, each run writes `runs/<job>/<run_id>.jsonl`, pruned after 30 days. Lines logged before Quiver issues the run id go into that file too; a run that never gets an id (it failed to start, or was refused) keeps them in `runs/<job>/local-<epoch ms>.jsonl`. On Vercel and Netlify the same lines go to stdout and the host's log stream. Nothing is sent elsewhere. `run_finished` writes the finding, status, cost and, on failure, the failed step and error.
+- **Nothing configured.** On local and Railway, each run writes `runs/<job>/<run_id>.jsonl`, pruned after 30 days. Lines logged before Quiver issues the run id are written to `runs/<job>/local-<epoch ms>.jsonl` at once, then moved into the run's file when the id comes; a run that never gets an id (it failed to start, was refused, or the process died first) keeps that file. On Vercel and Netlify the same lines go to stdout and the host's log stream. Nothing is sent elsewhere. `run_finished` writes the finding, status, cost and, on failure, the failed step and error.
 - **What is logged.** Timings, tool names and Quiver ids, plus prompts and model output when `logs.content` is `true`. Keys and tokens are redacted before anything is written. Connector data is logged as ids and counts, never as payloads.
 - **OpenTelemetry.** With `OTEL_EXPORTER_OTLP_ENDPOINT` set, the same spans and logs also export over OTLP/HTTP to any OTLP backend. Only the OpenTelemetry SDK is used.
 

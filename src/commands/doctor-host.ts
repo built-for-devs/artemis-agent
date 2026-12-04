@@ -1,5 +1,6 @@
 // doctor's host checks: local scheduler tooling (local host only), CRON_SECRET strength, and
 // hosted job timeouts against the Vercel plan's function limit.
+import { carryoutEveryMinutes, carryoutTimeoutSec, LOCK_GRACE_SEC } from "../carryout/interval.ts";
 import type { ArtemisConfig } from "../config.ts";
 import { isPlaceholderSecret } from "../hosts/vercel/cron-secret.ts";
 import { PLAN_NAMES, vercelFunctionLimitSec } from "../hosts/vercel/limits.ts";
@@ -65,4 +66,20 @@ export function checkHostedTimeouts(add: CheckSink, config: ArtemisConfig, jobs:
     );
   }
   if (over.length === 0) add("vercel", "job timeouts", "ok", `every hosted job fits Vercel ${plan}'s ${limit} s limit`);
+}
+
+/** Carry-out's interval against its lock: the lock must be gone before the next cycle starts. */
+export function checkCarryoutInterval(add: CheckSink, config: ArtemisConfig): void {
+  const from = config.carryout.clampedFrom;
+  if (from !== undefined) {
+    add("carryout", "carry-out interval", "warn", `carryout.everyMinutes is ${from}, below the minimum of 11; using 11 (every ${carryoutEveryMinutes(config)} min) so a cycle's lock is gone before the next one starts. Set it to 11 or more.`);
+    return;
+  }
+  const every = carryoutEveryMinutes(config);
+  const timeout = carryoutTimeoutSec(config);
+  const lock = timeout + LOCK_GRACE_SEC;
+  const gap = every * 60 - lock;
+  const set = every === config.carryout.everyMinutes ? "" : ` (carryout.everyMinutes ${config.carryout.everyMinutes}, rounded up to an even cron interval${config.host === "vercel" ? ` and Vercel ${PLAN_NAMES[config.vercel.plan]}'s limit` : ""})`;
+  if (gap > 0) add("carryout", "carry-out interval", "ok", `every ${every} min${set}: a cycle runs up to ${timeout} s and its lock (${lock} s) ends ${gap} s before the next`);
+  else add("carryout", "carry-out interval", "warn", `every ${every} min${set}: a cycle's lock (${lock} s) is still held when the next starts, so that cycle is refused. Set carryout.everyMinutes to 11 or more.`);
 }
