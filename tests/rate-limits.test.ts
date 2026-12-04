@@ -27,7 +27,7 @@ describe("gateway 429s", () => {
     const out = await runJob({ job }, { config: makeConfig(), quiver: client, adapterFactory: factoryFor(adapter), sink: new MemorySink(), now: fixedNow(), env: {}, sleep: async () => undefined });
     expect(out.status).toBe("failed");
     expect(adapter.requests).toHaveLength(3);
-    expect(String(fake.decisions[0]!["question"])).toMatch(/rate limited/);
+    expect(fake.decisions[0]).toMatchObject({ type: "pick_one", reason: expect.stringMatching(/rate limited/), summary: expect.stringMatching(/rate limit/) });
   });
 
   it("does not wait past its deadline", async () => {
@@ -56,6 +56,6 @@ describe("Quiver client 429s", () => {
     const out = await runJob({ job }, { config: makeConfig(), quiver: client, adapterFactory: factoryFor(new ScriptedAdapter([finish({ output: "x" }), judge([5, 5]), text("ok")])), sink: new MemorySink(), now: fixedNow(), env: {} });
     expect(out.status).toBe("failed");
     expect(fake.decisions).toHaveLength(1);
-    expect(String(fake.decisions[0]!["question"])).toMatch(/rate limited/);
+    expect(fake.decisions[0]).toMatchObject({ type: "pick_one", reason: expect.stringMatching(/rate limited/), summary: expect.stringMatching(/rate limit/) });
   });
 });

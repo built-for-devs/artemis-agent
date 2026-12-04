@@ -60,7 +60,7 @@ program
   .action(async (job: string, opts: { force?: boolean; audience?: string }) => {
     const force = Boolean(opts.force) || process.env["FORCE"] === "1";
     const outcome = await runNamedJob(await config(), job, { force, ...(opts.audience ? { audience: opts.audience } : {}) });
-    out(JSON.stringify({ status: outcome.status, run_id: outcome.runId, reason: outcome.reason ?? null, finding: outcome.finding ?? null }, null, 2));
+    out(JSON.stringify({ status: outcome.status, run_id: outcome.runId, reason: outcome.reason ?? null, finding: outcome.finding ?? null, usage: outcome.usage }, null, 2));
     process.exitCode = outcome.status === "failed" ? 1 : 0;
   });
 
@@ -91,9 +91,10 @@ program
   .command("report")
   .description("agreement between recommendations and answers, lowest-scoring skills, spend")
   .action(async () => {
-    const quiver = await connectQuiver(await config());
+    const cfg = await config();
+    const quiver = await connectQuiver(cfg);
     try {
-      out(formatReport(await buildReport(quiver)));
+      out(formatReport(await buildReport(quiver, { logsDir: resolve(cfg.logs.dir) })));
     } finally {
       await quiver.close();
     }

@@ -247,7 +247,9 @@ describe("fake Quiver work tools", () => {
       ["list_jobs", {}, (b) => expect(b.find((j: any) => j.job === "support-digest").last_run.summary.headline).toMatch(/3 tickets/)],
       ["list_runs", { job: "competitor-watch", status: "failed" }, (b) => expect(b[0].failed_step).toBe("fetch eventgate pricing")],
       ["pause_job", { job: "weekly-report", reason: "auth attio" }, (b) => expect(b.paused).toBe(true)],
-      ["run_started", { job: "weekly-report", timeout_sec: 600 }, (b) => expect(b).toMatchObject({ refused: true, reason: "paused" })],
+      ["run_started", { job: "weekly-report", host: "runner", timeout_sec: 600 }, (b) => expect(b).toMatchObject({ refused: true, reason: "paused" })],
+      // Only a runner run is locked or refused; a claude-app run of a paused job is just recorded.
+      ["run_started", { job: "weekly-report", timeout_sec: 600 }, (b) => expect(b).toMatchObject({ host: "claude-app" })],
       ["resume_job", { job: "weekly-report" }, (b) => expect(b.paused).toBe(false)],
       ["run_started", { job: "Weekly Report", timeout_sec: 600 }, /lowercase slug/],
       ["mark_seen", { source: "BAD SOURCE", keys: ["a"] }, /lowercase slug/],

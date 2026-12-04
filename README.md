@@ -108,14 +108,17 @@ A job runs a skill and leaves its results in Quiver. Anything that would leave t
    node dist/src/cli.js run daily-review
    ```
 
-   It prints the run's status, its `run_id` and the [finding](#what-a-run-looks-like). A new workspace with no metrics connected gets a short finding that says so:
+   It prints the run's status, its `run_id`, the [finding](#what-a-run-looks-like) and `usage`: model calls, input and output tokens and cost, by model and tier. A new workspace with no metrics connected gets a short finding that says so:
 
    ```json
    {
      "status": "done",
      "run_id": "c6fd89b8-ae00-4fdc-b4a5-5735e805d10c",
      "reason": null,
-     "finding": { "headline": "0 new", "line": "No source is connected and Quiver has no metric snapshots, so no number was read; ...", "produced": [], "cost_usd": 0.1977, "failed_step": null }
+     "finding": { "headline": "0 new", "line": "No source is connected and Quiver has no metric snapshots, so no number was read; ...", "produced": [], "cost_usd": 0.1977, "failed_step": null, "usage": [...] },
+     "usage": [
+       { "provider": "anthropic", "model": "claude-sonnet-5-5", "tier": "draft", "calls": 2, "input_tokens": 63149, "output_tokens": 1066, "cost_usd": 0.205437 }
+     ]
    }
    ```
 
@@ -147,7 +150,11 @@ A job runs a skill and leaves its results in Quiver. Anything that would leave t
 3. **Prompt.** It builds the prompt from the agent rules, then what `get_skill` returned: the conventions, the skill, its template, the rubric, the example and the adapter for each category the workspace's integrations config names. Then the context, the `pre()` facts and the inputs. Reference files the skill cites are listed as resources the model reads with `read_skill_resource`.
 4. **Work.** It runs the agent loop through the gateway with the job's tools, within `timeoutSec`.
 5. **Score and decide.** It scores the output, redrafts once if the score is low, runs an independent review, and creates decisions with `create_decision`. Each decision carries the idempotency key `<run_id>:<artifact_id>:<n>`.
-6. **Finish.** It calls `run_finished` with the status, cost and finding.
+6. **Finish.** It calls `run_finished` with the status, cost, finding and `usage` (one entry per provider, model and tier; Quivers that don't store it ignore it).
+
+A run that fails still lists everything it saved before the failure in `produced`, and its headline says so (`2 saved, then failed at score`). Each draft it saved gets a note in `noted` saying the run failed after saving it; the draft's status is left as it is. The failure raises one `pick_one` decision, **Retry now**, **Pause this job** or **Dismiss**, with a one-sentence summary and the error, cut short, as its reason. The same failure in other jobs that day adds a comment to that decision instead of raising another. Auth failures and spend caps keep their own decisions.
+
+When a job names an audience the workspace doesn't have, the run goes on (with the ICP when the context has one), adds a note to `noted` and logs `audience.missing`.
 
 The finding is written to `agent_runs.summary`. For example:
 
@@ -175,10 +182,13 @@ When a decision is answered, `artemis carryout` handles it:
 | `pick_one` | The originating skill runs with the chosen option. |
 | `answer` | The originating skill runs with the text. An auth-failure decision resumes its job. |
 | `yes_with_changes` | The originating skill runs with the note and raises a new decision. |
+| Run failure: **Retry now** | The job runs again, forced, under its own run, for each job that failed this way. A retry that doesn't fit in the cycle waits for the next one. |
+| Run failure: **Pause this job** | `pause_job` for each job that failed this way, with the reason. |
+| Run failure: **Dismiss** | `complete_decision` with no result. |
 
 An outbound action runs only as the approver saw it. When a run raises it, the agent checks the action against the job's tools and the config (email recipients from `connectors.emailLists` or Quiver; pull requests only to `watch.repos` or `watch.siteRepos`, never under `.github/`). It writes the full payload into the decision summary and seals it with `params.payload_sha256`. Carry-out refuses a missing or changed hash. Every outbound call carries `decision:<id>` as its idempotency key (Resend `Idempotency-Key`; the GitHub branch `artemis/decision-<id>`, whose existing PR is returned). A post already carried out is skipped. Once a connector call succeeds, only `complete_decision` is retried.
 
-Carry-out runs one decision at a time, in the order they were answered. On a connector 401 or 403 it pauses `carryout-<connector>` with one decision. On a 429 it waits one minute, then five, then stops that connector until the next cycle. Any other failure completes the decision with the error and opens a new `answer` decision that describes it.
+Carry-out runs one decision at a time, in the order they were answered, under its own runner run (`run_started` with `host: "runner"`). Its timeout stays under the carry-out interval, so the lock (timeout plus five minutes) is gone before the next cycle starts. On a connector 401 or 403 it pauses `carryout-<connector>` with one decision. On a 429 it waits one minute, then five, then stops that connector until the next cycle. Any other failure completes the decision with the error and opens a new `answer` decision that describes it.
 
 ## Config
 
@@ -346,7 +356,7 @@ Run from a built checkout as `node dist/src/cli.js <command>`, `npm run artemis 
 | `run <job> [--force] [--audience <slug>]` | Runs one job now. `--audience` uses another audience entry than the job's. |
 | `carryout` | Handles answered decisions, one at a time, in the order they were answered. |
 | `schedule install [--dry-run \| --uninstall]` | Writes the host's scheduler config for every scheduled job and for carry-out. `--dry-run` prints each file and command and writes nothing. This is the only command that writes outside `runs/`. |
-| `report` | Per skill: how often answers matched the recommendation, the average score, the five lowest-scoring skills, and spend today and this month. |
+| `report` | Per skill: how often answers matched the recommendation, the average score, the five lowest-scoring skills, and spend today and this month. Spend by job with input and output tokens for today, the last 7 days and this month: tokens from each run's `usage` in Quiver, or from the local run log when Quiver has none. |
 | `logs <run_id> [--follow]` | Prints a run log from the local `runs/` folder. `--follow` tails a running job and stops when the job's root span is written. |
 | `report-bug [--dry-run] [--run <run_id>]` | Prints the bug report for the last failed run (or `--run`) from the local run logs, after the same redaction and leak scan a send runs: the exact `report_bug` payload and the GitHub issue link, or `blocked: <rule>`. `--dry-run` sends nothing. Without it, the report is sent now; a failed send exits 1. |
 | `eval <skill> \| --all [--fixtures <dir>]` | Runs a skill's evals from the catalog checkout in `ARTEMIS_SKILLS_DIR` against the fixture workspace (`fixtures/workspace/`, or `--fixtures`) and grades each assertion. Needs a model key. |
@@ -502,7 +512,7 @@ Running inside this checkout is unchanged: jobs come from `jobs/` (or `dist/jobs
 
 Every run emits one trace: a root span for the job, and a child span for each step (start, pre, context, prompt, agent, each gateway call, score, review, each decision, finish and each carry-out action). Spans carry tokens, cost, model and Quiver ids as attributes. Logs are JSON lines that carry the run id.
 
-- **Nothing configured.** On local and Railway, each run writes `runs/<job>/<run_id>.jsonl`, pruned after 30 days. On Vercel and Netlify the same lines go to stdout and the host's log stream. Nothing is sent elsewhere. `run_finished` writes the finding, status, cost and, on failure, the failed step and error.
+- **Nothing configured.** On local and Railway, each run writes `runs/<job>/<run_id>.jsonl`, pruned after 30 days. Lines logged before Quiver issues the run id go into that file too; a run that never gets an id (it failed to start, or was refused) keeps them in `runs/<job>/local-<epoch ms>.jsonl`. On Vercel and Netlify the same lines go to stdout and the host's log stream. Nothing is sent elsewhere. `run_finished` writes the finding, status, cost and, on failure, the failed step and error.
 - **What is logged.** Timings, tool names and Quiver ids, plus prompts and model output when `logs.content` is `true`. Keys and tokens are redacted before anything is written. Connector data is logged as ids and counts, never as payloads.
 - **OpenTelemetry.** With `OTEL_EXPORTER_OTLP_ENDPOINT` set, the same spans and logs also export over OTLP/HTTP to any OTLP backend. Only the OpenTelemetry SDK is used.
 

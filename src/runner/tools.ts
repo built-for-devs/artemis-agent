@@ -14,6 +14,7 @@ import type { QuiverClient } from "../quiver/client.ts";
 import { QUIVER_SCOPES, quiverToolsForScopes, READ_TOOLS } from "../quiver/tools.ts";
 import type { Skill, SkillSource } from "../skills/loader.ts";
 import type { RunLog } from "../telemetry/logger.ts";
+import type { RunLedger } from "./produced.ts";
 import { safeFetch, type SafeFetchDeps } from "./safe-fetch.ts";
 
 export const FinishSchema = z.object({
@@ -109,9 +110,11 @@ export class ToolRegistry {
   private readonly handlers = new Map<string, Handler>();
   finished: FinishPayload | undefined;
   private readonly log: RunLog | undefined;
+  private readonly ledger: RunLedger | undefined;
 
-  constructor(log?: RunLog) {
+  constructor(log?: RunLog, ledger?: RunLedger) {
     this.log = log;
+    this.ledger = ledger;
     this.add(FINISH_DEF, async (input) => {
       this.finished = FinishSchema.parse(input);
       return { ok: true };
@@ -133,6 +136,8 @@ export class ToolRegistry {
     if (!handler) return { output: `unknown tool ${call.name}; available: ${this.names().join(", ")}`, isError: true };
     try {
       const result = await handler(call.input);
+      // Recorded as soon as it is saved, so a later failure still reports it.
+      this.ledger?.recordToolResult(call.name, result);
       const text = typeof result === "string" ? result : JSON.stringify(result);
       this.log?.event("tool.call", { tool: call.name, ok: true, ids: idsIn(result), chars: text.length });
       return { output: text.length > MAX_RESULT_CHARS ? `${text.slice(0, MAX_RESULT_CHARS)}\n[truncated]` : text, isError: false };
@@ -169,6 +174,8 @@ export interface RegistryOptions {
   page?: SafeFetchDeps;
   /** The run's spend caps; paid tool calls (treg_call) are checked and counted here. */
   spend?: Pick<Gateway, "checkCaps" | "recordCost" | "remainingUsd">;
+  /** Records what the model's tool calls save. */
+  produced?: RunLedger;
 }
 
 /** Scopes that route through Treg (analytics, search console, social and paid data). */
@@ -201,7 +208,7 @@ function referencePath(uri: string, skill: string): string | null {
 }
 
 export async function buildRegistry(opts: RegistryOptions): Promise<ToolRegistry> {
-  const reg = new ToolRegistry(opts.log);
+  const reg = new ToolRegistry(opts.log, opts.produced);
   const { allowed, notGranted, readOnly } = allowedQuiverTools(opts.scopes, opts.skill.quiverTools);
   if (readOnly) opts.log?.event("tools.read_only", { skill: opts.skill.name, reason: "quiver_tools is empty", tools: [...allowed].sort() }, "warn");
   if (notGranted.length > 0) opts.log?.event("tools.not_granted", { skill: opts.skill.name, tools: notGranted }, "warn");
