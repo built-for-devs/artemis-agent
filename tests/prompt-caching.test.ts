@@ -177,6 +177,17 @@ describe("cached-token usage per provider", () => {
   });
 });
 
+describe("gemini usage counts thinking and tool-use prompt tokens", () => {
+  it("bills thoughtsTokenCount as output and toolUsePromptTokenCount as input", async () => {
+    stub({
+      candidates: [{ content: { role: "model", parts: [{ text: "ok" }] }, finishReason: "STOP" }],
+      usageMetadata: { promptTokenCount: 5_000, cachedContentTokenCount: 4_000, candidatesTokenCount: 12, thoughtsTokenCount: 800, toolUsePromptTokenCount: 300 },
+    });
+    const res = await new GoogleAdapter("AIza-test").complete("gemini-2.5-pro", req);
+    expect(res.usage).toEqual({ inputTokens: 1_300, outputTokens: 812, cacheReadTokens: 4_000 });
+  });
+});
+
 describe("cache pricing", () => {
   it("prices Anthropic reads at 0.1x input and 5-minute writes at 1.25x", () => {
     const sonnet = priceFor("claude-sonnet-5-5");
@@ -184,7 +195,9 @@ describe("cache pricing", () => {
     expect(sonnet.cacheWritePerMTok).toBeCloseTo(sonnet.inputPerMTok * 1.25);
     const usage: Usage = { inputTokens: 1_000_000, outputTokens: 1_000_000, cacheReadTokens: 1_000_000, cacheWriteTokens: 1_000_000 };
     expect(costOf(usage, sonnet)).toBeCloseTo(3 + 15 + 0.3 + 3.75);
-    expect(costOf(usage, priceFor("gpt-5"))).toBeCloseTo(1.25 + 10 + 0.125 + 1.25);
+    // OpenAI reports no cache writes; its price carries a read rate only.
+    expect(priceFor("gpt-5").cacheWritePerMTok).toBeUndefined();
+    expect(costOf({ ...usage, cacheWriteTokens: 0 }, priceFor("gpt-5"))).toBeCloseTo(1.25 + 10 + 0.125);
   });
 
   it("prices a model with no cache rates conservatively: reads at input, writes at 1.25x input", () => {
@@ -198,23 +211,44 @@ describe("cache pricing", () => {
 });
 
 /**
- * Simulates the Anthropic cache: with req.cache, the previous request's whole prompt is read
- * from cache and only the new part is written; without it, everything is uncached input.
- * Prompt size is chars / 4.
+ * Simulates the Anthropic cache from the request the adapter would actually send
+ * (toAnthropicParams). The prompt is flattened in cache order (tools, system, message
+ * blocks). Each cache_control marker names a prefix: the longest prefix already stored is
+ * read, the rest up to the last marker is written, and anything after it is uncached input.
+ * With no markers nothing is cached. Tokens are chars / 4.
  */
 class CacheSimAdapter implements ProviderAdapter {
-  private prev = 0;
+  private readonly stored = new Set<string>();
   private readonly inner: ScriptedAdapter;
   constructor(inner: ScriptedAdapter) {
     this.inner = inner;
   }
   async complete(model: string, r: CompletionRequest): Promise<ProviderResult> {
     const res = await this.inner.complete(model, r);
-    const total = Math.ceil(JSON.stringify({ s: r.system, t: r.tools, m: r.messages }).length / 4);
-    const usage: Usage = r.cache
-      ? { inputTokens: 0, outputTokens: 500, cacheReadTokens: this.prev, cacheWriteTokens: total - this.prev }
-      : { inputTokens: total, outputTokens: 500 };
-    this.prev = total;
+    const params = toAnthropicParams(model, r);
+    const strip = (b: object): unknown => Object.fromEntries(Object.entries(b).filter(([k]) => k !== "cache_control"));
+    const blocks: { key: string; marked: boolean }[] = [];
+    for (const t of params.tools ?? []) blocks.push({ key: JSON.stringify(strip(t)), marked: "cache_control" in t });
+    const system = typeof params.system === "string" ? [{ type: "text", text: params.system }] : (params.system ?? []);
+    for (const b of system) blocks.push({ key: JSON.stringify(strip(b)), marked: "cache_control" in b });
+    for (const m of params.messages) {
+      const content = typeof m.content === "string" ? [{ type: "text", text: m.content }] : m.content;
+      for (const b of content) blocks.push({ key: m.role + JSON.stringify(strip(b)), marked: "cache_control" in b });
+    }
+    const tokens = (n: number) => Math.ceil(blocks.slice(0, n).reduce((a, b) => a + b.key.length, 0) / 4);
+    const marks = blocks.flatMap((b, i) => (b.marked ? [i + 1] : []));
+    const prefixKey = (n: number) => blocks.slice(0, n).map((b) => b.key).join("\n");
+    const total = tokens(blocks.length);
+    if (marks.length === 0) return { ...res, usage: { inputTokens: total, outputTokens: 500 } };
+    const hit = [...marks].reverse().find((n) => this.stored.has(prefixKey(n))) ?? 0;
+    const lastMark = marks[marks.length - 1]!;
+    for (const n of marks) this.stored.add(prefixKey(n));
+    const usage: Usage = {
+      inputTokens: total - tokens(lastMark),
+      outputTokens: 500,
+      cacheReadTokens: tokens(hit),
+      cacheWriteTokens: tokens(lastMark) - tokens(hit),
+    };
     return { ...res, usage };
   }
 }
@@ -233,7 +267,7 @@ describe("cost of a cached agent loop", () => {
     return gateway;
   }
 
-  it("a 6-turn loop costs much less with caching, by the price math", async () => {
+  it("a 6-turn loop reads each earlier turn from cache through the real breakpoints, and costs much less", async () => {
     const off = await runLoop(false);
     const on = await runLoop(true);
     const price = priceFor("claude-sonnet-5-5");
@@ -246,6 +280,14 @@ describe("cost of a cached agent loop", () => {
     expect(on.costUsd).toBeCloseTo(expectedOn, 9);
     expect(off.costUsd).toBeCloseTo(expectedOff, 9);
     expect(price.inputPerMTok).toBe(3);
+    // The hits come from the breakpoints: turn 1 only writes, every later turn reads the whole previous prompt.
+    expect(on.traces[0]!.cacheReadTokens).toBe(0);
+    for (const t of on.traces.slice(1)) expect(t.cacheReadTokens).toBeGreaterThan(t.cacheWriteTokens!);
+    for (let i = 1; i < 6; i += 1) {
+      const prev = on.traces[i - 1]!;
+      expect(on.traces[i]!.cacheReadTokens).toBe(prev.cacheReadTokens! + prev.cacheWriteTokens!);
+    }
+    expect(off.traces.every((t) => t.cacheReadTokens === undefined)).toBe(true);
     // Turn 1 pays 1.25x to write; turns 2-6 read the earlier prefix at 0.1x. Well over half the input cost goes.
     expect(on.costUsd).toBeLessThan(off.costUsd * 0.5);
   });
@@ -286,5 +328,8 @@ describe("gateway.call trace row", () => {
     expect(calls[0]!["costUsd"]).toBeCloseTo((5 * 3 + 7 * 15 + 900 * 0.3 + 100 * 3.75) / 1e6, 12);
     expect(calls[1]).not.toHaveProperty("cacheReadTokens");
     expect(gw.traces[0]).toMatchObject({ cacheReadTokens: 900, cacheWriteTokens: 100 });
+    const spans = sink.records().filter((r) => r["event"] === "span" && r["name"] === "gateway.complete");
+    expect(spans[0]!["attributes"]).toMatchObject({ "gen_ai.usage.input_tokens": 5, "gen_ai.usage.cache_read_tokens": 900, "gen_ai.usage.cache_write_tokens": 100 });
+    expect(spans[1]!["attributes"]).not.toHaveProperty("gen_ai.usage.cache_read_tokens");
   });
 });
