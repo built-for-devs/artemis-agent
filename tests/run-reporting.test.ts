@@ -441,7 +441,7 @@ describe("carry-out host and lock", () => {
     expect(carryoutTimeoutSec(makeConfig({ host: "vercel", carryout: { everyMinutes: 30 } }))).toBe(300);
     expect(carryoutTimeoutSec(makeConfig({ host: "vercel", vercel: { plan: "pro" }, carryout: { everyMinutes: 30 } }))).toBe(800);
     expect(carryoutTimeoutSec(makeConfig({ host: "vercel", vercel: { plan: "enterprise" }, carryout: { everyMinutes: 30 } }))).toBe(800);
-    expect(carryoutTimeoutSec(makeConfig({ host: "vercel", vercel: { plan: "enterprise" }, carryout: { everyMinutes: 10 } }))).toBe(240);
+    expect(carryoutTimeoutSec(makeConfig({ host: "vercel", vercel: { plan: "enterprise" }, carryout: { everyMinutes: 10 } }))).toBe(300);
   });
 });
 
