@@ -1,6 +1,6 @@
 {
   "name": "artemis-agent",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "description": "The self-host Artemis runner: loads skills from Quiver over MCP, runs them unattended, and carries out decisions answered in Quiver.",
   "license": "MIT",
   "type": "module",
