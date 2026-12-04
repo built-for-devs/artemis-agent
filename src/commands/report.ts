@@ -1,6 +1,7 @@
 // `artemis report`: per-skill agreement between recommendations and answers, the
-// lowest-scoring skills, and spend.
+// lowest-scoring skills, and spend by job with tokens.
 import type { Decision, QuiverClient } from "../quiver/client.ts";
+import { formatSpendByJob, spendByJob, type PeriodSpend } from "./spend.ts";
 
 export interface SkillReport {
   skill: string;
@@ -15,6 +16,8 @@ export interface Report {
   skills: SkillReport[];
   lowest: SkillReport[];
   spend: { day: number; month: number };
+  /** Today, the last 7 days and this month, by job, with tokens. */
+  byJob: PeriodSpend[];
 }
 
 function answerChoice(d: Decision): string | null {
@@ -47,7 +50,7 @@ export function summarise(decisions: Decision[]): SkillReport[] {
     .sort((a, b) => a.skill.localeCompare(b.skill));
 }
 
-export async function buildReport(quiver: QuiverClient): Promise<Report> {
+export async function buildReport(quiver: QuiverClient, opts: { logsDir?: string; now?: Date } = {}): Promise<Report> {
   const decisions = [
     ...(await quiver.listDecisions({ status: "done" })),
     ...(await quiver.listDecisions({ status: "answered" })),
@@ -55,7 +58,9 @@ export async function buildReport(quiver: QuiverClient): Promise<Report> {
   ];
   const skills = summarise(decisions);
   const lowest = skills.filter((s) => s.avgScore !== null).sort((a, b) => (a.avgScore ?? 0) - (b.avgScore ?? 0)).slice(0, 5);
-  return { skills, lowest, spend: { day: await quiver.spend("today"), month: await quiver.spend("month") } };
+  const byJob = await spendByJob(quiver, opts);
+  const total = (period: string) => byJob.find((p) => p.period === period)?.totalUsd ?? 0;
+  return { skills, lowest, spend: { day: total("today"), month: total("month") }, byJob };
 }
 
 export function formatReport(r: Report): string {
@@ -65,5 +70,6 @@ export function formatReport(r: Report): string {
   lines.push("Lowest-scoring skills:");
   for (const s of r.lowest) lines.push(`  ${s.skill.padEnd(24)} ${s.avgScore}`);
   lines.push(`Spend: today $${r.spend.day.toFixed(2)}, this month $${r.spend.month.toFixed(2)}`);
+  lines.push(...formatSpendByJob(r.byJob));
   return lines.join("\n");
 }
