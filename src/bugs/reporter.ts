@@ -12,6 +12,7 @@
 // A Quiver without report_bug gets a draft instead: the report in the run log and a prefilled
 // GitHub new-issue link. The same fingerprint is reported at most once in 7 days, and at most
 // bugReports.maxPerDay reports go out a day.
+import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { ArtemisConfig } from "../config.ts";
@@ -24,7 +25,7 @@ import { AGENT_VERSION, BugReportResultSchema, BugReportSchema, CATALOG_VERSION,
 import { newIssueUrl } from "./fallback.ts";
 import { fingerprintOf, normalizeError } from "./fingerprint.ts";
 import { createRedaction, domainsFrom, MAX_REDACT_INPUT, namesFrom, namesFromContext, type Redaction, type RedactionInput } from "./redact.ts";
-import { decisionFor, defaultBugStore, release, reserve, settle, type BugStore } from "./store.ts";
+import { addJob, decisionFor, defaultBugStore, jobsFor, release, reserve, settle, type BugStore } from "./store.ts";
 
 export const REPORT_QUESTION = "Report this bug to Built for Devs?";
 
@@ -132,17 +133,25 @@ export function reportSummary(report: BugReport, note?: string): string {
   ].join("\n");
 }
 
-/** The jobs a bug decision already names: in its summary, and in the agent's comments. */
-export function affectedJobs(decision: Record<string, unknown>): string[] {
-  const jobs: string[] = [];
-  const first = new RegExp(`^${JOBS_LINE} (.+?)\\. `, "m").exec(String(decision["summary"] ?? ""));
-  if (first) jobs.push(first[1]!);
+/** A job's key in a bug decision's affected-jobs list: the first 16 hex of its name's SHA-256. */
+export function jobKey(job: string): string {
+  return createHash("sha256").update(job).digest("hex").slice(0, 16);
+}
+
+/**
+ * The jobs a bug decision already counts, as keys: the list it was raised with (action.params.jobs),
+ * the local store's list, and the agent's own "Also seen" comments (the only record a host
+ * without a disk keeps between runs). Never read from the summary a person can edit.
+ */
+function knownJobs(decision: Record<string, unknown>, stored: readonly string[]): Set<string> {
+  const action = decision["action"] as { params?: Record<string, unknown> } | null | undefined;
+  const raised = Array.isArray(action?.params?.["jobs"]) ? (action!.params!["jobs"] as unknown[]).filter((j): j is string => typeof j === "string") : [];
   const comments = Array.isArray(decision["comments"]) ? (decision["comments"] as { body?: unknown }[]) : [];
-  for (const c of comments) {
+  const commented = comments.flatMap((c) => {
     const m = new RegExp(`^${ALSO_SEEN} (.+?)\\.$`).exec(String(c?.body ?? "").trim());
-    if (m) jobs.push(m[1]!);
-  }
-  return jobs;
+    return m ? [jobKey(m[1]!)] : [];
+  });
+  return new Set([...raised, ...stored, ...commented]);
 }
 
 /**
@@ -324,7 +333,8 @@ export class BugReporter {
     }
     const outcome: BugOutcome = { ...sent, ...held };
     try {
-      settle(this.store, fingerprint, outcome.outcome, outcome.decisionId);
+      const raisedBy = outcome.outcome === "asked" ? (report.job ?? report.skill) : undefined;
+      settle(this.store, fingerprint, outcome.outcome, outcome.decisionId, raisedBy ? [jobKey(raisedBy)] : undefined);
     } catch (err) {
       this.log("bug.store_failed", { fingerprint, error: errorMessage(err) }, "warn");
     }
@@ -370,7 +380,7 @@ export class BugReporter {
             reason: withheld
               ? "The agent hit what looks like a product bug. The full error message was withheld because it may contain private data."
               : "The agent hit what looks like a product bug. The report below has been redacted.",
-            action: { skill: REPORT_BUG_SKILL, params: { report } },
+            action: { skill: REPORT_BUG_SKILL, params: { report, jobs: report.job ?? report.skill ? [jobKey((report.job ?? report.skill)!)] : [] } },
             idempotency_key: `bug:${fingerprint}`,
             created_by: REPORT_BUG_SKILL,
           });
@@ -387,6 +397,25 @@ export class BugReporter {
       }
     }
     return { fingerprint, outcome: "drafted", issueUrl: this.draft(report, namesStripped) };
+  }
+
+  /** The job keys the local store holds for a fingerprint's decision. */
+  private storedJobs(fingerprint: string): string[] {
+    try {
+      return jobsFor(this.store.read(), fingerprint);
+    } catch (err) {
+      this.log("bug.store_failed", { fingerprint, error: errorMessage(err) }, "warn");
+      return [];
+    }
+  }
+
+  /** Adds a job to the local store's list for a fingerprint's decision. */
+  private rememberJob(fingerprint: string, decisionId: string, job: string): void {
+    try {
+      addJob(this.store, fingerprint, decisionId, jobKey(job));
+    } catch (err) {
+      this.log("bug.store_failed", { fingerprint, error: errorMessage(err) }, "warn");
+    }
   }
 
   /** The decision a recent report of this fingerprint raised, from the local store. */
@@ -410,9 +439,10 @@ export class BugReporter {
     const job = report.job ?? report.skill;
     try {
       const decision = await quiver.getDecision(decisionId);
-      const named = job !== undefined && affectedJobs(decision).includes(job);
-      if (decision.status === "pending" && job && !named && (await this.opts.quiver!.isAgentKey())) {
+      const named = job !== undefined && knownJobs(decision, this.storedJobs(fingerprint)).has(jobKey(job));
+      if (decision.status === "pending" && job && !named && (await quiver.isAgentKey())) {
         await quiver.commentDecision(decisionId, `${ALSO_SEEN} ${job}.`);
+        this.rememberJob(fingerprint, decisionId, job);
         this.log("bug.linked", { fingerprint, decision_id: decisionId, job });
       } else {
         this.log("bug.linked", { fingerprint, decision_id: decisionId, job: job ?? null, commented: false });

@@ -22,6 +22,8 @@ export interface BugRecord {
   outcome: string;
   /** The ask decision raised for it, so later runs that hit the same bug can link to it. */
   decisionId?: string;
+  /** Keys (see jobKey) of the jobs that decision counts. */
+  jobs?: string[];
 }
 
 export interface BugStore {
@@ -216,9 +218,31 @@ export function reserve(store: BugStore, fingerprint: string, now: Date, maxPerD
   return gate;
 }
 
-/** Records how a reserved report ended, and the decision it raised. */
-export function settle(store: BugStore, fingerprint: string, outcome: string, decisionId?: string): void {
-  store.update((records) => records.map((r) => (r.fingerprint === fingerprint && r.outcome === "sending" ? { ...r, outcome, ...(decisionId ? { decisionId } : {}) } : r)));
+/** Records how a reserved report ended, the decision it raised and the jobs that decision counts. */
+export function settle(store: BugStore, fingerprint: string, outcome: string, decisionId?: string, jobs?: readonly string[]): void {
+  store.update((records) =>
+    records.map((r) =>
+      r.fingerprint === fingerprint && r.outcome === "sending"
+        ? { ...r, outcome, ...(decisionId ? { decisionId } : {}), ...(jobs || r.jobs ? { jobs: [...new Set([...(r.jobs ?? []), ...(jobs ?? [])])] } : {}) }
+        : r,
+    ),
+  );
+}
+
+/** The job keys stored for a fingerprint's decision. */
+export function jobsFor(records: readonly BugRecord[], fingerprint: string): string[] {
+  return [...new Set(records.filter((r) => r.fingerprint === fingerprint).flatMap((r) => r.jobs ?? []))];
+}
+
+/** Adds a job key to the newest record of a fingerprint (setting its decision if it had none). */
+export function addJob(store: BugStore, fingerprint: string, decisionId: string, key: string): void {
+  store.update((records) => {
+    const i = records.map((r) => r.fingerprint).lastIndexOf(fingerprint);
+    if (i < 0) return records;
+    const r = records[i]!;
+    const updated: BugRecord = { ...r, decisionId: r.decisionId ?? decisionId, jobs: [...new Set([...(r.jobs ?? []), key])] };
+    return [...records.slice(0, i), updated, ...records.slice(i + 1)];
+  });
 }
 
 /** The decision a recent report of this fingerprint raised, if any. */

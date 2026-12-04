@@ -2,7 +2,7 @@
 // decision, naming every job that hit it. The fingerprint leaves the skill and job out.
 import { describe, expect, it } from "vitest";
 import { BugReportSchema } from "../src/bugs/contract.ts";
-import { affectedJobs, REPORT_QUESTION } from "../src/bugs/reporter.ts";
+import { jobKey, REPORT_QUESTION } from "../src/bugs/reporter.ts";
 import { MemoryBugStore } from "../src/bugs/store.ts";
 import type { FakeQuiver } from "../src/eval/fake-quiver.ts";
 import type { ProviderResult } from "../src/gateway/types.ts";
@@ -27,6 +27,13 @@ async function agentQuiver() {
 
 function deps(client: Awaited<ReturnType<typeof agentQuiver>>["client"], adapter: ScriptedAdapter, store: MemoryBugStore, maxPerDay = 10) {
   return { config: makeConfig({ bugReports: { mode: "ask", maxPerDay } }), quiver: client, adapterFactory: factoryFor(adapter), sink: new MemorySink(), now: fixedNow(), env: {}, bugs: { store, print: () => undefined } };
+}
+
+/** The jobs a person reading the decision sees: the summary's line, then each "Also seen" comment. */
+function affectedJobs(d: Record<string, unknown>): string[] {
+  const first = /^Jobs affected: (.+?)\. /m.exec(String(d["summary"] ?? ""));
+  const comments = Array.isArray(d["comments"]) ? (d["comments"] as { body: string }[]) : [];
+  return [...(first ? [first[1]!] : []), ...comments.flatMap((c) => /^Also seen in job (.+?)\.$/.exec(c.body)?.slice(1, 2) ?? [])];
 }
 
 const bugDecisions = (fake: FakeQuiver) => fake.decisions.filter((d) => d["question"] === REPORT_QUESTION);
@@ -81,6 +88,21 @@ describe("one decision per agent bug, across jobs", () => {
     const crashing = new ScriptedAdapter([() => { throw new TypeError("Cannot read properties of undefined (reading 'content')"); }]);
     await runJob({ job: jobNamed("social-pipeline") }, deps(client, crashing, store, 1));
     expect(bugDecisions(fake)).toHaveLength(1);
+  });
+
+  it("keeps the affected jobs as data (hashes on the decision and in the store), not read back from its text", async () => {
+    const { fake, client } = await agentQuiver();
+    const store = new MemoryBugStore();
+    for (const name of JOBS) await runJob({ job: jobNamed(name) }, deps(client, judgeCutOffTwice(), store));
+    const d = bugDecisions(fake)[0]!;
+    const params = (d["action"] as { params: Record<string, unknown> }).params;
+    expect(params["jobs"]).toEqual([jobKey("weekly-report")]);
+    expect(jobKey("weekly-report")).toMatch(/^[0-9a-f]{16}$/);
+    expect(store.read().find((r) => r.decisionId === d.id)?.jobs).toEqual(JOBS.map(jobKey));
+    // A person edits the summary: the raising job is still known, so it is not added again.
+    d["summary"] = "Edited by a person.";
+    await runJob({ job: jobNamed("weekly-report") }, { ...deps(client, judgeCutOffTwice(), new MemoryBugStore()), now: fixedNow("2026-11-28T10:00:00.000Z") });
+    expect(d["comments"]).toHaveLength(2);
   });
 
   it("never comments with a person's key, where a comment would answer the decision", async () => {
