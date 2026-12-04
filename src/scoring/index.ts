@@ -2,6 +2,7 @@
 // the dimension scores into a 0-10 score (total / max * 10) and routes by high and low.
 import { z } from "zod";
 import type { Gateway } from "../gateway/index.ts";
+import { completeWhole } from "../gateway/whole.ts";
 import { extractJson } from "../util/json.ts";
 import { rubricToText, type Rubric } from "./rubric.ts";
 
@@ -64,17 +65,39 @@ export function computeScore(rubric: Rubric, judged: z.infer<typeof JudgeSchema>
   };
 }
 
+/** The judge's first token limit: the gateway default, ample for every stock rubric with one-sentence reasons. */
+export const JUDGE_MAX_TOKENS = 8192;
+/** The most the judge is ever given, on a retry or for a very large workspace rubric. */
+export const JUDGE_MAX_TOKENS_CAP = 32_000;
+/** Generous token allowances per part of the judge's reply (one-sentence reasons, short quotes). */
+const REPLY_BASE_TOKENS = 600;
+const REPLY_TOKENS_PER_DIMENSION = 200;
+const REPLY_TOKENS_PER_LINE = 150;
+
+/** A generous upper bound on the judge's reply for a rubric, in tokens. */
+export function judgeReplyBound(rubric: Rubric): number {
+  return REPLY_BASE_TOKENS + rubric.dimensions.length * REPLY_TOKENS_PER_DIMENSION + (rubric.sureYes.length + rubric.sureNo.length) * REPLY_TOKENS_PER_LINE;
+}
+
+/** The judge's token limits for a rubric: the first call, and the one retry after a cut-off. */
+export function judgeTokenLimits(rubric: Rubric): { first: number; retry: number } {
+  const first = Math.min(JUDGE_MAX_TOKENS_CAP, Math.max(JUDGE_MAX_TOKENS, judgeReplyBound(rubric)));
+  return { first, retry: Math.min(JUDGE_MAX_TOKENS_CAP, first * 2) };
+}
+
+export const JUDGE_SYSTEM = [
+  "You score one marketing deliverable against a rubric. Score each dimension 0 to 5 from the deliverable alone.",
+  "Check every sure-yes and sure-no line. Quote evidence for any sure-no hit.",
+  "Keep it short: each reason is one sentence of at most 25 words, evidence is a quote of at most 20 words (empty when there is no hit), biggest_reason is one sentence, and shape answers the rubric's shape prompt in at most three sentences.",
+  'Reply with JSON only: {"dimensions":[{"name":"","score":0,"reason":""}],"sure_yes":[{"line":"","pass":true}],"sure_no":[{"line":"","hit":false,"evidence":""}],"biggest_reason":"","shape":""}',
+].join("\n");
+
 export async function scoreOutput(opts: {
   gateway: Gateway;
   rubric: Rubric;
   output: string;
   audience?: unknown;
 }): Promise<ScoreResult> {
-  const system = [
-    "You score one marketing deliverable against a rubric. Score each dimension 0 to 5 from the deliverable alone.",
-    "Check every sure-yes and sure-no line. Quote evidence for any sure-no hit.",
-    'Reply with JSON only: {"dimensions":[{"name":"","score":0,"reason":""}],"sure_yes":[{"line":"","pass":true}],"sure_no":[{"line":"","hit":false,"evidence":""}],"biggest_reason":"","shape":""}',
-  ].join("\n");
   const user = [
     rubricToText(opts.rubric),
     opts.audience ? `Audience:\n${JSON.stringify(opts.audience, null, 2)}` : "",
@@ -82,13 +105,18 @@ export async function scoreOutput(opts: {
   ]
     .filter(Boolean)
     .join("\n\n");
-  const res = await opts.gateway.complete({
-    tier: "judge",
-    purpose: "score",
-    system,
-    messages: [{ role: "user", content: [{ type: "text", text: user }] }],
-    maxTokens: 2048,
-  });
+  const limits = judgeTokenLimits(opts.rubric);
+  const res = await completeWhole(
+    opts.gateway,
+    {
+      tier: "judge",
+      purpose: "score",
+      system: JUDGE_SYSTEM,
+      messages: [{ role: "user", content: [{ type: "text", text: user }] }],
+      maxTokens: limits.first,
+    },
+    { step: "scoring step", retryMaxTokens: limits.retry },
+  );
   const judged = JudgeSchema.parse(extractJson(res.text));
   return computeScore(opts.rubric, judged);
 }

@@ -8,6 +8,7 @@ import { z } from "zod";
 import type { ArtemisConfig } from "../config.ts";
 import { Gateway, type AdapterFactory } from "../gateway/index.ts";
 import { createRedactor } from "../gateway/redact.ts";
+import { completeWhole } from "../gateway/whole.ts";
 import { agentLoop } from "../runner/loop.ts";
 import { skillSections } from "../runner/prompt.ts";
 import { buildRegistry } from "../runner/tools.ts";
@@ -140,9 +141,12 @@ export async function evalSkill(skillName: string, opts: EvalOptions): Promise<S
   return { skill: skillName, cases: results, costUsd: gateway.costUsd, passed };
 }
 
+/** The grader's token limit (the gateway default); one retry doubles it. */
+const GRADE_MAX_TOKENS = 8192;
+
 async function grade(gateway: Gateway, c: EvalCase, transcript: string): Promise<AssertionResult[]> {
   if (c.assertions.length === 0) return [];
-  const res = await gateway.complete({
+  const res = await completeWhole(gateway, {
     tier: "judge",
     purpose: "eval-grade",
     system:
@@ -153,8 +157,8 @@ async function grade(gateway: Gateway, c: EvalCase, transcript: string): Promise
         content: [{ type: "text", text: `Prompt: ${c.prompt}\n\nExpected: ${c.expected_output}\n\nAssertions:\n${c.assertions.map((a, i) => `${i + 1}. ${a}`).join("\n")}\n\nTranscript:\n${transcript}` }],
       },
     ],
-    maxTokens: 2048,
-  });
+    maxTokens: GRADE_MAX_TOKENS,
+  }, { step: "grading step", retryMaxTokens: GRADE_MAX_TOKENS * 2 });
   const graded = GradeSchema.parse(extractJson(res.text)).results;
   return c.assertions.map((assertion, i) => {
     const g = graded.find((r) => r.assertion === assertion) ?? graded[i];

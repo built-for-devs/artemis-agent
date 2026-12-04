@@ -10,7 +10,7 @@ import { loggableMessages } from "./redact.ts";
 import { AnthropicAdapter } from "./providers/anthropic.ts";
 import { GoogleAdapter } from "./providers/google.ts";
 import { OPENROUTER_BASE_URL, OpenAIAdapter } from "./providers/openai.ts";
-import type { CallTrace, CompletionRequest, CompletionResult, ProviderAdapter } from "./types.ts";
+import { wasCutOff, type CallTrace, type CompletionRequest, type CompletionResult, type ProviderAdapter } from "./types.ts";
 
 export * from "./types.ts";
 
@@ -138,6 +138,7 @@ export class Gateway {
         outputTokens: res.usage.outputTokens,
         costUsd,
         ms: Date.now() - started,
+        stopReason: res.stopReason,
       };
       this.traces.push(traceRow);
       this.telemetry?.log.event("gateway.call", {
@@ -145,7 +146,7 @@ export class Gateway {
         ...(this.config.logs.content ? contentFields(req, res.text) : sizeFields(req, res.text)),
         tool_calls: res.toolCalls.map((c) => c.name),
       });
-      return { ...res, provider, model, costUsd };
+      return { ...res, provider, model, costUsd, cutOff: wasCutOff(res.stopReason) };
     };
     const result = this.telemetry
       ? await this.telemetry.span("gateway.complete", { "gen_ai.request.model": model, "artemis.tier": req.tier, "artemis.purpose": purpose }, async (span) => {
