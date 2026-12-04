@@ -1,7 +1,7 @@
 // Google Gemini adapter through @google/genai. https://ai.google.dev/gemini-api/docs/function-calling
-import { GoogleGenAI, type Content } from "@google/genai";
+import { GoogleGenAI, type Content, type GenerateContentResponseUsageMetadata } from "@google/genai";
 import { toServiceError } from "../../errors.ts";
-import type { CompletionRequest, Message, ProviderAdapter, ProviderResult } from "../types.ts";
+import type { CompletionRequest, Message, ProviderAdapter, ProviderResult, Usage } from "../types.ts";
 
 export function toGeminiContents(messages: Message[]): Content[] {
   return messages.map((m) => ({
@@ -17,6 +17,22 @@ export function toGeminiContents(messages: Message[]): Content[] {
       }
     }),
   }));
+}
+
+/**
+ * Gemini caches implicitly. promptTokenCount includes the cached part, so it is subtracted.
+ * Tool-use prompt tokens are billed as input and thinking tokens as output; both are reported
+ * apart from the prompt and candidate counts.
+ */
+export function geminiUsage(u: GenerateContentResponseUsageMetadata | undefined): Usage {
+  const prompt = u?.promptTokenCount ?? 0;
+  const cached = u?.cachedContentTokenCount;
+  const uncachedPrompt = typeof cached === "number" ? Math.max(0, prompt - cached) : prompt;
+  return {
+    inputTokens: uncachedPrompt + (u?.toolUsePromptTokenCount ?? 0),
+    outputTokens: (u?.candidatesTokenCount ?? 0) + (u?.thoughtsTokenCount ?? 0),
+    ...(typeof cached === "number" ? { cacheReadTokens: cached } : {}),
+  };
 }
 
 export class GoogleAdapter implements ProviderAdapter {
@@ -56,10 +72,7 @@ export class GoogleAdapter implements ProviderAdapter {
           name: c.name ?? "",
           input: (c.args ?? {}) as Record<string, unknown>,
         })),
-        usage: {
-          inputTokens: res.usageMetadata?.promptTokenCount ?? 0,
-          outputTokens: res.usageMetadata?.candidatesTokenCount ?? 0,
-        },
+        usage: geminiUsage(res.usageMetadata),
         stopReason: String(res.candidates?.[0]?.finishReason ?? "STOP"),
       };
     } catch (err) {

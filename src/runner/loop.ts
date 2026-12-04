@@ -33,6 +33,8 @@ export async function agentLoop(opts: LoopOptions): Promise<LoopResult> {
     const res = await opts.gateway.complete({
       tier: opts.tier ?? "draft",
       purpose: "agent-loop",
+      // Every turn resends the same tools and system prompt plus a growing history.
+      cache: true,
       system: opts.system,
       messages,
       tools: opts.registry.defs,

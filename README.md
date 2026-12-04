@@ -250,7 +250,7 @@ The config file is searched in this order: `--config`, `ARTEMIS_CONFIG`, `./arte
 | Key | Meaning |
 |---|---|
 | `quiver` | MCP endpoint (Streamable HTTP) and the agent's workspace-scoped key, sent as `Authorization: Bearer`. |
-| `models` | Provider (`anthropic`, `openai`, `google` or `openrouter`), the model for each tier (`design`, `draft`, `judge`), keys and spend caps. `review` (optional) names the reviewer `{ provider, model }`. `prices` adds or overrides USD per million tokens. A model with no price is refused, so the caps always hold. |
+| `models` | Provider (`anthropic`, `openai`, `google` or `openrouter`), the model for each tier (`design`, `draft`, `judge`), keys and spend caps. `review` (optional) names the reviewer `{ provider, model }`. `prices` adds or overrides USD per million tokens (`inputPerMTok`, `outputPerMTok`, and optionally `cacheReadPerMTok`, `cacheWritePerMTok`). A model with no price is refused, so the caps always hold. |
 | `host` | `local`, `vercel`, `netlify` or `railway`. |
 | `jobsDir` | Optional. Folder of job files, relative to the working directory. `ARTEMIS_JOBS_DIR` overrides it. Default: `jobs/` in this checkout (`dist/jobs/` when built), `./jobs` in a client repo. |
 | `scoring` | Default `high` and `low` lines. A workspace rubric's own lines win. |
@@ -536,6 +536,8 @@ Running inside this checkout is unchanged: jobs come from `jobs/` (or `dist/jobs
 ## Gateway
 
 `src/gateway/` is the only module that imports a provider SDK: `@anthropic-ai/sdk`, `openai` (also used for OpenRouter through its OpenAI-compatible base URL) and `@google/genai`. `complete({ tier, system, messages, tools })` picks the model from config. It refuses a call once the run's spend reaches `perJobUsd`, or the day's spend (Quiver's `spend("day")` plus this run) reaches `perDayUsd`, and a call that crosses either cap fails the job and raises a decision. Every call is priced from `src/gateway/prices.ts` (or `models.prices`) and traced with tokens, cost, model and duration. The reviewer is a fresh call that sees only the output and the rubric. **Adding a second provider's key moves reviews to that provider**, so that provider is billed for reviews and sees the drafts; `doctor` prints a line saying who reviews. Set `models.review` to pick the reviewer yourself.
+
+Prompt caching is on for Anthropic. Repeated parts of a run's prompt are billed at a tenth of the input price. OpenAI and Google cache automatically. Cached tokens show separately in each model call's trace and, from the release that adds run usage, in run usage. Writing to Anthropic's cache costs 1.25 times the input price once, and spend caps count both. To price a model yourself, add `cacheReadPerMTok` and `cacheWritePerMTok` to its `models.prices` entry.
 
 ## Treg data adapter
 

@@ -30,6 +30,12 @@ export interface CompletionRequest {
   model?: string;
   /** Label for the trace, e.g. "agent-loop", "score", "review". */
   purpose?: string;
+  /**
+   * Multi-turn calls that resend the same prefix (the agent loop). Anthropic marks the
+   * tools + system prefix and the latest turns for prompt caching (5-minute TTL).
+   * OpenAI and Google cache on their own and ignore this.
+   */
+  cache?: boolean;
 }
 
 export interface ToolCall {
@@ -39,8 +45,13 @@ export interface ToolCall {
 }
 
 export interface Usage {
+  /** Uncached input tokens. Total input = inputTokens + cacheReadTokens + cacheWriteTokens. */
   inputTokens: number;
   outputTokens: number;
+  /** Input tokens read from the provider's prompt cache, when it reports them. */
+  cacheReadTokens?: number;
+  /** Input tokens written to the provider's prompt cache (Anthropic only). */
+  cacheWriteTokens?: number;
 }
 
 /** What a provider adapter returns. */
@@ -81,6 +92,8 @@ export interface CallTrace {
   ms: number;
   /** The provider's stop reason, as it sent it. */
   stopReason: string;
+  cacheReadTokens?: number;
+  cacheWriteTokens?: number;
 }
 
 export interface ProviderAdapter {

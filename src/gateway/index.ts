@@ -10,7 +10,7 @@ import { loggableMessages } from "./redact.ts";
 import { AnthropicAdapter } from "./providers/anthropic.ts";
 import { GoogleAdapter } from "./providers/google.ts";
 import { OPENROUTER_BASE_URL, OpenAIAdapter } from "./providers/openai.ts";
-import { wasCutOff, type CallTrace, type CompletionRequest, type CompletionResult, type ProviderAdapter } from "./types.ts";
+import { wasCutOff, type CallTrace, type CompletionRequest, type CompletionResult, type ProviderAdapter, type Usage } from "./types.ts";
 import { summarizeUsage, type UsageEntry } from "./usage.ts";
 
 export * from "./types.ts";
@@ -97,6 +97,7 @@ export class Gateway {
     return Math.max(0, Math.min(this.perJobUsd - job, this.config.models.spend.perDayUsd - (this.daySpentUsd + job)));
   }
 
+  /** Uncached input and output; cached input is on each trace row (cacheReadTokens, cacheWriteTokens). */
   get tokens(): { input: number; output: number } {
     return this.traces.reduce(
       (acc, t) => ({ input: acc.input + t.inputTokens, output: acc.output + t.outputTokens }),
@@ -154,6 +155,7 @@ export class Gateway {
         costUsd,
         ms: Date.now() - started,
         stopReason: res.stopReason,
+        ...cacheFields(res.usage),
       };
       this.traces.push(traceRow);
       this.telemetry?.log.event("gateway.call", {
@@ -171,6 +173,8 @@ export class Gateway {
             "gen_ai.usage.output_tokens": r.usage.outputTokens,
             "artemis.cost_usd": r.costUsd,
             "gen_ai.system": provider,
+            ...(r.usage.cacheReadTokens !== undefined ? { "gen_ai.usage.cache_read_tokens": r.usage.cacheReadTokens } : {}),
+            ...(r.usage.cacheWriteTokens !== undefined ? { "gen_ai.usage.cache_write_tokens": r.usage.cacheWriteTokens } : {}),
           });
           return r;
         })
@@ -189,6 +193,14 @@ export class Gateway {
     this.adapters.set(provider, adapter);
     return adapter;
   }
+}
+
+/** Cached-token counts for the trace row, present only when the provider reported them. */
+function cacheFields(usage: Usage): Pick<CallTrace, "cacheReadTokens" | "cacheWriteTokens"> {
+  return {
+    ...(usage.cacheReadTokens !== undefined ? { cacheReadTokens: usage.cacheReadTokens } : {}),
+    ...(usage.cacheWriteTokens !== undefined ? { cacheWriteTokens: usage.cacheWriteTokens } : {}),
+  };
 }
 
 const sha256 = (s: string): string => createHash("sha256").update(s).digest("hex");

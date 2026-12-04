@@ -30,6 +30,8 @@ export type Provider = z.infer<typeof ProviderSchema>;
 const PriceSchema = z.object({
   inputPerMTok: z.number().nonnegative(),
   outputPerMTok: z.number().nonnegative(),
+  cacheReadPerMTok: z.number().nonnegative().optional(),
+  cacheWritePerMTok: z.number().nonnegative().optional(),
 });
 
 const isTimeZone = (tz: string): boolean => {
