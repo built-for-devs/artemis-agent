@@ -1,8 +1,12 @@
 // Quiver MCP tool names the agent knows, which ones it may never call, and how a job's
 // declared tool scopes map onto the tools the model sees.
 
-/** Context is read-only to the agent: these never reach the model or the client. */
-export const FORBIDDEN_TOOLS: readonly string[] = Object.freeze(["apply_context_update", "propose_context_update", "action_proposal", "restore_context_version"]);
+/**
+ * The agent never changes context itself: these never reach the model or the client.
+ * propose_context_update is not here: it only creates a proposal a person accepts or rejects
+ * in Quiver, and the model gets it only through the quiver.propose scope.
+ */
+export const FORBIDDEN_TOOLS: readonly string[] = Object.freeze(["apply_context_update", "action_proposal", "restore_context_version"]);
 
 /** Exists on the server for members; the agent never answers a decision. */
 export const NEVER_CALLED: readonly string[] = Object.freeze(["answer_decision"]);
@@ -75,6 +79,7 @@ export const QUIVER_SCOPES: Readonly<Record<string, readonly string[]>> = Object
   "quiver.metrics": ["record_metrics"],
   "quiver.visibility": ["record_visibility_run", "record_aeo_audit"],
   "quiver.memory": ["remember"],
+  "quiver.propose": ["propose_context_update"],
 });
 
 /** The skill tools the runner loads skills with (unless ARTEMIS_SKILLS_DIR names a local catalog). */

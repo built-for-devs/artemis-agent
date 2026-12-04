@@ -13,6 +13,8 @@ export const DOCUMENTED_ENV_PATHS: Readonly<Record<string, string>> = Object.fre
   ARTEMIS_HOST: "host",
   ARTEMIS_TIMEZONE: "timezone",
   ARTEMIS_WATCH_REPOS: "watch.repos",
+  ARTEMIS_PRODUCT_REPOS: "product.repos",
+  ARTEMIS_PRODUCT_SITES: "product.sites",
   DEPLOY_HOOK_SECRET: "watch.deployHookSecret",
   GITHUB_TOKEN: "connectors.github",
   LINKEDIN_TOKEN: "connectors.linkedin",

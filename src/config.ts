@@ -9,6 +9,7 @@ import { z } from "zod";
 import { relevantUnsetEnv } from "./config-env.ts";
 import { ConfigError } from "./errors.ts";
 import { isCompiled, packageRoot, runningAsDependency } from "./paths.ts";
+import { isPublicSuffix } from "./public-suffixes.ts";
 import { assertCanImport, quietTypeStrippingWarning } from "./typescript.ts";
 
 const missingEnv = new Set<string>();
@@ -80,6 +81,17 @@ const RepoSchema = z
   .regex(/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/, "repos are owner/name")
   .refine((r) => !r.includes(".."), "repos must not contain ..");
 
+/** A bare domain such as acme.dev or docs.acme.dev; a URL or a trailing dot is trimmed to its host first. */
+const SiteSchema = z.preprocess(
+  (v) => (typeof v === "string" ? v.trim().toLowerCase().replace(/^https?:\/\//, "").replace(/[/?#].*$/, "").replace(/\.$/, "") : v),
+  z
+    .string()
+    .regex(/^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/, "sites are domains such as acme.dev")
+    .refine((d) => !isPublicSuffix(d), {
+      message: "this is a shared host or a public suffix (such as vercel.app or co.uk), so anyone can have a site under it; use your own domain, such as acme.vercel.app or acme.co.uk",
+    }),
+);
+
 const GovernanceSchema = z.object({
   kind: z.literal("swytchcode"),
   url: z.url(),
@@ -105,6 +117,16 @@ export const ConfigSchema = z.object({
       siteRepos: z.array(RepoSchema).default([]),
       branch: z.string().min(1).default("main"),
       deployHookSecret: z.string().min(16, "deployHookSecret must be at least 16 characters").optional(),
+    })
+    .prefault({}),
+  /**
+   * Product repos (owner/name) the model may read with the repo.read tools; needs connectors.github.
+   * sites: the client's own domains. A run with repo.read may fetch_page only these (and their subdomains).
+   */
+  product: z
+    .object({
+      repos: z.array(RepoSchema).default([]),
+      sites: z.array(SiteSchema).default([]),
     })
     .prefault({}),
   connectors: z

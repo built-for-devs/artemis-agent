@@ -6,8 +6,8 @@ import { buildRegistry } from "../src/runner/tools.ts";
 import { loadSkill } from "../src/skills/loader.ts";
 import { fakeQuiver, LOCAL, makeConfig } from "./helpers.ts";
 
-describe("context is read-only to the agent", () => {
-  it("the client never lists apply_context_update, propose_context_update or action_proposal", async () => {
+describe("the agent never changes context itself", () => {
+  it("the client never lists apply_context_update, action_proposal or restore_context_version", async () => {
     const { client } = await fakeQuiver();
     const server = await client.serverToolNames();
     for (const t of FORBIDDEN_TOOLS) expect(server).toContain(t);
