@@ -95,8 +95,9 @@ export const RUNNER_TOOLS: readonly string[] = Object.freeze([
 /**
  * Tools Quiver shows only to a person's key. An Agent MCP key never lists them, so a key that
  * does is a personal key: the runner would act as that person and could answer its own decisions.
+ * propose_context_update is not one of them: Agent MCP keys may propose context changes.
  */
-export const PERSONAL_KEY_TOOLS: readonly string[] = Object.freeze(["apply_context_update", "answer_decision", "action_proposal", "restore_context_version"]);
+export const PERSONAL_KEY_TOOLS: readonly string[] = Object.freeze(["apply_context_update", "answer_decision", "action_proposal"]);
 
 /** The tools each scope needs to do its job: the write tools of a write scope; none for quiver.read. */
 export function scopeWriteTools(scope: string): readonly string[] {

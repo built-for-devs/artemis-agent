@@ -148,9 +148,22 @@ async function checkConnectors(add: CheckSink, config: ArtemisConfig, jobs: read
   }
   if (c.linkedin && !c.linkedinAuthor) add("linkedin", "author URN set", "warn", "connectors.linkedinAuthor isn't set, so posting to LinkedIn will fail. Jobs still run.");
   if (c.email && !c.emailFrom) add("email", "from address set", "warn", "connectors.emailFrom isn't set, so sending email will fail. Jobs still run.");
+  checkProductRepos(add, config);
   if (config.watch.repos.length > 0 && !config.watch.deployHookSecret && config.host !== "local") {
     add("webhook", "deploy hook secret", "warn", "Watched repos are set, but the deploy hook is off: /api/hooks/deploy answers 503. Set DEPLOY_HOOK_SECRET (16+ characters) to turn it on.");
   }
+}
+
+/**
+ * MERGE POINT (artemis-agent PR #16): replace this body with productReposStatus(config) from that
+ * PR. Until then, `product.repos` is read defensively because this branch's config has no
+ * `product` key.
+ */
+export function checkProductRepos(add: CheckSink, config: ArtemisConfig): void {
+  const repos = (config as { product?: { repos?: unknown } }).product?.repos;
+  if (!Array.isArray(repos) || repos.length === 0) return;
+  if (config.connectors.github) add("github", "product repos", "ok", `${repos.length} product repo${repos.length === 1 ? "" : "s"} set, and GITHUB_TOKEN is set`);
+  else add("github", "product repos", "warn", "Product repos are set but GITHUB_TOKEN isn't; product-sync will skip. Set GITHUB_TOKEN (read-only) to turn it on.");
 }
 
 /** Resume jobs paused for a service that now passes. A paused carry-out connector resumes only once its key was checked. */

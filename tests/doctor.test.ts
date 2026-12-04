@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { doctor, doctorExitCode, formatChecks, type Check } from "../src/commands/doctor.ts";
+import { checkProductRepos, doctor, doctorExitCode, formatChecks, type Check } from "../src/commands/doctor.ts";
 import { PERSONAL_KEY_MESSAGE } from "../src/commands/doctor-quiver.ts";
+import type { CheckLevel } from "../src/commands/doctor-checks.ts";
 import { defineJob, type JobDefinition } from "../src/job.ts";
 import { agentQuiver, doctorFetch, fakeQuiver, makeConfig, workspace } from "./helpers.ts";
 
@@ -189,5 +190,25 @@ describe("doctor: host, CRON_SECRET and timeouts", () => {
     expect(by(pro, "job timeouts")).toEqual([expect.objectContaining({ level: "fail", detail: expect.stringMatching(/^long may run 900 s, but Vercel Enterprise stops functions at 800 s/) })]);
     const local = await run(makeConfig(), STOCK);
     expect(by(local, "job timeouts")).toEqual([]);
+  });
+});
+
+describe("doctor: product repos (until PR #16's productReposStatus is wired in)", () => {
+  it("warns when product repos are set without a GitHub token, and says nothing when none are set", () => {
+    const lines: [string, CheckLevel, string][] = [];
+    const add = (_s: string, name: string, level: CheckLevel, detail: string) => lines.push([name, level, detail]);
+    checkProductRepos(add, makeConfig());
+    expect(lines).toEqual([]);
+    checkProductRepos(add, { ...makeConfig(), product: { repos: ["acme/app"] } } as ReturnType<typeof makeConfig>);
+    expect(lines[0]).toEqual(["product repos", "warn", expect.stringContaining("Product repos are set but GITHUB_TOKEN isn't; product-sync will skip")]);
+    checkProductRepos(add, { ...makeConfig({ connectors: { github: "ghp_123456789012345678901234" } }), product: { repos: ["acme/app"] } } as ReturnType<typeof makeConfig>);
+    expect(lines[1]![1]).toBe("ok");
+  });
+
+  it("does not take restore_context_version alone as a personal key", async () => {
+    const ws = workspace();
+    const { client } = await fakeQuiver({}, { ...ws, settings: { ...ws.settings, removeTools: ["apply_context_update", "answer_decision", "action_proposal"] } });
+    const checks = await run(makeConfig(), [], { client });
+    expect(checks.find((c) => c.name === "key")!.level).toBe("ok");
   });
 });
