@@ -11,8 +11,10 @@ import { AnthropicAdapter } from "./providers/anthropic.ts";
 import { GoogleAdapter } from "./providers/google.ts";
 import { OPENROUTER_BASE_URL, OpenAIAdapter } from "./providers/openai.ts";
 import type { CallTrace, CompletionRequest, CompletionResult, ProviderAdapter, Usage } from "./types.ts";
+import { summarizeUsage, type UsageEntry } from "./usage.ts";
 
 export * from "./types.ts";
+export * from "./usage.ts";
 
 export type AdapterFactory = (provider: Provider, key: string) => ProviderAdapter;
 
@@ -47,7 +49,7 @@ export interface GatewayOptions {
 export class Gateway {
   readonly traces: CallTrace[] = [];
   private readonly config: ArtemisConfig;
-  private readonly daySpentUsd: number;
+  private daySpentUsd: number;
   private readonly perJobUsd: number;
   private readonly telemetry: Telemetry | undefined;
   private readonly factory: AdapterFactory;
@@ -81,6 +83,14 @@ export class Gateway {
     this.checkCaps();
   }
 
+  /**
+   * Spend made elsewhere today since this gateway opened (a job carry-out ran), counted toward
+   * the day cap from now on. Not part of this gateway's own cost.
+   */
+  addDaySpend(usd: number): void {
+    if (Number.isFinite(usd) && usd > 0) this.daySpentUsd += usd;
+  }
+
   /** Room left under the tighter of the two caps. */
   remainingUsd(): number {
     const job = this.costUsd;
@@ -93,6 +103,11 @@ export class Gateway {
       (acc, t) => ({ input: acc.input + t.inputTokens, output: acc.output + t.outputTokens }),
       { input: 0, output: 0 },
     );
+  }
+
+  /** Model calls so far, one entry per (provider, model, tier): the run's `usage`. */
+  get usage(): UsageEntry[] {
+    return summarizeUsage(this.traces);
   }
 
   /** Providers that have a key in config. */

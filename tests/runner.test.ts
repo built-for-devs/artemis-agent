@@ -7,7 +7,7 @@ import { QuiverSkillSource, type SkillSource } from "../src/skills/loader.ts";
 import { defineJob } from "../src/job.ts";
 import { runJob } from "../src/runner/index.ts";
 import { MemorySink } from "../src/telemetry/logger.ts";
-import { CATALOG, factoryFor, fakeQuiver, finish, fixedNow, judge, makeConfig, ROOT, ScriptedAdapter, text, toolCall } from "./helpers.ts";
+import { CATALOG, doctorFetch, factoryFor, fakeQuiver, finish, fixedNow, judge, makeConfig, ROOT, ScriptedAdapter, text, toolCall } from "./helpers.ts";
 
 afterAll(() => rmSync(join(ROOT, "runs-test"), { recursive: true, force: true }));
 
@@ -56,7 +56,7 @@ describe("runner: a full run", () => {
     const run = fake.runs[0]!;
     expect(run.status).toBe("done");
     expect((run.summary as { headline: string }).headline).toBe("1 draft");
-    expect((run.summary as { produced: { kind: string }[] }).produced.map((p) => p.kind)).toEqual(["artifact", "decision"]);
+    expect((run.summary as { produced: { kind: string }[] }).produced.map((p) => p.kind)).toEqual(["artifact", "artifact", "decision"]);
     // Logs carry the run id, never the Quiver key.
     expect(sink.lines.every((l) => !l.includes("qk_agent_secret_123"))).toBe(true);
     expect(sink.records().some((r) => r["event"] === "span" && r["name"] === "job demo-post-job")).toBe(true);
@@ -106,7 +106,7 @@ describe("runner: a full run", () => {
     ]);
     const out = await runJob({ job }, deps(client, adapter));
     expect(out.finding?.noted[0]).toEqual({ metric: "search clicks, 28d", value: 18, delta: 1, range: "unusual" });
-    expect(out.finding?.noted[1]?.range).toBe("not established");
+    expect(out.finding?.noted[1]).toMatchObject({ range: "not established" });
     expect(fake.seen.get("listening")).toEqual(["m1", "m2"]);
   });
 
@@ -232,7 +232,7 @@ describe("runner: skill loading failures", () => {
     expect(second.fake.decisions.map((d) => d["question"])).toEqual([SKILLS_UNAVAILABLE]);
     // doctor resumes the job once Quiver serves the skill tools.
     second.fake.failures.delete("get_skill");
-    const checks = await doctor(makeConfig(), [postJob], { connectQuiver: async () => second.client, env: {}, which: () => true });
+    const checks = await doctor(makeConfig(), [postJob], { fetch: doctorFetch(), connectQuiver: async () => second.client, env: {}, which: () => true });
     expect(checks.find((c) => c.name === "resumed demo-post-job")).toBeTruthy();
     expect(second.fake.paused.size).toBe(0);
   });
@@ -335,7 +335,7 @@ describe("runner: auth failures", () => {
     expect(out.status).toBe("failed");
     expect(adapter.requests).toHaveLength(0);
     expect(fake.runs[0]).toMatchObject({ status: "failed", failed_step: "start" });
-    expect(String(fake.decisions[0]!["question"])).toMatch(/spend/);
+    expect(fake.decisions[0]).toMatchObject({ type: "pick_one", summary: expect.stringMatching(/spend/) });
   });
 
   it("reads today's spend with Quiver's period name", async () => {

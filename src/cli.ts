@@ -5,7 +5,7 @@ import { join, resolve } from "node:path";
 import { Command } from "commander";
 import { handleCliCrash } from "./bugs/crash.ts";
 import { BugReporter } from "./bugs/reporter.ts";
-import { doctor, formatChecks } from "./commands/doctor.ts";
+import { doctor, doctorExitCode, formatChecks } from "./commands/doctor.ts";
 import { formatBugPreview, lastBugReport, sendBugReport } from "./commands/report-bug.ts";
 import { findRunLog, followLog, printLog } from "./commands/logs.ts";
 import { buildReport, formatReport } from "./commands/report.ts";
@@ -31,12 +31,13 @@ const config = () => loadConfig(program.opts<{ config?: string }>().config);
 
 program
   .command("doctor")
-  .description("check config, Quiver, provider keys, Treg, connectors, skills, host tooling and telemetry")
+  .description("check what the jobs need: config, Quiver key and context, model keys, Treg, connectors, skills, host and telemetry (exits 1 only on FAIL)")
   .action(async () => {
     const cfg = await config();
     const checks = await doctor(cfg, [...(await loadJobs(jobsDirFor(cfg))).values()], { connectQuiver: () => connectQuiver(cfg) });
     out(formatChecks(checks));
-    process.exitCode = checks.every((c) => c.ok) ? 0 : 1;
+    // Only FAIL lines (a loaded job can't run) fail doctor; WARN lines don't.
+    process.exitCode = doctorExitCode(checks);
   });
 
 program
@@ -60,7 +61,7 @@ program
   .action(async (job: string, opts: { force?: boolean; audience?: string }) => {
     const force = Boolean(opts.force) || process.env["FORCE"] === "1";
     const outcome = await runNamedJob(await config(), job, { force, ...(opts.audience ? { audience: opts.audience } : {}) });
-    out(JSON.stringify({ status: outcome.status, run_id: outcome.runId, reason: outcome.reason ?? null, finding: outcome.finding ?? null }, null, 2));
+    out(JSON.stringify({ status: outcome.status, run_id: outcome.runId, reason: outcome.reason ?? null, finding: outcome.finding ?? null, usage: outcome.usage }, null, 2));
     process.exitCode = outcome.status === "failed" ? 1 : 0;
   });
 
@@ -91,9 +92,10 @@ program
   .command("report")
   .description("agreement between recommendations and answers, lowest-scoring skills, spend")
   .action(async () => {
-    const quiver = await connectQuiver(await config());
+    const cfg = await config();
+    const quiver = await connectQuiver(cfg);
     try {
-      out(formatReport(await buildReport(quiver)));
+      out(formatReport(await buildReport(quiver, { logsDir: resolve(cfg.logs.dir) })));
     } finally {
       await quiver.close();
     }

@@ -140,7 +140,8 @@ export const ConfigSchema = z.object({
       maxPerDay: z.number().int().min(0).max(100).default(10),
     })
     .prefault({}),
-  vercel: z.object({ plan: z.enum(["hobby", "pro"]).default("hobby") }).prefault({}),
+  /** Enterprise gets Pro's limits here: Enterprise allows at least Pro's cron frequency and function length. */
+  vercel: z.object({ plan: z.enum(["hobby", "pro", "enterprise"]).default("hobby") }).prefault({}),
   timezone: z.string().refine(isTimeZone, "timezone must be an IANA zone such as Europe/Dublin").default("UTC"),
 });
 

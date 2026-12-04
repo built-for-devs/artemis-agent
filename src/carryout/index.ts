@@ -21,6 +21,7 @@ import type { RunLog } from "../telemetry/logger.ts";
 import { RateLimitStop, withBackoff, type Sleep } from "./backoff.ts";
 import { attemptMs, completionMs, DEFAULT_CALL_TIMEOUT_MS, worstCaseMs } from "./budget.ts";
 import { completeWithRetry, retryWrite } from "./complete.ts";
+import { stepLabel } from "../runner/failure.ts";
 import { ACK_SKILL, planFor, RESUME_SKILL, type CarryPlan } from "./route.ts";
 
 export interface CarryoutDeps {
@@ -43,6 +44,10 @@ export interface CarryoutDeps {
   rerunMs?: (skill: string) => number;
   /** Connector results already obtained, by decision id; shared across cycles in a long-lived process. */
   results?: Map<string, OutboundResult>;
+  /** Runs a job now, forced (a failed run's "Retry now"), with the failed run's inputs and audience. */
+  runJob?: (job: string, replay: { inputs?: Record<string, unknown>; audience?: string }) => Promise<{ status: "done" | "failed" | "refused"; reason?: string; nothingNew?: string }>;
+  /** Worst-case time of running a job (its timeout). */
+  jobMs?: (job: string) => number;
 }
 
 export interface CarryoutSummary {
@@ -65,6 +70,11 @@ const DEFAULT_RERUN_MS = 600_000;
 /** The job name a connector is paused under (Quiver job names are lowercase slugs, no colon). */
 export function connectorJob(connector: ConnectorName): string {
   return `carryout-${connector}`;
+}
+
+/** The run-state source recording which jobs a run-failure decision already retried. */
+export function retrySource(decisionId: string): string {
+  return `retry:decision-${decisionId.toLowerCase().replace(/[^a-z0-9_.-]/g, "-")}`.slice(0, 128);
 }
 
 /** The run-state source holding a decision's outbound marker (Quiver sources are lowercase slugs). */
@@ -98,9 +108,12 @@ class Cycle {
   private readonly results: Map<string, OutboundResult>;
   private readonly callMs: number;
   private readonly deps: CarryoutDeps;
+  /** The whole cycle's time, from start to deadline. */
+  private readonly budgetMs: number;
 
   constructor(deps: CarryoutDeps) {
     this.deps = deps;
+    this.budgetMs = deps.deadline ? deps.deadline.getTime() - deps.now().getTime() : Number.POSITIVE_INFINITY;
     this.results = deps.results ?? new Map();
     this.callMs = deps.callTimeoutMs ?? DEFAULT_CALL_TIMEOUT_MS;
   }
@@ -116,7 +129,7 @@ class Cycle {
   }
 
   private estimates() {
-    return { callTimeoutMs: this.callMs, rerunMs: this.deps.rerunMs ?? (() => DEFAULT_RERUN_MS) };
+    return { callTimeoutMs: this.callMs, rerunMs: this.deps.rerunMs ?? (() => DEFAULT_RERUN_MS), ...(this.deps.jobMs ? { jobMs: this.deps.jobMs } : {}) };
   }
 
   /** Connectors paused by an earlier auth failure stay stopped until doctor or an answer resumes them. */
@@ -175,10 +188,11 @@ class Cycle {
     this.summary.newDecisions.push(id);
   }
 
-  private async complete(d: Decision, extra: { resultUrl?: string } = {}): Promise<boolean> {
-    const note = waitNote(d, this.deps.now());
+  private async complete(d: Decision, extra: { resultUrl?: string; note?: string } = {}): Promise<boolean> {
+    const waited = waitNote(d, this.deps.now());
+    const note = [extra.note, waited].filter(Boolean).join(" ") || undefined;
     const ok = await completeWithRetry(
-      { id: d.id, ...extra, ...(note ? { note } : {}) },
+      { id: d.id, ...(extra.resultUrl ? { resultUrl: extra.resultUrl } : {}), ...(note ? { note } : {}) },
       { quiver: this.deps.quiver, sleep: this.deps.sleep, log: this.deps.log, canWait: this.canWait(null) },
     );
     if (ok) this.results.delete(d.id);
@@ -209,6 +223,16 @@ class Cycle {
           if (await this.complete(d, res.resultUrl ? { resultUrl: res.resultUrl } : {})) this.summary.done.push(d.id);
           return true;
         }
+        case "retry_job":
+          await this.retryJobs(d, plan, span);
+          return true;
+        case "pause_job": {
+          const jobs = await this.sharedJobs(d, plan.job);
+          const why = `${plan.step ? `The ${stepLabel(plan.step)} step failed` : "A run failed"}; paused from Quiver's decision "${d.question}". Resume it when the cause is fixed.`.slice(0, 500);
+          for (const job of jobs) await this.deps.quiver.pauseJob(job, why);
+          if (await this.complete(d, { note: `Paused ${jobs.join(", ")}.` })) this.summary.done.push(d.id);
+          return true;
+        }
         case "report_bug": {
           if (!this.deps.reportBug) {
             await this.fail(d, "bug reporting is not available in this carry-out");
@@ -224,6 +248,96 @@ class Cycle {
       }
     } catch (err) {
       return this.onError(d, plan, err);
+    }
+  }
+
+  /** What a person runs instead when carry-out can't retry a job. */
+  private static byHand(job: string, why: string): string {
+    return `${why} Run it by hand: npm run run -- ${job} --force (or call the job's cron URL with ?force=1).`;
+  }
+  /** The decision's own job, plus every other job whose failed run linked to the same decision. */
+  private async sharedJobs(d: Decision, job: string): Promise<string[]> {
+    const runs = await this.deps.quiver.listRuns({ status: "failed", limit: 100 }).catch((err: unknown) => {
+      this.deps.log?.event("carryout.list_runs_failed", { decision_id: d.id, error: errorMessage(err) }, "warn");
+      return [];
+    });
+    const linked = runs
+      .filter((r) => {
+        const produced = (r["summary"] as { produced?: unknown } | null | undefined)?.produced;
+        return Array.isArray(produced) && produced.some((p) => (p as { kind?: unknown; id?: unknown })?.kind === "decision" && (p as { id?: unknown }).id === d.id);
+      })
+      .map((r) => String(r["job"] ?? ""))
+      .filter(Boolean);
+    return [...new Set([job, ...linked])];
+  }
+
+  /**
+   * Retry now: run each job that failed this way, forced. A job already retried for this decision
+   * (recorded in Quiver's run state, so it holds across cycles and instances) is not run again. A
+   * job that doesn't fit the time left waits for the next cycle and the decision stays answered;
+   * one longer than any cycle on this plan gets a comment saying how to run it by hand. The
+   * decision closes once every job has had its attempt.
+   */
+  private async retryJobs(d: Decision, plan: Extract<CarryPlan, { kind: "retry_job" }>, span: NonNullable<CarryoutDeps["span"]>): Promise<void> {
+    const { quiver, log } = this.deps;
+    if (!this.deps.runJob) {
+      await this.fail(d, "retrying a job is not available in this carry-out");
+      return;
+    }
+    const source = retrySource(d.id);
+    const jobs = await this.sharedJobs(d, plan.job);
+    let done: string[];
+    try {
+      done = (await quiver.lastSeen(source, jobs)).seen;
+    } catch (err) {
+      // Without the record a job could run twice; wait for the next cycle.
+      this.leave([d], `run state unreadable: ${errorMessage(err)}`);
+      return;
+    }
+    const lines: string[] = [];
+    const byHand: string[] = [];
+    let waiting = false;
+    for (const name of jobs.filter((j) => !done.includes(j))) {
+      const need = (this.deps.jobMs?.(name) ?? DEFAULT_RERUN_MS) + completionMs(this.callMs);
+      const replay = name === plan.job ? { ...(plan.inputs ? { inputs: plan.inputs } : {}), ...(plan.audience ? { audience: plan.audience } : {}) } : {};
+      if (name === plan.job && !plan.replayable) {
+        byHand.push(Cycle.byHand(name, "This run was started by an event too large to keep on the decision, so carry-out can't replay it."));
+      } else if (need > this.budgetMs) {
+        byHand.push(Cycle.byHand(name, "This job is too long to retry from carry-out on this plan."));
+      } else if (this.remainingMs() < need) {
+        waiting = true;
+        continue;
+      } else {
+        lines.push(await this.retryOne(d, name, replay, span));
+      }
+      await quiver.markSeen(source, [name]);
+    }
+    for (const message of byHand) {
+      log?.event("carryout.retry_by_hand", { decision_id: d.id, message }, "warn");
+      await quiver.commentDecision(d.id, message).catch((err: unknown) => log?.event("carryout.comment_failed", { decision_id: d.id, error: errorMessage(err) }, "warn"));
+    }
+    log?.event("carryout.retried", { decision_id: d.id, results: lines, by_hand: byHand.length, waiting });
+    if (waiting) {
+      this.leave([d], "deadline: a job's retry does not fit in the lock time left; it runs next cycle");
+      return;
+    }
+    const earlier = done.length > 0 ? [`${done.join(", ")} retried in an earlier cycle`] : [];
+    const note = [...(lines.length + earlier.length > 0 ? [`Retried: ${[...lines, ...earlier].join("; ")}.`] : []), ...byHand].join(" ").slice(0, 2000);
+    const closed = await this.complete(d, { note });
+    if (closed) (lines.length > 0 || earlier.length > 0 ? this.summary.done : this.summary.declined).push(d.id);
+  }
+
+  private async retryOne(d: Decision, name: string, replay: { inputs?: Record<string, unknown>; audience?: string }, span: NonNullable<CarryoutDeps["span"]>): Promise<string> {
+    try {
+      const res = await span("carryout.retry", { "artemis.decision_id": d.id, "artemis.job": name }, () => this.deps.runJob!(name, replay));
+      if (res.status === "refused") return `${name} was not retried (${res.reason ?? "refused"})`;
+      if (res.status === "failed") return `${name} ran again and failed (${res.reason ?? "see its run"})`;
+      return res.nothingNew ? `${name} ran again and found nothing to do (${res.nothingNew.replace(/\.$/, "")})` : `${name} ran again and finished`;
+    } catch (err) {
+      const cause = rootCause(err);
+      if (cause instanceof QuiverUnreachableError || (cause instanceof AuthError && cause.service === "quiver")) throw cause;
+      if (cause instanceof SpendCapError) throw cause;
+      return `${name} could not be retried (${errorMessage(cause)})`;
     }
   }
 
