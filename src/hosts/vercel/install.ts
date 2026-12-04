@@ -70,8 +70,12 @@ export function scheduleName(job: string): string {
 
 const SCHEDULE_PREFIX = "artemis-";
 
-/** A legacy cron an earlier install wrote: every cron it wrote targets /api/cron/<job>. */
-const ourCron = (path: unknown): boolean => typeof path === "string" && path.startsWith(CRON_PATH);
+/**
+ * A legacy cron an earlier install wrote: exactly /api/cron/<name>, no query, where <name> is
+ * carryout or a job this install knows. Every other cron, even one under /api/cron/, is the user's.
+ */
+const ourCron = (path: unknown, known: ReadonlySet<string>): boolean =>
+  typeof path === "string" && path.startsWith(CRON_PATH) && known.has(path.slice(CRON_PATH.length));
 
 /** A schedule this install owns: an artemis-<job> name whose target is exactly /api/cron/<job>. */
 const ourSchedule = (name: string, s: VercelSchedule): boolean => name.startsWith(SCHEDULE_PREFIX) && s.path === `${CRON_PATH}${name.slice(SCHEDULE_PREFIX.length)}`;
@@ -107,14 +111,17 @@ export function vercelPlan(
   const plan = emptyPlan();
   let json: VercelJson = {};
   if (opts.current) json = JSON.parse(opts.current) as VercelJson;
+  const jobList = [...jobs];
+  const known = new Set(["carryout", ...jobList.map((j) => j.name)]);
   const oldCrons = json.crons ?? [];
-  const otherCrons = oldCrons.filter((c) => !ourCron(c.path));
+  const convertedCrons = oldCrons.filter((c) => ourCron(c.path, known));
+  const otherCrons = oldCrons.filter((c) => !ourCron(c.path, known));
   const otherSchedules = Object.fromEntries(Object.entries(json.schedules ?? {}).filter(([name, s]) => !ourSchedule(name, s)));
   const schedules: Record<string, VercelSchedule> = {};
   const limit = vercelFunctionLimitSec(config.vercel.plan);
   const planName = PLAN_NAMES[config.vercel.plan];
   if (!opts.uninstall) {
-    for (const entry of scheduledEntries(config, jobs, { hostedOnly: true })) {
+    for (const entry of scheduledEntries(config, jobList, { hostedOnly: true })) {
       const fitted = fitToPlan(config, entry.name, entry.schedule);
       if (fitted.note) plan.notes.push(fitted.note);
       if (!fitted.schedule) continue;
@@ -124,13 +131,16 @@ export function vercelPlan(
       }
       schedules[name] = { schedule: toCron(fitted.schedule), timezone: config.timezone, path: `${CRON_PATH}${entry.name}`, requestMethod: "GET" };
     }
-    for (const job of jobs) {
+    for (const job of jobList) {
       if (job.schedule && !job.hosted) plan.notes.push(`${job.name} has hosted: false and runs on local or Railway, not Vercel`);
       if (job.hosted && job.timeoutSec > limit) plan.notes.push(`${job.name} may run ${job.timeoutSec} s, but Vercel ${planName} stops functions at ${limit} s. Lower its timeoutSec to ${limit} or less, or set the plan to pro if the team is on Pro`);
     }
-    if (oldCrons.some((c) => ourCron(c.path))) plan.notes.push("converted the crons an earlier install wrote to Vercel Schedules; each job is scheduled once");
+    if (convertedCrons.length > 0) {
+      const n = convertedCrons.length;
+      plan.notes.push(`converted ${n} cron${n === 1 ? "" : "s"} an earlier install wrote (${convertedCrons.map((c) => c.path).join(", ")}) to Vercel Schedules; each job is scheduled once, and your other crons are kept`);
+    }
     plan.notes.push(`schedules run in ${config.timezone}, daylight saving included; re-run install only when jobs or the timezone change`);
-    plan.notes.push("set CRON_SECRET (32+ characters: openssl rand -hex 32) in the Vercel project; the handler rejects calls without it");
+    plan.notes.push("set CRON_SECRET (32+ characters: openssl rand -hex 32) in the Vercel project, then redeploy; the handler rejects calls without it");
   }
   const maxDuration = limit;
   // A client repo has nothing to build: Node strips the types of its config and jobs at runtime.

@@ -45,7 +45,7 @@ Re-run install when jobs, the plan or the timezone change. Installing again neve
 
 ### From Cron Jobs to Schedules
 
-Earlier versions wrote legacy `crons` entries in UTC. Install now converts the `crons` entries it wrote (paths under `/api/cron/`) to `schedules`, in the same change, so no job runs twice. Crons you added yourself are kept.
+Earlier versions wrote legacy `crons` entries in UTC. Install now converts the `crons` entries it wrote to `schedules`, in the same change, so no job runs twice. A cron counts as one it wrote only when its path is exactly `/api/cron/<name>`, with no query, and `<name>` is `carryout` or one of your jobs. Every other cron is kept on install and uninstall, including your own `/api/cron/...` entries.
 
 Each schedule targets the job's route (a `path` target) with `GET`, not a private function. The one route serves every job, and Vercel sends `CRON_SECRET` to path targets as a Bearer token, which the handler checks. That also lets you call a job by hand (below).
 

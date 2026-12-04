@@ -17,7 +17,7 @@ import type { SkillEntry } from "../skills/contract.ts";
 import { LocalSkillSource, skillSourceFor, type SkillSource } from "../skills/loader.ts";
 import { sendTestSpan, telemetryMode } from "../telemetry/index.ts";
 import { TREG_SCOPES } from "../runner/tools.ts";
-import { makeCheck, scrubSecrets, type Check, type CheckSink } from "./doctor-checks.ts";
+import { makeCheck, originOf, otlpHeaderValues, scrubSecrets, type Check, type CheckSink } from "./doctor-checks.ts";
 import { checkCronSecret, checkHostedTimeouts, checkHostTooling } from "./doctor-host.ts";
 import { checkModels } from "./doctor-models.ts";
 import { checkJobTools, checkKeyKind, checkWorkspace } from "./doctor-quiver.ts";
@@ -52,7 +52,7 @@ export async function doctor(config: ArtemisConfig, jobs: JobDefinition[], deps:
   const checks: Check[] = [makeCheck("config", "config", "ok", `loaded: host ${config.host}, timezone ${config.timezone}, ${jobs.length} job${jobs.length === 1 ? "" : "s"}`)];
   const env = deps.env ?? process.env;
   // No line doctor prints may hold any part of a secret, even from an error message.
-  const secrets = [...secretsOf(config), ...Object.values(config.models.keys).filter((k): k is string => Boolean(k)), env["CRON_SECRET"] ?? ""];
+  const secrets = [...secretsOf(config), ...Object.values(config.models.keys).filter((k): k is string => Boolean(k)), env["CRON_SECRET"] ?? "", ...otlpHeaderValues(env)];
   const add: CheckSink = (service, name, level, detail) => checks.push(makeCheck(service, name, level, scrubSecrets(detail, secrets)));
   const fetchFn: FetchLike = deps.fetch ?? ((input, init) => fetch(input, init));
 
@@ -98,7 +98,7 @@ export async function doctor(config: ArtemisConfig, jobs: JobDefinition[], deps:
   const mode = telemetryMode(deps.env);
   if (mode === "otlp") {
     const res = await (deps.testSpan ?? (() => sendTestSpan()))();
-    if (res.ok) add("telemetry", "OTLP endpoint", "ok", `accepted a test span: ${env["OTEL_EXPORTER_OTLP_ENDPOINT"] ?? ""}`);
+    if (res.ok) add("telemetry", "OTLP endpoint", "ok", `accepted a test span: ${originOf(env["OTEL_EXPORTER_OTLP_ENDPOINT"])}`);
     else add("telemetry", "OTLP endpoint", "warn", `didn't accept a test span (${res.error ?? "failed"}). Jobs run, but their traces won't arrive. Check OTEL_EXPORTER_OTLP_ENDPOINT.`);
   } else {
     add("telemetry", "mode", "ok", config.host === "local" || config.host === "railway" ? `local: ${config.logs.dir}/<job>/<run_id>.jsonl` : "local: stdout (host log stream)");

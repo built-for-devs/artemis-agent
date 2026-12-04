@@ -48,3 +48,30 @@ export function formatChecks(checks: readonly Check[]): string {
 export function doctorExitCode(checks: readonly Check[]): number {
   return checks.some((c) => c.level === "fail") ? 1 : 0;
 }
+
+/** Only the scheme, host and port of a URL: never its credentials, path or query. */
+export function originOf(url: string | undefined): string {
+  if (!url) return "";
+  try {
+    return new URL(url).origin;
+  } catch {
+    return "(not a valid URL)";
+  }
+}
+
+/** The values in OTEL_EXPORTER_OTLP_HEADERS (k=v,k2=v2), raw and URL-decoded, to scrub from output. */
+export function otlpHeaderValues(env: NodeJS.ProcessEnv): string[] {
+  const raw = env["OTEL_EXPORTER_OTLP_HEADERS"];
+  if (!raw) return [];
+  return raw.split(",").flatMap((pair) => {
+    const value = pair.slice(pair.indexOf("=") + 1).trim();
+    if (!pair.includes("=") || value === "") return [];
+    let decoded = value;
+    try {
+      decoded = decodeURIComponent(value);
+    } catch {
+      // keep the raw value
+    }
+    return decoded === value ? [value] : [value, decoded];
+  });
+}

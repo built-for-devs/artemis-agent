@@ -3,6 +3,7 @@ import { checkProductRepos, doctor, doctorExitCode, formatChecks, type Check } f
 import { PERSONAL_KEY_MESSAGE } from "../src/commands/doctor-quiver.ts";
 import type { CheckLevel } from "../src/commands/doctor-checks.ts";
 import { defineJob, type JobDefinition } from "../src/job.ts";
+import { QuiverToolError } from "../src/errors.ts";
 import { agentQuiver, doctorFetch, fakeQuiver, makeConfig, workspace } from "./helpers.ts";
 
 const ANTHROPIC_KEY = "sk-ant-test-key-0000000000";
@@ -270,5 +271,51 @@ describe("doctor review fixes", () => {
     expect(by(checks, "model key").find((c) => c.service === "google")).toMatchObject({ level: "warn", detail: expect.stringContaining("No job uses Google") });
     const main = await run(makeConfig({ models: { keys: { anthropic: ANTHROPIC_KEY } } }), [], { fetch: doctorFetch(undefined, 401) });
     expect(by(main, "model key")[0]!.level).toBe("fail");
+  });
+});
+
+describe("doctor internal review fixes", () => {
+  const failingContext = (client: Awaited<ReturnType<typeof agentQuiver>>["client"], message: string) =>
+    new Proxy(client, {
+      get(target, prop) {
+        if (prop === "getContext") return async () => { throw new QuiverToolError("get_context", message); };
+        const value = Reflect.get(target, prop, target) as unknown;
+        return typeof value === "function" ? (value as (...a: unknown[]) => unknown).bind(target) : value;
+      },
+    });
+
+  it("fails on missing context only when the error says so, and warns with the reason otherwise", async () => {
+    const { client } = await agentQuiver();
+    const none = await run(makeConfig(), STOCK, { client: failingContext(client, "No active context version found. Complete onboarding at /setup first.") });
+    expect(by(none, "marketing context")[0]).toMatchObject({ level: "fail", detail: expect.stringContaining("Quiver has no marketing context yet") });
+    const other = await agentQuiver();
+    const busy = await run(makeConfig(), STOCK, { client: failingContext(other.client, "rate limited, try again in 30 s") });
+    expect(by(busy, "marketing context")[0]).toMatchObject({ level: "warn", detail: expect.stringMatching(/^couldn't read the marketing context: .*rate limited/) });
+  });
+
+  it("prints only the OTLP endpoint's origin and scrubs the OTLP header values", async () => {
+    const env = { OTEL_EXPORTER_OTLP_ENDPOINT: "https://user:pw@otel.example.com:4318/v1/traces?token=abc", OTEL_EXPORTER_OTLP_HEADERS: "x-honeycomb-team=HCSECRETVALUE123,other=two%20words" };
+    const ok = await run(makeConfig(), [], { env, testSpan: async () => ({ ok: true }) });
+    const line = by(ok, "OTLP endpoint")[0]!;
+    expect(line.detail).toBe("accepted a test span: https://otel.example.com:4318");
+    const bad = await run(makeConfig(), [], { env, testSpan: async () => ({ ok: false, error: "401 from x-honeycomb-team=HCSECRETVALUE123" }) });
+    expect(formatChecks(bad)).not.toContain("HCSECRETVALUE123");
+  });
+
+  it("reports every missing write tool for a job, not only quiver.memory", async () => {
+    const { client, fake } = await agentQuiver();
+    delete fake.tools["save_artifact"];
+    const job = stock("both", { tools: ["quiver.read", "quiver.memory", "quiver.saveArtifact"] });
+    const checks = await run(makeConfig(), [job], { client });
+    const lines = by(checks, "tools the jobs need").map((c) => c.detail);
+    expect(lines).toEqual([expect.stringContaining("quiver.memory"), expect.stringMatching(/both needs save_artifact \(quiver\.saveArtifact\)/)]);
+  });
+
+  it("tells you to update CRON_SECRET in the Vercel project, then redeploy", async () => {
+    const vercel = makeConfig({ host: "vercel", vercel: { plan: "pro" } });
+    for (const value of ["short-secret", "undefined"]) {
+      const checks = await run(vercel, [], { env: { CRON_SECRET: value } });
+      expect(by(checks, "CRON_SECRET")[0]!.detail).toContain("update it in the Vercel project, then redeploy");
+    }
   });
 });

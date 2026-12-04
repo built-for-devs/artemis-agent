@@ -40,11 +40,11 @@ export function checkCronSecret(add: CheckSink, config: ArtemisConfig, env: Node
   if (isPlaceholderSecret(value)) {
     const level = onVercel ? "fail" : "warn";
     // The value is never printed, not even a placeholder: it may still be what the route accepts.
-    add("vercel", "CRON_SECRET", level, `CRON_SECRET is ${value.trim() === "" ? "empty" : "a placeholder"}, not a secret, and scheduled calls are refused. Make one with openssl rand -hex 32 and set it here and in the Vercel project.`);
+    add("vercel", "CRON_SECRET", level, `CRON_SECRET is ${value.trim() === "" ? "empty" : "a placeholder"}, not a secret, and scheduled calls are refused. Make one with openssl rand -hex 32, set it here, and update it in the Vercel project, then redeploy.`);
     return;
   }
   if (value.length < CRON_SECRET_MIN) {
-    add("vercel", "CRON_SECRET", "warn", `Only ${value.length} characters, so it's easy to guess. Use ${CRON_SECRET_MIN} or more (openssl rand -hex 32) and update the Vercel project.`);
+    add("vercel", "CRON_SECRET", "warn", `Only ${value.length} characters, so it's easy to guess. Use ${CRON_SECRET_MIN} or more (openssl rand -hex 32): update it in the Vercel project, then redeploy.`);
     return;
   }
   add("vercel", "CRON_SECRET", "ok", `set (${value.length} chars)`);

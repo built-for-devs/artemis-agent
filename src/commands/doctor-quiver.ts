@@ -38,10 +38,11 @@ export function checkJobTools(add: CheckSink, names: readonly string[], jobs: re
     problems += 1;
     if (missing.some((m) => m.scope === "quiver.memory")) {
       add("quiver", "tools the jobs need", "fail", `${job.name} saves memories (quiver.memory), but Agent MCP keys can't. Remove quiver.memory from the job's tools.`);
-      continue;
     }
-    const scopes = [...new Set(missing.map((m) => m.scope))];
-    add("quiver", "tools the jobs need", "fail", `${job.name} needs ${list(missing.map((m) => m.tool))} (${scopes.join(", ")}), which this key can't use. Remove ${scopes.length > 1 ? "those tools" : "that tool"} from the job, or update Quiver.`);
+    const rest = missing.filter((m) => m.scope !== "quiver.memory");
+    if (rest.length === 0) continue;
+    const scopes = [...new Set(rest.map((m) => m.scope))];
+    add("quiver", "tools the jobs need", "fail", `${job.name} needs ${list(rest.map((m) => m.tool))} (${scopes.join(", ")}), which this key can't use. Remove ${scopes.length > 1 ? "those tools" : "that tool"} from the job, or update Quiver.`);
   }
   if (jobs.some((j) => j.tools.includes("quiver.read"))) {
     const reads = READ_TOOLS.filter((t) => !has(t));
@@ -73,6 +74,9 @@ export function readsOf(entry: SkillEntry | undefined): string[] | undefined {
   return undefined;
 }
 
+/** Quiver's answer when a workspace has never saved a context version. */
+const NO_CONTEXT = /no (active )?context|complete onboarding/i;
+
 /** Each job's audience exists in the workspace, and the sections its skill reads are filled in. */
 export async function checkWorkspace(add: CheckSink, quiver: QuiverClient, jobs: readonly JobDefinition[], skills: ReadonlyMap<string, SkillEntry>): Promise<void> {
   if (jobs.length === 0) return;
@@ -80,9 +84,9 @@ export async function checkWorkspace(add: CheckSink, quiver: QuiverClient, jobs:
   try {
     context = await quiver.getContext();
   } catch (err) {
-    if (err instanceof QuiverToolError) {
-      add("context", "marketing context", "fail", `Quiver has no marketing context yet, and every job reads it. Finish onboarding in Quiver (${errorMessage(err)}).`);
-    } else add("context", "marketing context", "warn", `doctor couldn't read the marketing context: ${errorMessage(err)}. Run doctor again later.`);
+    if (err instanceof QuiverToolError && NO_CONTEXT.test(err.message)) {
+      add("context", "marketing context", "fail", "Quiver has no marketing context yet, and every job reads it. Finish onboarding in Quiver, then run doctor again.");
+    } else add("context", "marketing context", "warn", `couldn't read the marketing context: ${errorMessage(err)}. Jobs may still run; run doctor again later.`);
     return;
   }
   let problems = 0;

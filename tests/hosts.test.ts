@@ -124,7 +124,7 @@ describe("vercel host", () => {
     expect(json.crons).toEqual([{ path: "/api/other", schedule: "0 0 * * *" }]);
     expect(Object.values(json.schedules).map((s) => (s as { path: string }).path)).toEqual(["/api/cron/weekly-report", "/api/cron/poller", "/api/cron/carryout"]);
     expect(json.functions["api/**/*.js"].maxDuration).toBe(800);
-    expect(plan.notes.join("\n")).toMatch(/converted the crons an earlier install wrote/);
+    expect(plan.notes.join("\n")).toMatch(/converted 2 crons an earlier install wrote .*your other crons are kept/);
     // Installing again changes nothing.
     const again = vercelPlan(makeConfig({ vercel: { plan: "enterprise" } }), jobs, { cwd: "/p", now: summer, uninstall: false, current: JSON.stringify(json) });
     expect(JSON.parse(again.writes.at(-1)!.content)).toEqual(json);
@@ -270,5 +270,24 @@ describe("vercel host review fixes", () => {
     expect(JSON.parse(un.writes[0]!.content).schedules).toEqual(current.schedules);
     const clash = { schedules: { "artemis-j": { schedule: "0 2 * * *", path: "/api/other" } } };
     expect(() => vercelPlan(makeConfig(), jobsOf("daily 07:00"), { cwd: "/p", now: summer, uninstall: false, current: JSON.stringify(clash) })).toThrow(/artemis-j.*Nothing was written/);
+  });
+});
+
+describe("vercel host: legacy cron ownership", () => {
+  const jobs = [defineJob({ name: "j", skill: "s", schedule: "daily 07:00", tools: ["quiver.read"], timeoutSec: 300, hosted: true })];
+  const foreign = [{ path: "/api/cron/cleanup", schedule: "0 3 * * *" }, { path: "/api/cron/my-sync?x=1", schedule: "0 4 * * *" }, { path: "/api/cron/j?x=1", schedule: "0 5 * * *" }];
+  const ours = [{ path: "/api/cron/j", schedule: "0 7 * * *" }, { path: "/api/cron/carryout", schedule: "0 0 * * *" }];
+
+  it("converts only crons for carry-out or a known job, and keeps every other /api/cron/ entry on install and uninstall", () => {
+    const current = JSON.stringify({ crons: [...foreign, ...ours] });
+    const plan = vercelPlan(makeConfig(), jobs, { cwd: "/p", now: summer, uninstall: false, current });
+    const json = JSON.parse(plan.writes.at(-1)!.content);
+    expect(json.crons).toEqual(foreign);
+    expect(plan.notes.join("\n")).toMatch(/converted 2 crons an earlier install wrote \(\/api\/cron\/j, \/api\/cron\/carryout\)/);
+    const un = vercelPlan(makeConfig(), jobs, { cwd: "/p", now: summer, uninstall: true, current });
+    expect(JSON.parse(un.writes[0]!.content).crons).toEqual(foreign);
+    const keepOnly = vercelPlan(makeConfig(), jobs, { cwd: "/p", now: summer, uninstall: false, current: JSON.stringify({ crons: foreign }) });
+    expect(JSON.parse(keepOnly.writes.at(-1)!.content).crons).toEqual(foreign);
+    expect(keepOnly.notes.join("\n")).not.toMatch(/converted/);
   });
 });
