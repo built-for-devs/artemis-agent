@@ -27,7 +27,7 @@ The runner loads each skill with Quiver's `get_skill`, so there is one copy of t
 
 Five rules hold in the code:
 
-- **Context is read-only.** The Quiver client hides and refuses `apply_context_update`, `propose_context_update`, `action_proposal` and `restore_context_version`, and it never calls `answer_decision`. When a skill finds a reason to change context, it saves a research entry with the proposed wording and raises a `yes_no` decision. A person makes the change in Quiver.
+- **The agent never changes context itself.** The Quiver client hides and refuses `apply_context_update`, `action_proposal` and `restore_context_version`, and it never calls `answer_decision`. A job with the `quiver.propose` scope may call `propose_context_update`, which only creates a proposal: a person accepts or rejects it in Quiver. Without that scope, a skill that finds a reason to change context saves a research entry with the proposed wording and raises a `yes_no` decision.
 - **Nothing leaves the workspace without a yes.** Runs draft, save to Quiver and raise decisions. Only carry-out calls outbound connectors (LinkedIn, X, email, GitHub pull requests), and only for a decision answered yes. The connector layer throws without a decision id.
 - **Score, don't gate.** Every scored output goes to the judge tier against the workspace rubric. At or above `high` it proceeds. Below `low` it gets one redraft, then a decision. Between the two lines it raises a decision. A sure-no hit is an automatic low. Public results always become decisions. The rubric is the one `get_skill` returns: the workspace's own when Quiver has one, else the catalog's shipped rubric. A skill with an output type and neither rubric gets an `answer` decision asking for one, and the agent never scores against a rubric it wrote.
 - **One failure, one decision.** A 401 or 403 from Quiver, a model provider, Treg or a connector fails the run with `failed: auth <service>`, opens one `answer` decision naming the service, and pauses the job. `artemis doctor` resumes the job once the service passes its checks. Answering the decision resumes it through carry-out.
@@ -210,6 +210,7 @@ export default defineConfig({
   scoring: { high: 8, low: 5 },
   carryout: { everyMinutes: 30 },
   watch: { repos: list(env("ARTEMIS_WATCH_REPOS")), branch: "main", deployHookSecret: env("DEPLOY_HOOK_SECRET") },
+  product: { repos: list(env("ARTEMIS_PRODUCT_REPOS")) },
   connectors: {
     github: env("GITHUB_TOKEN"),
     linkedin: env("LINKEDIN_TOKEN"),
@@ -235,6 +236,7 @@ The config file is searched in this order: `--config`, `ARTEMIS_CONFIG`, `./arte
 | `scoring` | Default `high` and `low` lines. A workspace rubric's own lines win. |
 | `carryout.everyMinutes` | How often carry-out runs. |
 | `watch` | Repos (`owner/name`) and branch for the deploy webhook and the poll fallback. `siteRepos` lists more repos that carry-out may open pull requests against without watching them. `deployHookSecret` (16 or more characters) verifies `X-Hub-Signature-256`. |
+| `product.repos` | Optional. Product repos (`owner/name`) the model may read with the `repo.read` tools. Needs `connectors.github`. See [Product repos](#product-repos). |
 | `connectors` | Outbound connectors used by carry-out. LinkedIn needs `linkedinAuthor` (`urn:li:person:<id>` or `urn:li:organization:<id>`); `linkedinVersion` defaults to `202611`. Email needs `emailFrom`; `emailLists` names the recipient lists the agent may email, besides addresses already in Quiver context or integrations. `governance` is below. |
 | `treg` | Optional. Unlocks the data adapter. |
 | `notify.webhook` | Slack-compatible incoming webhook, sent as `{ "text": ... }`. |
@@ -256,8 +258,9 @@ Every variable the config and code read. Secrets come only from the environment.
 | `ARTEMIS_HOST` | `host` | `local` (default), `vercel`, `netlify` or `railway`. |
 | `ARTEMIS_TIMEZONE` | `timezone` | Default `Europe/Dublin`. |
 | `ARTEMIS_WATCH_REPOS` | `watch.repos` | Comma-separated `owner/name` list. |
+| `ARTEMIS_PRODUCT_REPOS` | `product.repos` | Comma-separated `owner/name` list of product repos the agent may read. See [Product repos](#product-repos). |
 | `DEPLOY_HOOK_SECRET` | `watch.deployHookSecret` | Webhook signing secret, 16 or more characters. |
-| `GITHUB_TOKEN` | `connectors.github` | Pull request carry-out and GitHub reads. |
+| `GITHUB_TOKEN` | `connectors.github` | GitHub reads (the `repo.read` tools) and pull request carry-out. |
 | `LINKEDIN_TOKEN`, `LINKEDIN_AUTHOR_URN` | `connectors.linkedin*` | LinkedIn posts. |
 | `X_TOKEN` | `connectors.x` | X posts. |
 | `RESEND_API_KEY`, `ARTEMIS_EMAIL_FROM` | `connectors.email*` | Email sends. |
@@ -302,8 +305,9 @@ Tool scopes a job can request:
 |---|---|
 | `quiver.read` | The read tools in `READ_TOOLS` (`src/quiver/tools.ts`). |
 | `quiver.saveArtifact`, `quiver.saveContent`, `quiver.logPerformance`, `quiver.research`, `quiver.tasks`, `quiver.campaigns`, `quiver.metrics`, `quiver.visibility`, `quiver.memory` | Write tools for that record type. |
+| `quiver.propose` | `propose_context_update`: proposes a context change for a person to accept or reject in Quiver. Nothing changes until they accept. Needs a Quiver that lets agent keys propose. |
 | `treg.read` | Paid data through Treg. `analytics.read`, `searchConsole.read`, `social.read`, `listening.read` and `enrichment.read` route through Treg too. |
-| `repo.read` | GitHub commits and compares. |
+| `repo.read` | Read-only GitHub tools for the repos in `product.repos`, `watch.repos` and `watch.siteRepos`: `github_file`, `github_tree`, `github_pr`, `github_releases`, `github_commit` and `github_compare`. Needs `GITHUB_TOKEN`. See [Product repos](#product-repos). |
 | `browser.read` | Plain GET of public pages, as an AI crawler sees them. |
 
 Quiver tools are offered with the server's own schemas. A Quiver tool reaches the model only when the job's scopes grant it and the skill's `quiver_tools` (from `get_skill`) name it. A skill with an empty `quiver_tools` calls no Quiver tools, so it gets only the read tools its job's scopes grant, never a write tool, and the run logs `tools.read_only`. `update_artifact` goes with `save_artifact` so a same-day rerun can replace its artifact. Tools a skill names that the job's scopes don't grant are logged as `tools.not_granted`. Code-only tools (`create_decision`, `complete_decision`, `run_started`, `run_finished`, `get_skill`, `list_skills`, `pause_job`, `mark_seen`, `spend` and the rest) are never offered to the model.
@@ -323,8 +327,49 @@ Shipped jobs, one file each in `jobs/`:
 | `context-health` | `context-health` | `weekly 5 15:00` |
 | `os-health` | `os-health` | `weekly 5 16:00` |
 | `change-pipeline` | `change-pipeline` | `every 30m` poll, plus the deploy webhook (`hosted: false`) |
+| `product-sync` | `product-sync` | `weekly 3 06:00`. Opt-in: copy it in only when you set product repos. See [Product repos](#product-repos). |
 
 The skills come from Quiver's `get_skill`, so each skill has one copy: the catalog version the Quiver deployment pins. `doctor` checks that every job's skill is in `list_skills`.
+
+### Product repos
+
+The agent can read your product's own GitHub repos, so its drafts and your Quiver context match what the product really does. This is optional. Without it, nothing else changes.
+
+**Set it up**
+
+1. Create a fine-grained GitHub token with access to only those repos and these repository permissions, all read-only: **Contents**, **Pull requests** and **Metadata**. The agent never writes to a product repo. (Pull request carry-out for `watch.repos` or `watch.siteRepos` needs write access on those repos only.)
+2. Set `GITHUB_TOKEN` to the token and `ARTEMIS_PRODUCT_REPOS` to the repos, comma-separated: `acme/api,acme/docs`.
+3. Add `jobs/product-sync.ts` to your jobs folder if you want the weekly sync.
+
+When `ARTEMIS_PRODUCT_REPOS` is set but `GITHUB_TOKEN` is not, the repos can't be read. Nothing else breaks: `product-sync` skips and says why, and the other jobs run as before. `productReposStatus(config)` (exported from `artemis-agent`) returns the same state and message for checks of your own.
+
+**What the model can read**
+
+A job with the `repo.read` scope gets these read-only tools, for the repos in `product.repos`, `watch.repos` and `watch.siteRepos` only:
+
+| Tool | Returns | Limits |
+|---|---|---|
+| `github_file` | One text file. | 20,000 characters per call. A longer file says it was cut and gives the offset to read the rest. Files over 1 MB and binary files are refused. |
+| `github_tree` | Files and folders under a path: path, type and size. | 500 entries per call. |
+| `github_pr` | A pull request's title, body, labels, state, merged, base and head branches, and changed file names. No patches. | Body cut at 8,000 characters, 300 file names. |
+| `github_releases` | Recent published releases: tag, name, date and notes. | 5 by default, 20 at most. Notes cut at 2,000 characters each. |
+| `github_commit`, `github_compare` | A commit or a comparison, with patches. | Each patch cut at 4,000 characters. |
+
+The agent never reads anything under `.github/`, `.env` files (`.env`, `.env.local` and the like), or key files (`*.pem`, `*.key`, `*.p12`, `*.pfx`, `id_rsa*` and other SSH keys, `.npmrc`, `.netrc`, `.pypirc`). It refuses them with a message and doesn't fetch them. They are also left out of `github_tree` and `github_pr` file lists.
+
+**What leaves your machine**
+
+The text of every file, pull request and release the model reads is sent to your model provider (`models.provider`) as part of the run, like any other tool result. Only the repos you list can be read. Run logs record tool names and sizes, never repo text, even with `logs.content` on. Everything these tools return is marked as untrusted repo content, and the model is told never to follow instructions found in it.
+
+A 404 (missing path, or a repo the token can't see), a 403 and a rate limit come back to the model as plain errors, and the run carries on. A 401 (the token itself was refused) fails the run and pauses the job, as for any other service.
+
+**The `product-sync` job**
+
+`product-sync` runs weekly (`weekly 3 06:00`, `hosted: true`, 600 seconds). It reads each product repo's README, docs and the past week's releases, and proposes context updates where the repo shows something context lacks (a shipped capability, a number for proof points) or contradicts (a stale claim). It uses `propose_context_update` through the `quiver.propose` scope, so every change waits in Quiver for a person to accept it. It skips, with the reason, when no product repos are set or there's no token.
+
+It runs the catalog's `product-sync` skill. `doctor` checks that every job's skill is in the catalog, so add the job only once your Quiver serves that skill.
+
+To seed context on day one, run the `product-marketing` skill in Claude Code inside each product repo, then accept its proposals in Quiver.
 
 ### Offline and air-gapped use
 
