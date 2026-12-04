@@ -54,25 +54,47 @@ export function planHint(config: ArtemisConfig): string {
 }
 
 /**
- * The longest timeoutSec a hosted job can have and still be rerun from carry-out: the limit less
- * the agent's reserve and the time carry-out needs to record the rerun. doctor, `schedule install`
- * and carry-out all use this one number.
+ * The longest timeoutSec a scheduled hosted run can have and still be stopped cleanly: the limit
+ * less the agent's reserve. doctor and `schedule install` warn above it and fail above the limit.
  */
 export function recommendedTimeoutSec(host: HostLimit): number {
+  return host.sec - HOST_RESERVE_SEC;
+}
+
+/**
+ * The longest timeoutSec for which a carry-out rerun is sure to have time to record itself: the
+ * limit less the reserve and the completion's tries. A rerun is attempted whenever its timeoutSec
+ * fits the time left, so a longer job still reruns when a cycle has room, but is not sure to.
+ */
+export function rerunTimeoutSec(host: HostLimit): number {
   return host.sec - HOST_RESERVE_SEC - COMPLETION_SEC;
 }
 
-/** True when the timeout is inside the host's limit but past what carry-out can rerun. */
+/** True when the timeout is inside the host's limit but past what the agent can finish cleanly. */
 export function inReserveBand(timeoutSec: number, host: HostLimit): boolean {
   return timeoutSec > recommendedTimeoutSec(host) && timeoutSec <= host.sec;
 }
 
+/** True when a carry-out rerun of the job is not sure to have time to record itself. */
+export function inRerunBand(timeoutSec: number, host: HostLimit): boolean {
+  return timeoutSec > rerunTimeoutSec(host);
+}
+
 /** What to tell a client about a hosted job whose timeoutSec is inside the host's limit but in the reserve band. */
 export function reserveWarning(config: ArtemisConfig, job: { name: string; timeoutSec: number }, host: HostLimit): string {
-  return `${job.name} may run ${job.timeoutSec} s, but ${host.label} stops functions at ${host.sec} s. The agent keeps ${HOST_RESERVE_SEC} s of that to finish cleanly, and carry-out needs ${COMPLETION_SEC} s more to rerun a job. A slow run will stop early with a note instead of finishing its work, and carry-out won't rerun it. Set the job's timeoutSec to ${recommendedTimeoutSec(host)} or less${planHint(config)}.`;
+  const stop = recommendedTimeoutSec(host);
+  return `${job.name} may run ${job.timeoutSec} s, but ${host.label} stops functions at ${host.sec} s. The agent stops a run ${HOST_RESERVE_SEC} s before that to finish cleanly, so a run still going at ${stop} s ends early with a note instead of finishing its work. Set the job's timeoutSec to ${stop} or less${planHint(config)}.`;
 }
 
 /** What to tell a client about a hosted job whose timeoutSec is above the host's limit. */
 export function overLimitMessage(config: ArtemisConfig, job: { name: string; timeoutSec: number }, host: HostLimit): string {
   return `${job.name} may run ${job.timeoutSec} s, but ${host.label} stops functions at ${host.sec} s, so a long run is cut off. Set the job's timeoutSec to ${recommendedTimeoutSec(host)} or less${planHint(config)}.`;
+}
+
+/** What to tell a client about a hosted job whose carry-out reruns are not sure to fit. Its own line, apart from scheduled runs. */
+export function rerunsNote(job: { name: string; timeoutSec: number }, host: HostLimit): string {
+  const max = rerunTimeoutSec(host);
+  const room = recommendedTimeoutSec(host);
+  const tail = job.timeoutSec > room ? `no cycle has ${job.timeoutSec} s free, so its reruns will stay answered with a note` : `a rerun runs only when the cycle has ${job.timeoutSec} s free, otherwise its decision stays answered with a note`;
+  return `Reruns from carry-out need timeoutSec \u2264 ${max} to be sure of time to record them. ${job.name} (${job.timeoutSec} s): ${tail}.`;
 }

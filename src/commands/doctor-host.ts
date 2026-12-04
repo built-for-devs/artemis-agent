@@ -3,7 +3,7 @@
 import { carryoutEveryMinutes, carryoutTimeoutSec, LOCK_GRACE_SEC } from "../carryout/interval.ts";
 import type { ArtemisConfig } from "../config.ts";
 import { isPlaceholderSecret } from "../hosts/vercel/cron-secret.ts";
-import { COMPLETION_SEC, HOST_RESERVE_SEC, hostFunctionLimit, inReserveBand, overLimitMessage, reserveWarning } from "../hosts/function-limit.ts";
+import { HOST_RESERVE_SEC, hostFunctionLimit, inRerunBand, inReserveBand, overLimitMessage, reserveWarning, rerunsNote } from "../hosts/function-limit.ts";
 import { PLAN_NAMES } from "../hosts/vercel/limits.ts";
 import type { JobDefinition } from "../job.ts";
 import type { CheckSink } from "./doctor-checks.ts";
@@ -56,6 +56,7 @@ export function checkCronSecret(add: CheckSink, config: ArtemisConfig, env: Node
  * Where the host stops a function outright (Vercel, Netlify), a hosted job's timeout against that
  * limit. Above the limit the platform cuts the run off (fail). Between the limit less the
  * agent's reserve and the limit, the agent stops the run itself, early and with a note (warn).
+ * Carry-out reruns are checked apart, against a lower line.
  */
 export function checkHostedTimeouts(add: CheckSink, config: ArtemisConfig, jobs: readonly JobDefinition[]): void {
   const host = hostFunctionLimit(config);
@@ -71,7 +72,14 @@ export function checkHostedTimeouts(add: CheckSink, config: ArtemisConfig, jobs:
       add(section, "job timeouts", "warn", reserveWarning(config, job, host));
     }
   }
-  if (flagged === 0) add(section, "job timeouts", "ok", `every hosted job finishes inside ${host.label}'s ${host.sec} s limit, with ${HOST_RESERVE_SEC + COMPLETION_SEC} s to spare for finishing and carry-out`);
+  if (flagged === 0) add(section, "job timeouts", "ok", `every hosted job finishes inside ${host.label}'s ${host.sec} s limit, with ${HOST_RESERVE_SEC} s to spare for finishing`);
+  // Carry-out reruns are their own line: the sink has no info level, so a job it can't be sure to rerun is a WARN.
+  let rerunFlagged = 0;
+  for (const job of jobs.filter((j) => j.hosted && inRerunBand(j.timeoutSec, host))) {
+    rerunFlagged += 1;
+    add(section, "carry-out reruns", "warn", rerunsNote(job, host));
+  }
+  if (rerunFlagged === 0) add(section, "carry-out reruns", "ok", "carry-out has time to rerun every hosted job and record it");
 }
 
 /** Carry-out's interval against its lock: the lock must be gone before the next cycle starts. */

@@ -287,21 +287,40 @@ describe("carry-out of a run-failure decision", () => {
     expect(fake.paused.size).toBe(0);
   });
 
-  it("a retry that can never fit the host's limit is said so once per job and closed, like a rerun", async () => {
+  it("a retry that can never fit the host's limit is said so once per job and left answered, like a rerun", async () => {
     const { fake, client, id } = await failedTwice();
     fake.answer(id, { choice: "pick", text: "retry-now" });
     const big = new Map([...jobs].map(([k, j]) => [k, { ...j, timeoutSec: 5000 }]));
     const ack = await client.createDecision({ type: "yes_no", question: "Noted?", idempotency_key: "ack", created_by: "artemis:x", action: { skill: "artemis:acknowledge", params: {} } });
     fake.answer(ack, { choice: "yes" });
-    const res = await runCarryoutCycle(makeConfig({ host: "vercel" }), { quiver: client, jobs: big, sink: new MemorySink(), env: {}, now: fixedNow(), sleep: async () => undefined });
-    const message = (job: string) => `${job} can't finish within Vercel Hobby's 300 s limit, so it won't run from carry-out. Raise the plan, or run it by hand with npm run run -- ${job} --force.`;
-    expect(res.summary!.done).toEqual([id]);
+    const cycle = () => runCarryoutCycle(makeConfig({ host: "vercel" }), { quiver: client, jobs: big, sink: new MemorySink(), env: {}, now: fixedNow(), sleep: async () => undefined });
+    const res = await cycle();
+    const message = (job: string) => `${job} can't finish within Vercel Hobby's 300 s limit, so carry-out won't rerun it, and the decision stays answered. Raise the plan, or run it by hand with npm run run -- ${job} --force.`;
+    expect(res.summary!.left).toEqual([id]);
+    expect(res.summary!.done).toEqual([]);
     expect(res.summary!.declined).toEqual([ack]);
     const decision = fake.decisions.find((d) => d.id === id)!;
-    expect(decision).toMatchObject({ status: "done" });
-    expect((decision["comments"] as { body: string }[]).slice(-2).map((c) => c.body)).toEqual([message("demo-post-job"), message("demo-post-other")]);
-    expect(String(decision["note"])).toMatch(/can't finish within the host's time limit/);
+    expect(decision).toMatchObject({ status: "answered" });
+    expect(decision["error"]).toBeFalsy();
+    const said = () => (decision["comments"] as { body: string }[]).map((c) => c.body).filter((b) => /can't finish within/.test(b));
+    expect(said()).toEqual([message("demo-post-job"), message("demo-post-other")]);
+    await cycle();
+    expect(said()).toHaveLength(2);
     expect(fake.runs.filter((r) => r.status === "done" && r.job.startsWith("demo-post"))).toHaveLength(0);
+  });
+
+  it.each([60, 170, 240, 299, 300, 600, 5000])("a %s s retry job is never closed by the estimate", async (timeoutSec) => {
+    const { fake, client, id } = await failedTwice();
+    fake.answer(id, { choice: "pick", text: "retry-now" });
+    const sized = new Map([...jobs].map(([k, j]) => [k, { ...j, timeoutSec }]));
+    const res = await runCarryoutCycle(makeConfig({ host: "vercel" }), { quiver: client, jobs: sized, sink: new MemorySink(), env: {}, now: fixedNow(), sleep: async () => undefined });
+    const decision = fake.decisions.find((d) => d.id === id)!;
+    if (timeoutSec >= 300) {
+      expect(decision["status"]).toBe("answered");
+      expect(res.summary!.left).toEqual([id]);
+    }
+    expect(decision["error"]).toBeFalsy();
+    expect(String(decision["note"] ?? "")).not.toMatch(/can't finish within the host's time limit/);
   });
 
   it("a retry that fits a cycle but not the time left waits, without holding up the rest", async () => {

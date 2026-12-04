@@ -101,7 +101,7 @@ export function byHand(job: string, why: string): string {
 
 /** Said once about a job (or a skill's job) that can never finish inside the host's limit, so carry-out won't run it. */
 export function neverFitsMessage(job: string, host: { sec: number; label: string; canRaise: boolean }): string {
-  return `${job} can't finish within ${host.label}'s ${host.sec} s limit, so it won't run from carry-out. ${host.canRaise ? "Raise the plan" : "Lower the work"}, or run it by hand with npm run run -- ${job} --force.`;
+  return `${job} can't finish within ${host.label}'s ${host.sec} s limit, so carry-out won't rerun it, and the decision stays answered. ${host.canRaise ? "Raise the plan" : "Lower the work"}, or run it by hand with npm run run -- ${job} --force.`;
 }
 
 export function spendCapComment(job: string): string {
@@ -311,12 +311,11 @@ class Retry {
 
   private async inline(job: string, replay: Replay): Promise<RetryOutcome | null> {
     if (!this.ctx.runJob) return { kind: "leave", reason: "retrying a job is not available in this carry-out" };
-    // A job that can never finish in the host's limit is said so once and closed, as a skill rerun is.
+    // A job that can never finish in the host's limit is said so once and left answered, as a skill rerun is.
     const never = this.ctx.neverFits?.(job);
     if (never) {
-      this.lines.push(`${job} can't finish within the host's time limit, so carry-out didn't retry it`);
       await this.comment(`never:${job}`, never);
-      await this.mark(`done:${job}`);
+      this.pending.push(job);
       return null;
     }
     const need = this.ctx.needMs(job);
