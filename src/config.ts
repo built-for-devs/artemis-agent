@@ -105,6 +105,8 @@ export const ConfigSchema = z.object({
       deployHookSecret: z.string().min(16, "deployHookSecret must be at least 16 characters").optional(),
     })
     .prefault({}),
+  /** Product repos (owner/name) the model may read with the repo.read tools; needs connectors.github. */
+  product: z.object({ repos: z.array(RepoSchema).default([]) }).prefault({}),
   connectors: z
     .object({
       github: z.string().min(1).optional(),
