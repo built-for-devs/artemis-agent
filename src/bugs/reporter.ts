@@ -394,7 +394,7 @@ export class BugReporter {
     try {
       const decision = await quiver.getDecision(decisionId);
       const named = job !== undefined && affectedJobs(decision).includes(job);
-      if (decision.status === "pending" && job && !named && (await this.agentKey())) {
+      if (decision.status === "pending" && job && !named && (await this.opts.quiver!.isAgentKey())) {
         await quiver.commentDecision(decisionId, `${ALSO_SEEN} ${job}.`);
         this.log("bug.linked", { fingerprint, decision_id: decisionId, job });
       } else {
@@ -405,12 +405,6 @@ export class BugReporter {
       this.log("bug.link_failed", { fingerprint, decision_id: decisionId, error: errorMessage(err) }, "warn");
       return { fingerprint, outcome: "seen_recently", decisionId };
     }
-  }
-
-  /** True for an agent key: Quiver hides answer_decision from agent keys only. */
-  private async agentKey(): Promise<boolean> {
-    const names = await this.opts.quiver!.serverToolNames().catch(() => null);
-    return names !== null && !names.includes("answer_decision");
   }
 
   /** Writes the report to the run log and prints the prefilled issue link. */

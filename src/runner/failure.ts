@@ -138,12 +138,16 @@ export async function raiseFailureDecision(opts: {
     });
     last = raised.id;
     if (raised.created) return raised.id;
-    // An earlier run raised it today. Still waiting for a person: add this run to it.
+    // An earlier run raised it today. Still waiting for a person: add this run to it. Only an
+    // agent key comments: from a person's key, Quiver takes the comment as that person's answer.
     if (raised.status === null || raised.status === "pending") {
-      await quiver
-        .commentDecision(raised.id, `${job.name} failed the same way at the ${label} step (run ${runId}). Your answer covers it too.`)
-        .catch((e: unknown) => log.event("failure.link_failed", { decision_id: raised.id, error: errorMessage(e) }, "warn"));
-      log.event("failure.linked", { decision_id: raised.id, fingerprint });
+      const commented = await quiver.isAgentKey();
+      if (commented) {
+        await quiver
+          .commentDecision(raised.id, `${job.name} failed the same way at the ${label} step (run ${runId}). Your answer covers it too.`)
+          .catch((e: unknown) => log.event("failure.link_failed", { decision_id: raised.id, error: errorMessage(e) }, "warn"));
+      }
+      log.event("failure.linked", { decision_id: raised.id, fingerprint, commented });
       return raised.id;
     }
     // Already answered or closed: this is a new occurrence, so ask again under the next key.
