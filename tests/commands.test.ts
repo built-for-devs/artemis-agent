@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { TregClient, TREG_PATHS } from "../src/adapters/treg/index.ts";
-import { doctor, formatChecks } from "../src/commands/doctor.ts";
+import { doctor, doctorExitCode, formatChecks, LEGEND } from "../src/commands/doctor.ts";
 import { findRunLog, followLog, formatLine, printLog } from "../src/commands/logs.ts";
 import { buildReport, formatReport, summarise } from "../src/commands/report.ts";
 import { AuthError, RateLimitError } from "../src/errors.ts";
@@ -15,14 +15,14 @@ import { fileSink, MemorySink, RunLog } from "../src/telemetry/logger.ts";
 import { pruneRuns } from "../src/telemetry/prune.ts";
 import { createRedactor } from "../src/gateway/redact.ts";
 import { ExportResultCode } from "@opentelemetry/core";
-import { CATALOG, fakeQuiver, makeConfig } from "./helpers.ts";
+import { agentQuiver, CATALOG, doctorFetch, fakeQuiver, makeConfig } from "./helpers.ts";
 
 const job = defineJob({ name: "demo", skill: "demo-post", schedule: "daily 07:00", tools: ["quiver.read"], timeoutSec: 60, hosted: true });
 const missingSkillJob = defineJob({ name: "ghost", skill: "ghost-skill", schedule: "daily 07:00", tools: ["quiver.read"], timeoutSec: 60, hosted: true });
 
 describe("doctor", () => {
-  it("reports Quiver, Part 1 tools, models, Treg paths, skills, host and telemetry, and resumes jobs paused for a passing service", async () => {
-    const { client, fake } = await fakeQuiver();
+  it("reports the key kind, tools, models, Treg paths, skills, host and telemetry, and resumes jobs paused for a passing service", async () => {
+    const { client, fake } = await agentQuiver();
     fake.paused.set("weekly-report", "auth treg");
     fake.paused.set("listening", "auth github");
     const config = makeConfig({ treg: { token: "treg_token_123" }, connectors: { github: "ghp_123456789012345678901234", linkedin: "li_123456" } });
@@ -30,82 +30,90 @@ describe("doctor", () => {
       if (url.startsWith("https://treg.to/")) return url.includes("ai_mode") ? new Response("", { status: 404, headers: { "x-treg-error": "1" } }) : new Response("{}", { status: 200 });
       return new Response("bad", { status: 401 });
     };
-    const checks = await doctor(config, [job, missingSkillJob], { connectQuiver: async () => client, fetch, env: {}, which: () => true });
+    const checks = await doctor(config, [job, missingSkillJob], { connectQuiver: async () => client, fetch: doctorFetch(fetch), env: {}, which: () => true });
     const by = (name: string) => checks.find((c) => c.name.includes(name))!;
-    expect(by("reachable").ok).toBe(true);
-    expect(by("Part 1 tools").ok).toBe(true);
-    expect(by("context write tools hidden").ok).toBe(true);
+    expect(checks.find((c) => c.service === "quiver")).toMatchObject({ name: "key", level: "ok", detail: expect.stringContaining("Agent MCP key") });
+    expect(by("tools the jobs need")).toMatchObject({ level: "ok" });
     expect(by(TREG_PATHS.googleOrganic).ok).toBe(true);
-    expect(by(TREG_PATHS.googleAiMode)).toMatchObject({ ok: false, detail: "not in Treg's catalog" });
-    expect(by("token accepted")).toMatchObject({ service: "github", ok: false });
-    expect(by("author URN").ok).toBe(false);
-    expect(by("job skills").detail).toContain("ghost → ghost-skill");
+    expect(by(TREG_PATHS.googleAiMode)).toMatchObject({ ok: false, level: "warn", detail: expect.stringContaining("not in Treg's catalog") });
+    // No loaded job reads repos, so a rejected GitHub token is a warning.
+    expect(by("token accepted")).toMatchObject({ service: "github", ok: false, level: "warn" });
+    expect(by("author URN")).toMatchObject({ ok: false, level: "warn" });
+    expect(by("job skills")).toMatchObject({ level: "fail", detail: expect.stringContaining("ghost → ghost-skill") });
     expect(checks.find((c) => c.service === "telemetry")!.detail).toContain("runs");
     // treg has a failing path, github failed: neither job resumes.
     expect(fake.paused.size).toBe(2);
-    expect(formatChecks(checks)).toMatch(/^ok {3}config/);
+    const text = formatChecks(checks);
+    expect(text.split("\n")[0]).toBe(LEGEND);
+    expect(text).toMatch(/\nok {3}config/);
+    expect(text).toMatch(/\nWARN treg/);
+    expect(text).toMatch(/\nFAIL skills/);
+    expect(text).not.toMatch(/Part 1/);
+    expect(doctorExitCode(checks)).toBe(1);
   });
 
-  it("resumes a job when its service passes, and reports OTLP and missing tools", async () => {
-    const { client, fake } = await fakeQuiver();
+  it("resumes a job when its service passes, and reports OTLP and a missing read tool as a warning", async () => {
+    const { client, fake } = await agentQuiver();
     fake.paused.set("weekly-report", "auth anthropic");
-    delete fake.tools["record_aeo_audit"];
+    delete fake.tools["get_aeo_history"];
     const checks = await doctor(makeConfig({ models: { keys: { anthropic: "sk-ant-x123456" }, draft: "unpriced" } }), [job], {
       connectQuiver: async () => client,
+      fetch: doctorFetch(),
       env: { OTEL_EXPORTER_OTLP_ENDPOINT: "https://otel.test" },
       which: () => false,
       testSpan: async () => ({ ok: true }),
     });
-    expect(checks.find((c) => c.name.includes("Part 1"))!.detail).toContain("record_aeo_audit");
-    expect(checks.find((c) => c.name.includes("draft model"))!.ok).toBe(false);
+    expect(checks.find((c) => c.name === "tools the jobs read")).toMatchObject({ level: "warn", detail: expect.stringContaining("get_aeo_history") });
+    expect(checks.find((c) => c.name.includes("draft model"))).toMatchObject({ level: "fail" });
     // anthropic has a failing check (unpriced draft model), so it stays paused.
     expect(fake.paused.has("weekly-report")).toBe(true);
     expect(checks.find((c) => c.service === "telemetry")!.ok).toBe(true);
-    expect(checks.find((c) => c.service === "host")!.ok).toBe(false);
+    expect(checks.find((c) => c.service === "host")).toMatchObject({ level: "warn", detail: expect.stringContaining("only needed for local schedules") });
 
-    const second = await fakeQuiver();
+    const second = await agentQuiver();
     second.fake.paused.set("weekly-report", "auth anthropic");
-    const ok = await doctor(makeConfig(), [job], { connectQuiver: async () => second.client, env: {}, which: () => true });
+    const ok = await doctor(makeConfig(), [job], { fetch: doctorFetch(), connectQuiver: async () => second.client, env: {}, which: () => true });
     expect(second.fake.paused.size).toBe(0);
     expect(ok.find((c) => c.name === "resumed weekly-report")).toBeTruthy();
+    expect(doctorExitCode(ok)).toBe(0);
   });
 
   it("resumes a paused carry-out connector only once doctor has verified its key", async () => {
-    const { client, fake } = await fakeQuiver();
+    const { client, fake } = await agentQuiver();
     fake.paused.set("carryout-x", "auth x");
     fake.paused.set("carryout-email", "auth email");
     const config = makeConfig({ connectors: { x: "x_token_123456", email: "re_123456789012345678", emailFrom: "team@relaywire.dev" } });
     const fetch = async (url: string) => (url === "https://api.x.com/2/users/me" ? Response.json({ data: { id: "1" } }) : new Response("bad", { status: 401 }));
-    const checks = await doctor(config, [], { connectQuiver: async () => client, fetch, env: {}, which: () => true });
+    const checks = await doctor(config, [], { connectQuiver: async () => client, fetch: doctorFetch(fetch), env: {}, which: () => true });
     expect(checks.find((c) => c.service === "x" && c.name === "token accepted")!.ok).toBe(true);
     expect(fake.paused.has("carryout-x")).toBe(false);
     expect(fake.paused.has("carryout-email")).toBe(true);
-    expect(checks.find((c) => c.name === "carryout-email still paused")!.ok).toBe(false);
+    expect(checks.find((c) => c.name === "carryout-email still paused")).toMatchObject({ ok: false, level: "warn" });
 
-    const bad = await fakeQuiver();
+    const bad = await agentQuiver();
     bad.fake.paused.set("carryout-x", "auth x");
-    await doctor(config, [], { connectQuiver: async () => bad.client, fetch: async () => new Response("bad", { status: 401 }), env: {}, which: () => true });
+    await doctor(config, [], { connectQuiver: async () => bad.client, fetch: doctorFetch(async () => new Response("bad", { status: 401 })), env: {}, which: () => true });
     expect(bad.fake.paused.has("carryout-x")).toBe(true);
   });
 
   it("checks job skills through list_skills, or the local catalog ARTEMIS_SKILLS_DIR names", async () => {
-    const { client } = await fakeQuiver();
-    const viaQuiver = await doctor(makeConfig(), [job], { connectQuiver: async () => client, env: {}, which: () => true });
+    const { client } = await agentQuiver();
+    const viaQuiver = await doctor(makeConfig(), [job], { fetch: doctorFetch(), connectQuiver: async () => client, env: {}, which: () => true });
     expect(viaQuiver.find((c) => c.name === "skill tools listed")).toMatchObject({ ok: true });
     expect(viaQuiver.find((c) => c.name === "job skills in Quiver")).toMatchObject({ ok: true, detail: "2 skills, catalog 0.9.0" });
-    const stripped = await fakeQuiver();
+    const stripped = await agentQuiver();
     delete stripped.fake.tools["get_skill"];
-    const noTool = await doctor(makeConfig(), [job], { connectQuiver: async () => stripped.client, env: {}, which: () => true });
-    expect(noTool.find((c) => c.name === "skill tools listed")).toMatchObject({ ok: false, detail: "missing: get_skill" });
-    const offline = await doctor(makeConfig(), [job], { connectQuiver: async () => Promise.reject(new Error("ECONNREFUSED")), env: { ARTEMIS_SKILLS_DIR: CATALOG }, which: () => true });
+    const noTool = await doctor(makeConfig(), [job], { fetch: doctorFetch(), connectQuiver: async () => stripped.client, env: {}, which: () => true });
+    expect(noTool.find((c) => c.name === "skill tools listed")).toMatchObject({ level: "fail", detail: expect.stringContaining("missing: get_skill") });
+    const offline = await doctor(makeConfig(), [job], { fetch: doctorFetch(), connectQuiver: async () => Promise.reject(new Error("ECONNREFUSED")), env: { ARTEMIS_SKILLS_DIR: CATALOG }, which: () => true });
     expect(offline.find((c) => c.name === "job skills in the local catalog")).toMatchObject({ ok: true });
-    const badDir = await doctor(makeConfig(), [job], { connectQuiver: async () => Promise.reject(new Error("ECONNREFUSED")), env: { ARTEMIS_SKILLS_DIR: "/nope" }, which: () => true });
-    expect(badDir.find((c) => c.name === "catalog listed")).toMatchObject({ ok: false });
+    const badDir = await doctor(makeConfig(), [job], { fetch: doctorFetch(), connectQuiver: async () => Promise.reject(new Error("ECONNREFUSED")), env: { ARTEMIS_SKILLS_DIR: "/nope" }, which: () => true });
+    expect(badDir.find((c) => c.name === "catalog listed")).toMatchObject({ level: "fail" });
   });
 
   it("reports an unreachable Quiver", async () => {
-    const checks = await doctor(makeConfig(), [], { connectQuiver: async () => Promise.reject(new Error("ECONNREFUSED")), env: {}, which: () => true });
-    expect(checks.find((c) => c.service === "quiver")!.ok).toBe(false);
+    const checks = await doctor(makeConfig(), [], { fetch: doctorFetch(), connectQuiver: async () => Promise.reject(new Error("ECONNREFUSED")), env: {}, which: () => true });
+    expect(checks.find((c) => c.service === "quiver")).toMatchObject({ level: "fail", detail: expect.stringContaining("Can't reach Quiver") });
     expect(checks.find((c) => c.service === "skills")!.ok).toBe(false);
   });
 });

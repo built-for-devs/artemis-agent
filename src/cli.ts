@@ -5,7 +5,7 @@ import { join, resolve } from "node:path";
 import { Command } from "commander";
 import { handleCliCrash } from "./bugs/crash.ts";
 import { BugReporter } from "./bugs/reporter.ts";
-import { doctor, formatChecks } from "./commands/doctor.ts";
+import { doctor, doctorExitCode, formatChecks } from "./commands/doctor.ts";
 import { formatBugPreview, lastBugReport, sendBugReport } from "./commands/report-bug.ts";
 import { findRunLog, followLog, printLog } from "./commands/logs.ts";
 import { buildReport, formatReport } from "./commands/report.ts";
@@ -31,12 +31,13 @@ const config = () => loadConfig(program.opts<{ config?: string }>().config);
 
 program
   .command("doctor")
-  .description("check config, Quiver, provider keys, Treg, connectors, skills, host tooling and telemetry")
+  .description("check what the jobs need: config, Quiver key and context, model keys, Treg, connectors, skills, host and telemetry (exits 1 only on FAIL)")
   .action(async () => {
     const cfg = await config();
     const checks = await doctor(cfg, [...(await loadJobs(jobsDirFor(cfg))).values()], { connectQuiver: () => connectQuiver(cfg) });
     out(formatChecks(checks));
-    process.exitCode = checks.every((c) => c.ok) ? 0 : 1;
+    // Only FAIL lines (a loaded job can't run) fail doctor; WARN lines don't.
+    process.exitCode = doctorExitCode(checks);
   });
 
 program

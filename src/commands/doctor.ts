@@ -1,6 +1,8 @@
-// `artemis doctor`: config valid, Quiver reachable with the agent key and listing the tools
-// the agent needs, provider keys present, Treg paths routed, host tooling found, telemetry
-// mode (and a test span in OTLP mode). A passing service resumes jobs paused for it.
+// `artemis doctor`: checks what the loaded jobs need, in plain words, at three levels: ok,
+// WARN (worth fixing, jobs still run) and FAIL (a loaded job can't run until it is fixed).
+// Covers the config, the Quiver key's kind and the tools and context the jobs read, model keys
+// (each tested with a models-list call), Treg, connectors, skills, the host and telemetry.
+// A service that passes resumes jobs paused for it.
 import { execFileSync } from "node:child_process";
 import { TregClient } from "../adapters/treg/index.ts";
 import { REPORT_BUG_TOOL } from "../bugs/contract.ts";
@@ -9,26 +11,27 @@ import type { FetchLike } from "../connectors/http.ts";
 import { requestJson } from "../connectors/http.ts";
 import { errorMessage } from "../errors.ts";
 import type { JobDefinition } from "../job.ts";
-import { priceFor } from "../gateway/prices.ts";
 import type { QuiverClient } from "../quiver/client.ts";
-import { FORBIDDEN_TOOLS, REQUIRED_PART1_TOOLS, SKILL_TOOLS } from "../quiver/tools.ts";
+import { SKILL_TOOLS } from "../quiver/tools.ts";
+import type { SkillEntry } from "../skills/contract.ts";
 import { LocalSkillSource, skillSourceFor, type SkillSource } from "../skills/loader.ts";
 import { sendTestSpan, telemetryMode } from "../telemetry/index.ts";
+import { makeCheck, type Check, type CheckSink } from "./doctor-checks.ts";
+import { checkCronSecret, checkHostedTimeouts, checkHostTooling } from "./doctor-host.ts";
+import { checkModels } from "./doctor-models.ts";
+import { checkJobTools, checkKeyKind, checkWorkspace } from "./doctor-quiver.ts";
 
-export interface Check {
-  service: string;
-  name: string;
-  ok: boolean;
-  detail: string;
-}
+export { doctorExitCode, formatChecks, LEGEND, type Check, type CheckLevel } from "./doctor-checks.ts";
 
 export interface DoctorDeps {
   connectQuiver: () => Promise<QuiverClient>;
   /** Where skills load from; defaults to Quiver (or ARTEMIS_SKILLS_DIR). */
   skills?: SkillSource;
+  /** Used for every HTTP check: model keys, Treg, connectors. Defaults to global fetch. */
   fetch?: FetchLike;
   env?: NodeJS.ProcessEnv;
   which?: (bin: string) => boolean;
+  platform?: NodeJS.Platform;
   testSpan?: () => Promise<{ ok: boolean; error?: string }>;
 }
 
@@ -41,32 +44,34 @@ const defaultWhich = (bin: string): boolean => {
   }
 };
 
-export async function doctor(config: ArtemisConfig, jobs: JobDefinition[], deps: DoctorDeps): Promise<Check[]> {
-  const checks: Check[] = [{ service: "config", name: "config valid", ok: true, detail: `host ${config.host}, timezone ${config.timezone}` }];
-  const add = (service: string, name: string, ok: boolean, detail: string) => checks.push({ service, name, ok, detail });
+/** Jobs that use GitHub: a rejected token stops them; otherwise it only stops carry-out PRs. */
+const usesGithub = (jobs: readonly JobDefinition[]): boolean => jobs.some((j) => j.tools.some((t) => t.startsWith("repo.")));
 
-  // Quiver
+export async function doctor(config: ArtemisConfig, jobs: JobDefinition[], deps: DoctorDeps): Promise<Check[]> {
+  const checks: Check[] = [makeCheck("config", "config", "ok", `loaded: host ${config.host}, timezone ${config.timezone}, ${jobs.length} job${jobs.length === 1 ? "" : "s"}`)];
+  const add: CheckSink = (service, name, level, detail) => checks.push(makeCheck(service, name, level, detail));
+  const env = deps.env ?? process.env;
+  const fetchFn: FetchLike = deps.fetch ?? ((input, init) => fetch(input, init));
+
+  // Quiver: the key kind first, then the tools the jobs need.
   let quiver: QuiverClient | undefined;
   let names: string[] = [];
   try {
     quiver = await deps.connectQuiver();
     names = await quiver.serverToolNames();
-    add("quiver", "reachable with the agent key", true, `${names.length} tools listed`);
-    const missing = REQUIRED_PART1_TOOLS.filter((t) => !names.includes(t));
-    add("quiver", "Part 1 tools listed", missing.length === 0, missing.length === 0 ? "all present" : `missing: ${missing.join(", ")}`);
-    const exposed = (await quiver.listTools()).map((t) => t.name).filter((n) => FORBIDDEN_TOOLS.includes(n));
-    add("quiver", "context write tools hidden from the agent", exposed.length === 0, exposed.length === 0 ? "none exposed" : exposed.join(", "));
+    checkKeyKind(add, names);
+    checkJobTools(add, names, jobs);
   } catch (err) {
-    add("quiver", "reachable with the agent key", false, errorMessage(err));
+    add("quiver", "key", "fail", `Can't reach Quiver with the agent key: ${errorMessage(err)}. No job can run. Check QUIVER_MCP_URL and QUIVER_AGENT_KEY.`);
   }
 
   // Bug reports: informational, never a failure.
   const bugs = config.bugReports;
-  add("bugs", "bug reports", true, `mode ${bugs.mode}, at most ${bugs.maxPerDay} a day`);
+  add("bugs", "bug reports", "ok", `mode ${bugs.mode}, at most ${bugs.maxPerDay} a day`);
   add(
     "bugs",
     "report_bug served",
-    true,
+    "ok",
     names.includes(REPORT_BUG_TOOL)
       ? "Quiver serves report_bug"
       : quiver
@@ -74,128 +79,127 @@ export async function doctor(config: ArtemisConfig, jobs: JobDefinition[], deps:
         : "unknown: Quiver unreachable; reports go to the run log with a prefilled GitHub issue link",
   );
 
-  // Models
-  for (const tier of ["design", "draft", "judge"] as const) {
-    const model = config.models[tier];
-    try {
-      priceFor(model, config.models.prices);
-      add(config.models.provider, `${tier} model priced`, true, model);
-    } catch (err) {
-      add(config.models.provider, `${tier} model priced`, false, errorMessage(err));
-    }
-  }
-  for (const [provider, key] of Object.entries(config.models.keys)) {
-    if (key) add(provider, "provider key present", true, `${key.slice(0, 4)}…`);
-  }
-
-  // Treg
-  if (config.treg.token) {
-    const treg = new TregClient({ token: config.treg.token, timeoutMs: config.http.timeoutMs, ...(config.treg.org ? { org: config.treg.org } : {}), ...(deps.fetch ? { fetch: deps.fetch } : {}) });
-    for (const r of await treg.checkPaths()) add("treg", `path ${r.path}`, r.ok, r.detail);
-  } else {
-    add("treg", "configured", true, "not configured: Google AI Overviews, AI Mode and paid data are skipped");
-  }
-
-  // Connectors
-  if (config.connectors.github) {
-    try {
-      await requestJson("github", "https://api.github.com/user", {
-        timeoutMs: config.http.timeoutMs,
-        headers: { Authorization: `Bearer ${config.connectors.github}`, Accept: "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28", "User-Agent": "artemis-agent" },
-        ...(deps.fetch ? { fetch: deps.fetch } : {}),
-      });
-      add("github", "token accepted", true, "GET /user ok");
-    } catch (err) {
-      add("github", "token accepted", false, errorMessage(err));
-    }
-  }
-  if (config.connectors.x) {
-    try {
-      // GET /2/users/me needs users.read, which posting already requires: https://docs.x.com/x-api/users/user-lookup-me
-      await requestJson("x", "https://api.x.com/2/users/me", { timeoutMs: config.http.timeoutMs, headers: { Authorization: `Bearer ${config.connectors.x}` }, ...(deps.fetch ? { fetch: deps.fetch } : {}) });
-      add("x", "token accepted", true, "GET /2/users/me ok");
-    } catch (err) {
-      add("x", "token accepted", false, errorMessage(err));
-    }
-  }
-  if (config.connectors.linkedin && !config.connectors.linkedinAuthor) add("linkedin", "author URN set", false, "connectors.linkedinAuthor is required to post");
-  if (config.connectors.email && !config.connectors.emailFrom) add("email", "from address set", false, "connectors.emailFrom is required to send");
-  if (config.watch.repos.length > 0 && !config.watch.deployHookSecret && config.host !== "local") {
-    add("webhook", "deploy hook secret", false, "watch.deployHookSecret is required for /api/hooks/deploy");
-  }
+  await checkModels(add, config, { fetch: fetchFn });
+  await checkTreg(add, config, deps.fetch);
+  await checkConnectors(add, config, jobs, fetchFn);
 
   // Skills: list_skills over Quiver's MCP, or the local catalog ARTEMIS_SKILLS_DIR names.
-  await checkSkills(add, jobs, names, quiver, deps);
+  const listed = await checkSkills(add, jobs, names, quiver, deps);
+  if (quiver) await checkWorkspace(add, quiver, jobs, listed);
 
-  // Host tooling
-  const which = deps.which ?? defaultWhich;
-  const tool = { local: process.platform === "darwin" ? "launchctl" : "crontab", vercel: "vercel", netlify: "netlify", railway: "node" }[config.host];
-  add("host", `${tool} found`, which(tool), which(tool) ? "on PATH" : `${tool} not on PATH`);
+  checkHostTooling(add, config, deps.which ?? defaultWhich, deps.platform);
+  checkCronSecret(add, config, env);
+  checkHostedTimeouts(add, config, jobs);
 
   // Telemetry
   const mode = telemetryMode(deps.env);
   if (mode === "otlp") {
     const res = await (deps.testSpan ?? (() => sendTestSpan()))();
-    add("telemetry", "OTLP endpoint accepted a test span", res.ok, res.ok ? (deps.env ?? process.env)["OTEL_EXPORTER_OTLP_ENDPOINT"] ?? "" : res.error ?? "failed");
+    if (res.ok) add("telemetry", "OTLP endpoint", "ok", `accepted a test span: ${env["OTEL_EXPORTER_OTLP_ENDPOINT"] ?? ""}`);
+    else add("telemetry", "OTLP endpoint", "warn", `didn't accept a test span (${res.error ?? "failed"}). Jobs run, but their traces won't arrive. Check OTEL_EXPORTER_OTLP_ENDPOINT.`);
   } else {
-    add("telemetry", "mode", true, config.host === "local" || config.host === "railway" ? `local: ${config.logs.dir}/<job>/<run_id>.jsonl` : "local: stdout (host log stream)");
+    add("telemetry", "mode", "ok", config.host === "local" || config.host === "railway" ? `local: ${config.logs.dir}/<job>/<run_id>.jsonl` : "local: stdout (host log stream)");
   }
 
-  // Resume jobs paused for a service that now passes. A paused carry-out connector
-  // (carryout-<connector>) resumes only when doctor actually checked that connector's key.
   if (quiver) {
-    try {
-      const failing = new Set(checks.filter((c) => !c.ok).map((c) => c.service));
-      const verified = new Set(checks.filter((c) => c.ok && c.name === "token accepted").map((c) => c.service));
-      for (const j of await quiver.listJobs()) {
-        // A job paused because Quiver served no skill tools resumes once the skills checks pass.
-        const service = /^auth (\S+)/.exec(j.paused_reason ?? "")?.[1] ?? (/^skills unavailable/.test(j.paused_reason ?? "") ? "skills" : undefined);
-        const connectorJob = /^carryout-(\w+)$/.exec(j.job)?.[1];
-        if (j.paused && connectorJob && !verified.has(connectorJob)) {
-          add(connectorJob, `${j.job} still paused`, false, `doctor cannot verify the ${connectorJob} key; answer the carry-out decision to resume`);
-          continue;
-        }
-        if (j.paused && service && !failing.has(service)) {
-          await quiver.resumeJob(j.job);
-          add(service, `resumed ${j.job}`, true, `was paused: ${j.paused_reason}`);
-        }
-      }
-    } catch (err) {
-      add("quiver", "paused jobs checked", false, errorMessage(err));
-    }
+    await resumePaused(add, checks, quiver);
     await quiver.close();
   }
   return checks;
 }
 
-export function formatChecks(checks: Check[]): string {
-  return checks.map((c) => `${c.ok ? "ok  " : "FAIL"} ${c.service.padEnd(10)} ${c.name}: ${c.detail}`).join("\n");
+async function checkTreg(add: CheckSink, config: ArtemisConfig, fetchFn: FetchLike | undefined): Promise<void> {
+  if (!config.treg.token) {
+    add("treg", "configured", "ok", "not configured: Google AI Overviews, AI Mode and paid data are skipped");
+    return;
+  }
+  const treg = new TregClient({ token: config.treg.token, timeoutMs: config.http.timeoutMs, ...(config.treg.org ? { org: config.treg.org } : {}), ...(fetchFn ? { fetch: fetchFn } : {}) });
+  for (const r of await treg.checkPaths()) {
+    if (r.ok) add("treg", `path ${r.path}`, "ok", r.detail);
+    else add("treg", `path ${r.path}`, "warn", `${r.detail}. Jobs run without this data.`);
+  }
 }
 
-async function checkSkills(
-  add: (service: string, name: string, ok: boolean, detail: string) => void,
-  jobs: JobDefinition[],
-  names: string[],
-  quiver: QuiverClient | undefined,
-  deps: DoctorDeps,
-): Promise<void> {
+async function tokenAccepted(service: string, url: string, headers: Record<string, string>, config: ArtemisConfig, fetchFn: FetchLike): Promise<string | undefined> {
+  try {
+    await requestJson(service, url, { timeoutMs: config.http.timeoutMs, headers, fetch: fetchFn });
+    return undefined;
+  } catch (err) {
+    return errorMessage(err);
+  }
+}
+
+async function checkConnectors(add: CheckSink, config: ArtemisConfig, jobs: readonly JobDefinition[], fetchFn: FetchLike): Promise<void> {
+  const c = config.connectors;
+  if (c.github) {
+    const headers = { Authorization: `Bearer ${c.github}`, Accept: "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28", "User-Agent": "artemis-agent" };
+    const error = await tokenAccepted("github", "https://api.github.com/user", headers, config, fetchFn);
+    if (!error) add("github", "token accepted", "ok", "GET /user ok");
+    else {
+      const blocks = usesGithub(jobs);
+      add("github", "token accepted", blocks ? "fail" : "warn", `GitHub rejected GITHUB_TOKEN (${error}). ${blocks ? "Jobs that read repos can't run" : "Pull requests from answered decisions will fail"}. Create a new token.`);
+    }
+  }
+  if (c.x) {
+    // GET /2/users/me needs users.read, which posting already requires: https://docs.x.com/x-api/users/user-lookup-me
+    const error = await tokenAccepted("x", "https://api.x.com/2/users/me", { Authorization: `Bearer ${c.x}` }, config, fetchFn);
+    if (!error) add("x", "token accepted", "ok", "GET /2/users/me ok");
+    else add("x", "token accepted", "warn", `X rejected the token (${error}). Posts from answered decisions will fail. Create a new token.`);
+  }
+  if (c.linkedin && !c.linkedinAuthor) add("linkedin", "author URN set", "warn", "connectors.linkedinAuthor isn't set, so posting to LinkedIn will fail. Jobs still run.");
+  if (c.email && !c.emailFrom) add("email", "from address set", "warn", "connectors.emailFrom isn't set, so sending email will fail. Jobs still run.");
+  if (config.watch.repos.length > 0 && !config.watch.deployHookSecret && config.host !== "local") {
+    add("webhook", "deploy hook secret", "warn", "Watched repos are set, but the deploy hook is off: /api/hooks/deploy answers 503. Set DEPLOY_HOOK_SECRET (16+ characters) to turn it on.");
+  }
+}
+
+/** Resume jobs paused for a service that now passes. A paused carry-out connector resumes only once its key was checked. */
+async function resumePaused(add: CheckSink, checks: readonly Check[], quiver: QuiverClient): Promise<void> {
+  try {
+    const failing = new Set(checks.filter((c) => !c.ok).map((c) => c.service));
+    const verified = new Set(checks.filter((c) => c.ok && c.name === "token accepted").map((c) => c.service));
+    for (const j of await quiver.listJobs()) {
+      // A job paused because Quiver served no skill tools resumes once the skills checks pass.
+      const service = /^auth (\S+)/.exec(j.paused_reason ?? "")?.[1] ?? (/^skills unavailable/.test(j.paused_reason ?? "") ? "skills" : undefined);
+      const connectorJob = /^carryout-(\w+)$/.exec(j.job)?.[1];
+      if (j.paused && connectorJob && !verified.has(connectorJob)) {
+        add(connectorJob, `${j.job} still paused`, "warn", `doctor can't check the ${connectorJob} key. Answer the carry-out decision in Quiver to resume it.`);
+        continue;
+      }
+      if (j.paused && service && !failing.has(service)) {
+        await quiver.resumeJob(j.job);
+        add(service, `resumed ${j.job}`, "ok", `was paused: ${j.paused_reason}`);
+      }
+    }
+  } catch (err) {
+    add("quiver", "paused jobs checked", "warn", `doctor couldn't check for paused jobs: ${errorMessage(err)}`);
+  }
+}
+
+/** Skill tools listed, every job's skill in the catalog; returns the listed skills by name. */
+async function checkSkills(add: CheckSink, jobs: JobDefinition[], names: string[], quiver: QuiverClient | undefined, deps: DoctorDeps): Promise<Map<string, SkillEntry>> {
+  const byName = new Map<string, SkillEntry>();
   try {
     const localDir = (deps.env ?? process.env)["ARTEMIS_SKILLS_DIR"];
     const skills = deps.skills ?? (quiver ? skillSourceFor(quiver, deps.env) : localDir ? new LocalSkillSource(localDir) : undefined);
     if (!skills) {
-      add("skills", "catalog listed", false, "Quiver unreachable and ARTEMIS_SKILLS_DIR not set");
-      return;
+      add("skills", "catalog listed", "fail", "Quiver is unreachable and ARTEMIS_SKILLS_DIR isn't set, so no skill can load and no job can run.");
+      return byName;
     }
     if (skills.origin === "quiver") {
       const absent = SKILL_TOOLS.filter((t) => !names.includes(t));
-      add("skills", "skill tools listed", absent.length === 0, absent.length === 0 ? SKILL_TOOLS.join(", ") : `missing: ${absent.join(", ")}`);
+      if (absent.length === 0) add("skills", "skill tools listed", "ok", SKILL_TOOLS.join(", "));
+      else add("skills", "skill tools listed", "fail", `missing: ${absent.join(", ")}. Quiver isn't serving skills to this key, so no job can run. Ask Built for Devs.`);
     }
     const listed = await skills.listSkills({ kind: "skill" });
-    const available = new Set(listed.skills.map((s) => s.name));
-    const missing = jobs.filter((j) => !available.has(j.skill)).map((j) => `${j.name} → ${j.skill}`);
+    for (const s of listed.skills) byName.set(s.name, s);
+    const missing = jobs.filter((j) => !byName.has(j.skill)).map((j) => `${j.name} → ${j.skill}`);
     const where = skills.origin === "quiver" ? "Quiver" : "the local catalog";
-    add("skills", `job skills in ${where}`, missing.length === 0, missing.length === 0 ? `${available.size} skills, catalog ${listed.catalog_version}` : `missing: ${missing.join(", ")}`);
+    if (missing.length === 0) add("skills", `job skills in ${where}`, "ok", `${byName.size} skills, catalog ${listed.catalog_version}`);
+    else add("skills", `job skills in ${where}`, "fail", `missing: ${missing.join(", ")}. Those jobs can't run. Check the skill name in each job file.`);
   } catch (err) {
-    add("skills", "catalog listed", false, errorMessage(err));
+    add("skills", "catalog listed", "fail", `${errorMessage(err)}. No skill can load, so no job can run.`);
   }
+  return byName;
 }
+

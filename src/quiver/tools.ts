@@ -80,31 +80,28 @@ export const QUIVER_SCOPES: Readonly<Record<string, readonly string[]>> = Object
 /** The skill tools the runner loads skills with (unless ARTEMIS_SKILLS_DIR names a local catalog). */
 export const SKILL_TOOLS: readonly string[] = Object.freeze(["list_skills", "get_skill"]);
 
-/** Part 1 tools the agent depends on; `artemis doctor` reports any the server does not list. */
-export const REQUIRED_PART1_TOOLS: readonly string[] = Object.freeze([
-  "get_rubric",
+/** Tools the runner itself calls on every run, whatever the job: run state, decisions, spend, context. */
+export const RUNNER_TOOLS: readonly string[] = Object.freeze([
+  "get_context",
+  "run_started",
+  "run_finished",
   "create_decision",
   "list_decisions",
   "complete_decision",
-  "remember",
-  "recall",
-  "run_started",
-  "run_finished",
   "pause_job",
-  "resume_job",
-  "list_jobs",
-  "list_runs",
-  "last_seen",
-  "mark_seen",
   "spend",
-  "get_integrations",
-  "record_metrics",
-  "get_metrics",
-  "record_visibility_run",
-  "get_visibility_history",
-  "record_aeo_audit",
-  "get_aeo_history",
 ]);
+
+/**
+ * Tools Quiver shows only to a person's key. An Agent MCP key never lists them, so a key that
+ * does is a personal key: the runner would act as that person and could answer its own decisions.
+ */
+export const PERSONAL_KEY_TOOLS: readonly string[] = Object.freeze(["apply_context_update", "answer_decision", "action_proposal", "restore_context_version"]);
+
+/** The tools each scope needs to do its job: the write tools of a write scope; none for quiver.read. */
+export function scopeWriteTools(scope: string): readonly string[] {
+  return scope === "quiver.read" ? [] : (QUIVER_SCOPES[scope] ?? []);
+}
 
 export function isForbidden(name: string): boolean {
   return FORBIDDEN_TOOLS.includes(name) || NEVER_CALLED.includes(name);

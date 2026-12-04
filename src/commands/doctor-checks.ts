@@ -1,0 +1,33 @@
+// doctor's result lines: ok, WARN (worth fixing, jobs still run) or FAIL (a loaded job can't
+// run until it is fixed). Only FAIL lines make doctor exit non-zero.
+
+export type CheckLevel = "ok" | "warn" | "fail";
+
+export interface Check {
+  service: string;
+  name: string;
+  level: CheckLevel;
+  /** True only for an ok line; a WARN or FAIL is not ok. */
+  ok: boolean;
+  detail: string;
+}
+
+export type CheckSink = (service: string, name: string, level: CheckLevel, detail: string) => void;
+
+export const LEGEND = "ok = fine · WARN = worth fixing, jobs still run · FAIL = a job can't run until you fix it";
+
+const LABEL: Readonly<Record<CheckLevel, string>> = Object.freeze({ ok: "ok  ", warn: "WARN", fail: "FAIL" });
+
+export function makeCheck(service: string, name: string, level: CheckLevel, detail: string): Check {
+  return { service, name, level, ok: level === "ok", detail };
+}
+
+export function formatChecks(checks: readonly Check[]): string {
+  const lines = checks.map((c) => `${LABEL[c.level]} ${c.service.padEnd(10)} ${c.name}: ${c.detail}`);
+  return [LEGEND, ...lines].join("\n");
+}
+
+/** 1 when any line is a FAIL, else 0. WARN lines never fail doctor. */
+export function doctorExitCode(checks: readonly Check[]): number {
+  return checks.some((c) => c.level === "fail") ? 1 : 0;
+}
