@@ -23,13 +23,14 @@ const Name = z.string().min(1).max(200);
 
 /** A semantic version: 1.2.3, 1.2.3-beta.1, 1.2.3+build.5. */
 const SEMVER = String.raw`\d{1,9}\.\d{1,9}\.\d{1,9}(?:-[0-9A-Za-z.-]{1,40})?(?:\+[0-9A-Za-z.-]{1,40})?`;
-/** A git commit: 7 to 64 lowercase hex characters. */
-export const COMMIT = /^[0-9a-f]{7,64}$/;
+/** A git commit at a length git prints: short (7 or 12), SHA-1 (40) or SHA-256 (64) lowercase hex. */
+const COMMIT_HEX = "(?:[0-9a-f]{7}|[0-9a-f]{12}|[0-9a-f]{40}|[0-9a-f]{64})";
+export const COMMIT = new RegExp(`^${COMMIT_HEX}$`);
 /**
  * The Quiver catalog's version: a git commit, the catalog's semver, or "local" (what an
  * unversioned catalog checkout reports, and what reports saved before this check carry).
  */
-export const CATALOG_VERSION = new RegExp(`^(?:[0-9a-f]{7,64}|${SEMVER}|local)$`);
+export const CATALOG_VERSION = new RegExp(`^(?:${COMMIT_HEX}|${SEMVER}|local)$`);
 export const AGENT_VERSION = new RegExp(`^${SEMVER}$`);
 export const NODE_VERSION = new RegExp(`^v${SEMVER}$`);
 

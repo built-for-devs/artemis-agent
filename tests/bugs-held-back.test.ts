@@ -5,7 +5,7 @@ import { cpSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
-import { BugReportSchema, REPORT_BUG_SKILL, type BugReport } from "../src/bugs/contract.ts";
+import { BugReportSchema, CATALOG_VERSION, COMMIT, REPORT_BUG_SKILL, type BugReport } from "../src/bugs/contract.ts";
 import { createRedaction } from "../src/bugs/redact.ts";
 import { BugReporter, REPORT_QUESTION, scanText, WITHHELD_NOTE, type BugReporterOptions } from "../src/bugs/reporter.ts";
 import { MemoryBugStore } from "../src/bugs/store.ts";
@@ -76,6 +76,22 @@ describe("versions in a bug report", () => {
     expect(ok({ artemis_agent: "0.3.1 acme.internal" })).toBe(false);
     expect(ok({ node: "22.18.0" })).toBe(false);
     expect(ok({ other: "1.0.0" })).toBe(false);
+  });
+
+  it("takes a commit only at a git length (7, 12, 40 or 64 hex), so another hex run is never exempt", () => {
+    const hex = (n: number) => "0123456789abcdef".repeat(5).slice(0, n);
+    for (const n of [7, 12, 40, 64]) {
+      expect(COMMIT.test(hex(n))).toBe(true);
+      expect(CATALOG_VERSION.test(hex(n))).toBe(true);
+    }
+    for (const n of [8, 11, 16, 24, 32, 39, 41, 63]) {
+      expect(COMMIT.test(hex(n))).toBe(false);
+      expect(CATALOG_VERSION.test(hex(n))).toBe(false);
+    }
+    // A 32-hex run in versions is scanned like any other text.
+    const report = BugReportSchema.parse({ title: "weekly-report run failed at score", area: "artemis-agent", kind: "run_failed", error: "Error", fingerprint: "artemis-agent:run_failed:0123456789abcdef", versions: { quiver_catalog: hex(40) } });
+    expect(scanText({ ...report, versions: { quiver_catalog: hex(32) } })).toContain(hex(32));
+    expect(scanText(report)).not.toContain(hex(40));
   });
 
   it("a report whose only long token is the catalog commit passes the leak scan", () => {
