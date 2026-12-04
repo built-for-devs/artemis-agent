@@ -3,7 +3,7 @@
 // https://openrouter.ai/docs/quickstart (baseURL https://openrouter.ai/api/v1)
 import OpenAI from "openai";
 import { toServiceError } from "../../errors.ts";
-import type { CompletionRequest, Message, ProviderAdapter, ProviderResult } from "../types.ts";
+import type { CompletionRequest, Message, ProviderAdapter, ProviderResult, Usage } from "../types.ts";
 
 type ChatParams = OpenAI.Chat.ChatCompletionCreateParamsNonStreaming;
 type ChatMessage = ChatParams["messages"][number];
@@ -83,10 +83,21 @@ export class OpenAIAdapter implements ProviderAdapter {
     return {
       text: msg?.content ?? "",
       toolCalls,
-      usage: { inputTokens: res.usage?.prompt_tokens ?? 0, outputTokens: res.usage?.completion_tokens ?? 0 },
+      usage: openAIUsage(res.usage),
       stopReason: String(choice?.finish_reason ?? "stop"),
     };
   }
+}
+
+/** OpenAI caches long prompts on its own. prompt_tokens includes the cached part, so it is subtracted. */
+export function openAIUsage(u: OpenAI.CompletionUsage | undefined): Usage {
+  const prompt = u?.prompt_tokens ?? 0;
+  const cached = u?.prompt_tokens_details?.cached_tokens;
+  return {
+    inputTokens: typeof cached === "number" ? Math.max(0, prompt - cached) : prompt,
+    outputTokens: u?.completion_tokens ?? 0,
+    ...(typeof cached === "number" ? { cacheReadTokens: cached } : {}),
+  };
 }
 
 export const OPENROUTER_BASE_URL = "https://openrouter.ai/api/v1";
