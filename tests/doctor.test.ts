@@ -194,16 +194,16 @@ describe("doctor: host, CRON_SECRET and timeouts", () => {
   });
 });
 
-describe("doctor: product repos (until PR #16's productReposStatus is wired in)", () => {
+describe("doctor: product repos", () => {
   it("warns when product repos are set without a GitHub token, and says nothing when none are set", () => {
     const lines: [string, CheckLevel, string][] = [];
     const add = (_s: string, name: string, level: CheckLevel, detail: string) => lines.push([name, level, detail]);
     checkProductRepos(add, makeConfig());
     expect(lines).toEqual([]);
-    checkProductRepos(add, { ...makeConfig(), product: { repos: ["acme/app"] } } as ReturnType<typeof makeConfig>);
-    expect(lines[0]).toEqual(["product repos", "warn", expect.stringContaining("Product repos are set but GITHUB_TOKEN isn't; product-sync will skip")]);
-    checkProductRepos(add, { ...makeConfig({ connectors: { github: "ghp_123456789012345678901234" } }), product: { repos: ["acme/app"] } } as ReturnType<typeof makeConfig>);
-    expect(lines[1]![1]).toBe("ok");
+    checkProductRepos(add, makeConfig({ product: { repos: ["acme/app"] } }));
+    expect(lines[0]).toEqual(["product repos", "warn", "Product repos are set (acme/app) but GITHUB_TOKEN is not, so they can't be read. Add a read-only GitHub token. Other jobs are not affected."]);
+    checkProductRepos(add, makeConfig({ product: { repos: ["acme/app"] }, connectors: { github: "ghp_123456789012345678901234" } }));
+    expect(lines[1]).toEqual(["product repos", "ok", "Product repos can be read: acme/app."]);
   });
 
   it("does not take restore_context_version alone as a personal key", async () => {
