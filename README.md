@@ -494,7 +494,7 @@ Running inside this checkout is unchanged: jobs come from `jobs/` (or `dist/jobs
 
 `src/gateway/` is the only module that imports a provider SDK: `@anthropic-ai/sdk`, `openai` (also used for OpenRouter through its OpenAI-compatible base URL) and `@google/genai`. `complete({ tier, system, messages, tools })` picks the model from config. It refuses a call once the run's spend reaches `perJobUsd`, or the day's spend (Quiver's `spend("day")` plus this run) reaches `perDayUsd`, and a call that crosses either cap fails the job and raises a decision. Every call is priced from `src/gateway/prices.ts` (or `models.prices`) and traced with tokens, cost, model and duration. The reviewer is a fresh call that sees only the output and the rubric, on a second provider when the workspace has two keys.
 
-Prompt caching is on for Anthropic. Repeated parts of a run's prompt are billed at a tenth of the input price. OpenAI and Google cache automatically. Cached tokens show separately in run usage. Writing to Anthropic's cache costs 1.25 times the input price once, and spend caps count both. To price a model yourself, add `cacheReadPerMTok` and `cacheWritePerMTok` to its `models.prices` entry.
+Prompt caching is on for Anthropic. Repeated parts of a run's prompt are billed at a tenth of the input price. OpenAI and Google cache automatically. Cached tokens show separately in each model call's trace and, from the release that adds run usage, in run usage. Writing to Anthropic's cache costs 1.25 times the input price once, and spend caps count both. To price a model yourself, add `cacheReadPerMTok` and `cacheWritePerMTok` to its `models.prices` entry.
 
 ## Treg data adapter
 
