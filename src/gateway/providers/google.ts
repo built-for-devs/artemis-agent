@@ -19,13 +19,18 @@ export function toGeminiContents(messages: Message[]): Content[] {
   }));
 }
 
-/** Gemini caches implicitly. promptTokenCount includes the cached part, so it is subtracted. */
+/**
+ * Gemini caches implicitly. promptTokenCount includes the cached part, so it is subtracted.
+ * Tool-use prompt tokens are billed as input and thinking tokens as output; both are reported
+ * apart from the prompt and candidate counts.
+ */
 export function geminiUsage(u: GenerateContentResponseUsageMetadata | undefined): Usage {
   const prompt = u?.promptTokenCount ?? 0;
   const cached = u?.cachedContentTokenCount;
+  const uncachedPrompt = typeof cached === "number" ? Math.max(0, prompt - cached) : prompt;
   return {
-    inputTokens: typeof cached === "number" ? Math.max(0, prompt - cached) : prompt,
-    outputTokens: u?.candidatesTokenCount ?? 0,
+    inputTokens: uncachedPrompt + (u?.toolUsePromptTokenCount ?? 0),
+    outputTokens: (u?.candidatesTokenCount ?? 0) + (u?.thoughtsTokenCount ?? 0),
     ...(typeof cached === "number" ? { cacheReadTokens: cached } : {}),
   };
 }
