@@ -49,6 +49,7 @@ export class GoogleAdapter implements ProviderAdapter {
         config: {
           systemInstruction: req.system,
           maxOutputTokens: req.maxTokens ?? 8192,
+          ...(req.signal ? { abortSignal: req.signal } : {}),
           ...(req.tools && req.tools.length > 0
             ? {
                 tools: [

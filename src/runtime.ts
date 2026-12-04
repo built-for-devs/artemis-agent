@@ -21,6 +21,8 @@ import { formatRunNotification, postWebhook } from "./notify/index.ts";
 import { QuiverClient } from "./quiver/client.ts";
 import { buildFinding, withHeldBackNote, type Finding } from "./runner/finding.ts";
 import { RUN_FAILURE_SKILL } from "./runner/failure.ts";
+import { FINAL_WRITE_SEC, hostFunctionLimit, KILL_MARGIN_SEC } from "./hosts/function-limit.ts";
+import { RunDeadline } from "./runner/deadline.ts";
 import { closeFailedLoad, raiseExpiredRuns, runJob, type RunOutcome } from "./runner/index.ts";
 import { runSkill } from "./runner/skill.ts";
 import { loadSkill, skillSourceFor, type Skill, type SkillSource } from "./skills/loader.ts";
@@ -44,6 +46,11 @@ export interface RuntimeDeps {
   results?: Map<string, OutboundResult>;
   /** Bug report store, output and home folder (tests). */
   bugs?: BugOverrides;
+  /**
+   * Epoch ms the host's invocation started, taken at the handler's entry. The host's function
+   * limit counts from it, setup included. Defaults to the moment the runtime function is entered.
+   */
+  invocationStartedAt?: number;
 }
 
 export async function connectQuiver(config: ArtemisConfig, deps: RuntimeDeps = {}): Promise<QuiverClient> {
@@ -69,6 +76,7 @@ export async function runNamedJob(
   opts: { force?: boolean; audience?: string; inputs?: Record<string, unknown> } = {},
   deps: RuntimeDeps = {},
 ): Promise<RunOutcome> {
+  const invocationStartedAt = deps.invocationStartedAt ?? (deps.now ?? (() => new Date()))().getTime();
   const jobs = deps.jobs ?? (await loadJobs(jobsDirFor(config)));
   const job = jobs.get(name);
   if (!job) throw new ConfigError(`no job named ${name}; jobs: ${[...jobs.keys()].join(", ")}`);
@@ -81,7 +89,7 @@ export async function runNamedJob(
         ...(opts.audience ? { audience: opts.audience } : {}),
         ...(opts.inputs ? { inputs: opts.inputs } : {}),
       },
-      { config, quiver, ...passDeps(deps) },
+      { config, quiver, ...passDeps(deps), invocationStartedAt },
     );
   } finally {
     if (!deps.quiver) await quiver.close();
@@ -156,6 +164,8 @@ const DEFAULT_RERUN_SCOPES = ["quiver.read", "quiver.saveArtifact", "quiver.save
 /** One carry-out cycle under its own run (the lock keeps two cycles from overlapping). */
 export async function runCarryoutCycle(config: ArtemisConfig, deps: RuntimeDeps = {}): Promise<{ status: "done" | "failed" | "refused"; summary?: CarryoutSummary; reason?: string }> {
   const now = deps.now ?? (() => new Date());
+  // The host's limit counts from here (or from the handler's entry): connecting and loading jobs are part of it.
+  const invocationStartedAt = deps.invocationStartedAt ?? now().getTime();
   const quiver = await connectQuiver(config, deps);
   const jobs = deps.jobs ?? (await loadJobs(jobsDirFor(config)));
   const tel = startTelemetry({
@@ -171,6 +181,7 @@ export async function runCarryoutCycle(config: ArtemisConfig, deps: RuntimeDeps 
   const unwatch = bugs.watch(quiver, { job: CARRYOUT_JOB });
   const end = async (status: "done" | "failed"): Promise<void> => {
     unwatch();
+    quiver.setCallLimit(undefined);
     await bugs.flush();
     await tel.end(status);
   };
@@ -195,10 +206,23 @@ export async function runCarryoutCycle(config: ArtemisConfig, deps: RuntimeDeps 
       return { status: "refused", reason: started.reason };
     }
     tel.setRunId(started.runId);
-    const deadline = startedAt + timeoutSec * 1000;
+    // The cycle stops its work the host's reserve short of the limit, so what follows it (bug
+    // flush, run_finished) still fits. Reruns and retried jobs inside it end by the same time.
+    const host = hostFunctionLimit(config);
+    const cycleDeadline = new RunDeadline({ startedAt, invocationStartedAt, timeoutSec, ...(host ? { host } : {}), now: () => now().getTime() });
+    // Where the cycle must be over: its own timeout, and the host's kill where the host has one.
+    const deadline = Math.min(startedAt + timeoutSec * 1000, host ? invocationStartedAt + host.sec * 1000 : Number.POSITIVE_INFINITY);
     deadlineAt = deadline;
-    waitGuard = (ms) => now().getTime() + ms < deadline;
+    // Short items (a connector call, a dispatch) may run until the last write's time; long work
+    // (reruns, inline jobs) ends the reserve earlier. A short item's worst case is pessimistic
+    // (a retry's is 270 s), so holding it to the reserve would stop "Retry now" ever fitting on Hobby.
+    const shortDeadline = host ? deadline - FINAL_WRITE_SEC * 1000 : deadline;
+    waitGuard = (ms) => now().getTime() + ms < (host ? deadline - KILL_MARGIN_SEC * 1000 : deadline);
     quiver.setWaitGuard(waitGuard);
+    const carryLimit = host ? () => shortDeadline - now().getTime() : undefined;
+    quiver.setCallLimit(carryLimit);
+    // run_finished is held only to the kill, not to the time optional work has.
+    const lastWrite = (): void => quiver.setCallLimit(host ? () => deadline - KILL_MARGIN_SEC * 1000 - now().getTime() : undefined);
     let daySpent: number;
     try {
       // Fail closed: without today's spend the day cap cannot be enforced.
@@ -217,6 +241,7 @@ export async function runCarryoutCycle(config: ArtemisConfig, deps: RuntimeDeps 
         })
         .catch(() => null);
       const { finding, asked } = await withBugs(buildFinding({ headline: "0 carried out", line: `Carry-out failed: ${error}.`, costUsd: 0, failedStep: "start", produced: decisionId ? [{ kind: "decision", id: decisionId }] : [] }));
+      lastWrite();
       await quiver.runFinished({ runId: started.runId, status: "failed", costUsd: 0, summary: finding, failedStep: "start", error, decisionsCreated: (decisionId ? 1 : 0) + asked }).catch(() => undefined);
       await end("failed");
       return { status: "failed", reason: error };
@@ -226,6 +251,7 @@ export async function runCarryoutCycle(config: ArtemisConfig, deps: RuntimeDeps 
       daySpentUsd: daySpent,
       telemetry: tel,
       deadline,
+      ...(cycleDeadline.hostLimited ? { callLimit: cycleDeadline } : {}),
       now: () => now().getTime(),
       ...(deps.sleep ? { sleep: deps.sleep } : {}),
       ...(deps.adapterFactory ? { adapterFactory: deps.adapterFactory } : {}),
@@ -241,7 +267,11 @@ export async function runCarryoutCycle(config: ArtemisConfig, deps: RuntimeDeps 
         sleep: deps.sleep ?? realSleep,
         now,
         log: tel.log,
-        deadline: new Date(deadline),
+        deadline: new Date(shortDeadline),
+        workDeadline: new Date(cycleDeadline.at),
+        ...(host ? { hostLimit: host } : {}),
+        hasJob: (name) => jobs.has(name),
+        jobFor: (skill) => [...jobs.values()].find((j) => j.skill === skill)?.name,
         results: deps.results ?? carriedOut,
         rerunMs: (skill) => ([...jobs.values()].find((j) => j.skill === skill)?.timeoutSec ?? 600) * 1000,
         jobMs: (name) => (jobs.get(name)?.timeoutSec ?? 600) * 1000,
@@ -255,13 +285,14 @@ export async function runCarryoutCycle(config: ArtemisConfig, deps: RuntimeDeps 
           try {
             const out = await runJob(
               { job, force: true, ...(replay.inputs ? { inputs: replay.inputs } : {}), ...(replay.audience ? { audience: replay.audience } : {}) },
-              { config, quiver, ...passDeps(deps), extraDaySpendUsd: gateway.costUsd },
+              { config, quiver, ...passDeps(deps), extraDaySpendUsd: gateway.costUsd, invocationStartedAt },
             );
             gateway.addDaySpend(out.costUsd);
             const nothingNew = out.status === "done" && out.finding?.headline === "0 new" ? out.finding.line : undefined;
             return { status: out.status, ...(out.reason ? { reason: out.reason } : {}), ...(nothingNew ? { nothingNew } : {}), ...(out.spendCap ? { spendCap: true } : {}) };
           } finally {
             quiver.setWaitGuard(waitGuard);
+            quiver.setCallLimit(carryLimit);
           }
         },
         span: (name, attrs, fn) => tel.span(name, attrs, () => fn()),
@@ -300,6 +331,8 @@ export async function runCarryoutCycle(config: ArtemisConfig, deps: RuntimeDeps 
                 facts: {},
                 inputs,
                 timeoutSec: job?.timeoutSec ?? 600,
+                // The job's own timeout counts from now; the host's limit from the cycle's start.
+                deadline: new RunDeadline({ startedAt: now().getTime(), invocationStartedAt, timeoutSec: job?.timeoutSec ?? 600, ...(host ? { host } : {}), now: () => now().getTime() }),
               },
               { config, quiver, gateway, telemetry: tel, now, skills, ...(deps.fetch ? { fetch: deps.fetch } : {}) },
             );
@@ -330,6 +363,7 @@ export async function runCarryoutCycle(config: ArtemisConfig, deps: RuntimeDeps 
         const ok = await postWebhook(config.notify.webhook, formatRunNotification(CARRYOUT_JOB, "done", finding), deps.fetch, config.http.timeoutMs);
         if (ok) finding.delivered.push("webhook");
       }
+      lastWrite();
       await quiver.runFinished({ runId: started.runId, status: "done", costUsd: gateway.costUsd, summary: finding, decisionsCreated: summary.newDecisions.length + asked, usage: gateway.usage });
       await end("done");
       return { status: "done", summary };
@@ -337,6 +371,7 @@ export async function runCarryoutCycle(config: ArtemisConfig, deps: RuntimeDeps 
       bugs.capture({ source: "run_failed", step: "carryout", error: err, job: CARRYOUT_JOB });
       const error = errorMessage(err);
       const { finding, asked } = await withBugs(buildFinding({ headline: "0 carried out", line: `Carry-out failed: ${error}.`, costUsd: gateway.costUsd, failedStep: "carryout", usage: gateway.usage }));
+      lastWrite();
       await quiver
         .runFinished({ runId: started.runId, status: "failed", costUsd: gateway.costUsd, summary: finding, failedStep: "carryout", error, decisionsCreated: asked, usage: gateway.usage })
         .catch(() => undefined);
@@ -359,6 +394,7 @@ export type Defer = (work: DeferredDeploy) => void | Promise<void>;
 
 /** Runs change-pipeline for an accepted deploy event on its own Quiver connection. */
 export async function runDeployEvent(config: ArtemisConfig, event: DeployEvent, deps: RuntimeDeps = {}): Promise<{ status: "done" | "failed" | "refused"; retry: boolean }> {
+  const invocationStartedAt = deps.invocationStartedAt ?? (deps.now ?? (() => new Date()))().getTime();
   const quiver = await connectQuiver(config, deps);
   try {
     return await processDeployEvent(event, {
@@ -367,7 +403,7 @@ export async function runDeployEvent(config: ArtemisConfig, event: DeployEvent, 
         const jobs = deps.jobs ?? (await loadJobs(jobsDirFor(config)));
         const job = [...jobs.values()].find((j) => j.webhook === "deploy");
         if (!job) return { status: "failed" };
-        return runJob({ job, inputs: { event: e } }, { config, quiver, ...passDeps(deps) });
+        return runJob({ job, inputs: { event: e } }, { config, quiver, ...passDeps(deps), invocationStartedAt });
       },
     });
   } finally {

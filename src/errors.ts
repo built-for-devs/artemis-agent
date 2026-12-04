@@ -77,6 +77,9 @@ export class GovernanceRefusedError extends ArtemisError {}
 
 export class TimeoutError extends ArtemisError {}
 
+/** A hosted run stopped its work because the time it had was used up (not because a step broke). */
+export class HostDeadlineError extends TimeoutError {}
+
 /** A model's reply hit its token limit twice, so its JSON (or list) is incomplete. */
 export class OutputCutOffError extends ArtemisError {
   readonly step: string;

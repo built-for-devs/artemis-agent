@@ -31,6 +31,13 @@ export const defaultAdapterFactory: AdapterFactory = (provider, key) => {
   }
 };
 
+/** How long a run has left, where the host stops the function outright (see runner/deadline.ts). */
+export interface CallLimit {
+  remainingMs(): number;
+  /** The error for a call the run has no time left to make or finish; `purpose` names the call. */
+  stopError(purpose: string): Error;
+}
+
 export interface GatewayOptions {
   config: ArtemisConfig;
   /** Spend already recorded today in Quiver (spend("day")) when the run started. */
@@ -43,6 +50,8 @@ export interface GatewayOptions {
   sleep?: Sleep;
   /** Epoch ms the run must finish by; a 429 wait that would cross it is not taken. */
   deadline?: number;
+  /** Holds every call to the run's time left: none starts after it, and a running one is aborted at it. */
+  callLimit?: CallLimit;
   now?: () => number;
 }
 
@@ -56,11 +65,13 @@ export class Gateway {
   private readonly adapters = new Map<Provider, ProviderAdapter>();
   private readonly sleep: Sleep;
   private readonly deadline: number | undefined;
+  private readonly callLimit: CallLimit | undefined;
   private readonly clock: () => number;
 
   constructor(opts: GatewayOptions) {
     this.sleep = opts.sleep ?? realSleep;
     this.deadline = opts.deadline;
+    this.callLimit = opts.callLimit;
     this.clock = opts.now ?? Date.now;
     this.config = opts.config;
     this.daySpentUsd = opts.daySpentUsd ?? 0;
@@ -141,14 +152,16 @@ export class Gateway {
     this.checkCaps();
     const adapter = this.adapterFor(provider);
     const purpose = req.purpose ?? "complete";
+    const limit = this.callLimit;
     const run = async (): Promise<CompletionResult> => {
+      if (limit && limit.remainingMs() <= 0) throw limit.stopError(purpose);
       const started = Date.now();
       // A 429 backs off 1 then 5 minutes, then fails the run (which raises a decision).
-      const res = await withBackoff(() => adapter.complete(model, req), {
+      const res = await this.withinLimit(purpose, () => this.recordAborted({ req, provider, model, price, purpose, started }), (signal) => withBackoff(() => adapter.complete(model, signal ? { ...req, signal } : req), {
         sleep: this.sleep,
-        canWait: (ms) => this.deadline === undefined || this.clock() + ms < this.deadline,
+        canWait: (ms) => (this.deadline === undefined || this.clock() + ms < this.deadline) && (limit === undefined || ms < limit.remainingMs()),
         onWait: (ms, attempt) => this.telemetry?.log.event("gateway.backoff", { provider, wait_ms: ms, attempt }, "warn"),
-      });
+      }));
       const costUsd = costOf(res.usage, price);
       const traceRow: CallTrace = {
         purpose,
@@ -187,6 +200,57 @@ export class Gateway {
     // Crossing a cap fails the job here; the runner turns it into a decision.
     this.checkCaps();
     return result;
+  }
+
+  /**
+   * Runs one call (with its retries and waits) and gives up when the run's time is gone: the
+   * provider's request is told to abort, and the call fails with the run's own stop error.
+   * Without a limit the call runs as it always did.
+   */
+  private async withinLimit<T>(purpose: string, onAbort: () => void, call: (signal?: AbortSignal) => Promise<T>): Promise<T> {
+    const limit = this.callLimit;
+    if (!limit) return call();
+    const controller = new AbortController();
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const expired = new Promise<never>((_, reject) => {
+      timer = setTimeout(() => {
+        controller.abort();
+        onAbort();
+        reject(limit.stopError(purpose));
+      }, Math.max(0, limit.remainingMs()));
+      timer.unref?.();
+    });
+    const running = call(controller.signal);
+    // If the time runs out first, the call's own failure (the abort) is not reported twice.
+    running.catch(() => undefined);
+    try {
+      return await Promise.race([running, expired]);
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  /**
+   * A call given up on at the run's deadline was probably billed for its input. Its input tokens
+   * are estimated from the request (no output), priced like any call, and counted toward the caps.
+   */
+  private recordAborted(c: { req: CompletionRequest; provider: Provider; model: string; price: ReturnType<typeof priceFor>; purpose: string; started: number }): void {
+    const chars = c.req.system.length + JSON.stringify(c.req.messages).length + JSON.stringify(c.req.tools ?? []).length;
+    const usage: Usage = { inputTokens: Math.ceil(chars / 4), outputTokens: 0 };
+    const row: CallTrace = {
+      purpose: c.purpose,
+      tier: c.req.tier,
+      provider: c.provider,
+      model: c.model,
+      inputTokens: usage.inputTokens,
+      outputTokens: 0,
+      costUsd: costOf(usage, c.price),
+      ms: Date.now() - c.started,
+      stopReason: "aborted",
+      aborted: true,
+    };
+    this.traces.push(row);
+    this.telemetry?.log.event("gateway.call", { ...row, tool_calls: [] }, "warn");
   }
 
   private adapterFor(provider: Provider): ProviderAdapter {

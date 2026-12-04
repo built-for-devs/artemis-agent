@@ -287,23 +287,40 @@ describe("carry-out of a run-failure decision", () => {
     expect(fake.paused.size).toBe(0);
   });
 
-  it("a retry longer than any cycle stays answered with one comment per job saying how to run it by hand", async () => {
+  it("a retry that can never fit the host's limit is said so once per job and left answered, like a rerun", async () => {
     const { fake, client, id } = await failedTwice();
     fake.answer(id, { choice: "pick", text: "retry-now" });
     const big = new Map([...jobs].map(([k, j]) => [k, { ...j, timeoutSec: 5000 }]));
     const ack = await client.createDecision({ type: "yes_no", question: "Noted?", idempotency_key: "ack", created_by: "artemis:x", action: { skill: "artemis:acknowledge", params: {} } });
     fake.answer(ack, { choice: "yes" });
-    const res = await runCarryoutCycle(makeConfig({ host: "vercel" }), { quiver: client, jobs: big, sink: new MemorySink(), env: {}, now: fixedNow(), sleep: async () => undefined });
-    const message = (job: string) => `This job is too long to retry from carry-out on this plan. Run it by hand: npm run run -- ${job} --force (or call the job's cron URL with ?force=1).`;
+    const cycle = () => runCarryoutCycle(makeConfig({ host: "vercel" }), { quiver: client, jobs: big, sink: new MemorySink(), env: {}, now: fixedNow(), sleep: async () => undefined });
+    const res = await cycle();
+    const message = (job: string) => `${job} can't finish before the agent's 260 s cutoff on Vercel Hobby, so carry-out won't rerun it, and the decision stays answered. Raise the plan, or run it by hand with npm run run -- ${job} --force.`;
     expect(res.summary!.left).toEqual([id]);
+    expect(res.summary!.done).toEqual([]);
     expect(res.summary!.declined).toEqual([ack]);
     const decision = fake.decisions.find((d) => d.id === id)!;
     expect(decision).toMatchObject({ status: "answered" });
-    expect((decision["comments"] as { body: string }[]).slice(-2).map((c) => c.body)).toEqual([message("demo-post-job"), message("demo-post-other")]);
-    // The next cycle doesn't comment again.
-    await runCarryoutCycle(makeConfig({ host: "vercel" }), { quiver: client, jobs: big, sink: new MemorySink(), env: {}, now: fixedNow(), sleep: async () => undefined });
-    expect((fake.decisions.find((d) => d.id === id)!["comments"] as unknown[]).length).toBe((decision["comments"] as unknown[]).length);
+    expect(decision["error"]).toBeFalsy();
+    const said = () => (decision["comments"] as { body: string }[]).map((c) => c.body).filter((b) => /can't finish before/.test(b));
+    expect(said()).toEqual([message("demo-post-job"), message("demo-post-other")]);
+    await cycle();
+    expect(said()).toHaveLength(2);
     expect(fake.runs.filter((r) => r.status === "done" && r.job.startsWith("demo-post"))).toHaveLength(0);
+  });
+
+  it.each([60, 170, 240, 299, 300, 600, 5000])("a %s s retry job is never closed by the estimate", async (timeoutSec) => {
+    const { fake, client, id } = await failedTwice();
+    fake.answer(id, { choice: "pick", text: "retry-now" });
+    const sized = new Map([...jobs].map(([k, j]) => [k, { ...j, timeoutSec }]));
+    const res = await runCarryoutCycle(makeConfig({ host: "vercel" }), { quiver: client, jobs: sized, sink: new MemorySink(), env: {}, now: fixedNow(), sleep: async () => undefined });
+    const decision = fake.decisions.find((d) => d.id === id)!;
+    if (timeoutSec >= 300) {
+      expect(decision["status"]).toBe("answered");
+      expect(res.summary!.left).toEqual([id]);
+    }
+    expect(decision["error"]).toBeFalsy();
+    expect(String(decision["note"] ?? "")).not.toMatch(/can't finish within the host's time limit/);
   });
 
   it("a retry that fits a cycle but not the time left waits, without holding up the rest", async () => {
@@ -407,27 +424,24 @@ describe("review fixes: retries", () => {
     expect(none.requests).toHaveLength(0);
     expect(String(a.fake.decisions[0]!["question"])).toContain("day spend cap");
 
-    // Carry-out side: a retry's cost counts for the decisions carried out after it in the same cycle.
+    // Carry-out side: a rerun's cost counts for the retry carried out after it in the same cycle.
     const { fake, client } = await fakeQuiver({ now: fixedNow() });
     const failed = await runJob({ job: postJob }, deps(client, new ScriptedAdapter([finish({ output: "Relaywire delivered 99.99% of events." }), cutJudge("x")])));
     const retryId = failed.decisionIds[0]!;
     fake.answer(retryId, { choice: "pick", text: "retry-now" }, "2026-11-27T09:00:00.000Z");
     const rerun = await client.createDecision({ type: "answer", question: "Which week?", idempotency_key: "rr", created_by: "artemis:demo-post", action: { skill: "demo-post", params: {} } });
     fake.answer(rerun, { choice: "text", text: "last week" }, "2026-11-27T09:30:00.000Z");
-    // The retry costs 0.0125 (draft 0.0045, judge 0.002, review 0.006); the rerun's first call costs 1.5.
-    fake.daySpend = 20 - 1.5 - 0.006;
-    const adapter = new ScriptedAdapter([
-      finish({ output: "Relaywire delivered 99.99% of events." }),
-      judge([5, 4]),
-      text("1. ok"),
-      { ...finish({ output: "P" }), usage: { inputTokens: 500_000, outputTokens: 0 } },
-      judge([5, 4]),
-      text("1. ok"),
-    ]);
+    // The rerun's first call costs 1.5 and crosses the cap; Quiver hasn't recorded that spend, so only
+    // the cycle's own count (extraDaySpendUsd, carried forward by addDaySpend) stops the retry.
+    fake.daySpend = 19.9;
+    const runsBefore = fake.runs.length;
+    const adapter = new ScriptedAdapter([{ ...finish({ output: "P" }), usage: { inputTokens: 500_000, outputTokens: 0 } }, judge([5, 4]), text("1. ok")]);
     const res = await runCarryoutCycle(makeConfig(), { quiver: client, jobs, adapterFactory: factoryFor(adapter), sink: new MemorySink(), env: {}, now: fixedNow(), sleep: async () => undefined });
-    expect(res.summary!.done).toEqual([retryId]);
-    expect(res.summary!.stopped).toMatch(/spend cap/);
-    expect(adapter.requests).toHaveLength(4);
+    expect(adapter.requests).toHaveLength(1);
+    // The retry was carried out after the capped rerun, and refused at the cap before any model call.
+    expect(fake.runs.length).toBeGreaterThan(runsBefore + 2);
+    expect(fake.decisions.some((d) => /^demo-post-job stopped at the day spend cap/.test(String(d["question"])))).toBe(true);
+    expect(res.summary!.left).toContain(retryId);
   });
 });
 

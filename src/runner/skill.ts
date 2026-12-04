@@ -1,6 +1,7 @@
 // Steps 2 to 5 for one skill run: load context, build the prompt, run the agent loop,
 // score, review, and create decisions. Run state (steps 1 and 6) lives in runner/index.ts.
 import type { ArtemisConfig } from "../config.ts";
+import { HostDeadlineError } from "../errors.ts";
 import type { FetchLike } from "../connectors/http.ts";
 import type { Gateway } from "../gateway/index.ts";
 import type { NewDecision, QuiverClient } from "../quiver/client.ts";
@@ -10,6 +11,7 @@ import type { Skill, SkillSource } from "../skills/loader.ts";
 import type { Telemetry } from "../telemetry/index.ts";
 import { loadRunContext, type RunContext } from "./context.ts";
 import { notedLine, type NotedLine } from "./finding.ts";
+import { RunDeadline } from "./deadline.ts";
 import { agentLoop } from "./loop.ts";
 import { buildPrompt } from "./prompt.ts";
 import { RunLedger } from "./produced.ts";
@@ -46,6 +48,8 @@ export interface SkillRunInput {
   facts: Record<string, unknown>;
   inputs: Record<string, unknown>;
   timeoutSec: number;
+  /** The run's one deadline, counted from when the invocation started. Omitted: timeoutSec from now. */
+  deadline?: RunDeadline;
 }
 
 export interface SkillRunDeps {
@@ -123,7 +127,8 @@ export async function runSkill(input: SkillRunInput, deps: SkillRunDeps): Promis
   }
 
   const existingArtifactId = await findTodaysArtifact(quiver, skill.name, input.audience, deps.now());
-  const deadline = Date.now() + input.timeoutSec * 1000;
+  const clock = (): number => deps.now().getTime();
+  const deadline = input.deadline ?? new RunDeadline({ startedAt: clock(), timeoutSec: input.timeoutSec, now: clock });
   const registry = await step("prompt", tel, {}, () =>
     buildRegistry({
       scopes: input.scopes,
@@ -137,6 +142,16 @@ export async function runSkill(input: SkillRunInput, deps: SkillRunDeps): Promis
       ...(deps.fetch ? { fetch: deps.fetch } : {}),
     }),
   );
+  // Network tools get the time left, never more than http.timeoutMs, where the host stops the function.
+  if (deadline.hostLimited) registry.callLimit = () => Math.min(config.http.timeoutMs, deadline.remainingMs());
+  // How long the first draft and its score took: what a redraft or a review is expected to need.
+  let draftMs = 0;
+  let scoreMs = 0;
+  const timed = async <T>(fn: () => Promise<T>): Promise<{ value: T; ms: number }> => {
+    const from = clock();
+    const value = await fn();
+    return { value, ms: clock() - from };
+  };
   const draft = async (feedback?: string): Promise<FinishPayload> => {
     registry.finished = undefined;
     const prompt = buildPrompt({
@@ -150,13 +165,23 @@ export async function runSkill(input: SkillRunInput, deps: SkillRunDeps): Promis
       ...(registry.notes.length > 0 ? { toolNotes: registry.notes } : {}),
     });
     const res = await step("agent", tel, { "artemis.tools": registry.names().length }, () =>
-      agentLoop({ gateway, registry, system: prompt.system, user: prompt.user, deadline }),
+      agentLoop({
+        gateway,
+        registry,
+        system: prompt.system,
+        user: prompt.user,
+        deadline: deadline.at,
+        now: clock,
+        ...(deadline.hostLimited ? { onTimeout: () => deadline.stopError("agent") } : {}),
+      }),
     );
     tel.log.event("agent.finished", { turns: res.turns, tools: res.toolCalls, decisions: res.finish.decisions.length, nothing_new: res.finish.nothing_new });
     return res.finish;
   };
 
-  let finish = await draft();
+  const first = await timed(() => draft());
+  let finish = first.value;
+  draftMs = first.ms;
   if (finish.nothing_new) return empty({ finish, produced: ledger.list(), noted: ledger.notes() });
 
   let score: ScoreResult | null = null;
@@ -164,15 +189,33 @@ export async function runSkill(input: SkillRunInput, deps: SkillRunDeps): Promis
   const thresholds = { high: context.rubric?.high ?? config.scoring.high, low: context.rubric?.low ?? config.scoring.low };
   if (context.rubric && finish.output.trim()) {
     const rubric = context.rubric;
-    score = await step("score", tel, {}, () => scoreOutput({ gateway, rubric, output: finish.output, audience: context.audience?.entry }));
+    const firstOutput = finish.output;
+    const scored = await timed(() => step("score", tel, {}, () => scoreOutput({ gateway, rubric, output: firstOutput, audience: context.audience?.entry })));
+    score = scored.value;
+    scoreMs = scored.ms;
     routed = route(score, thresholds, { isPublic: skill.contract.public, redrafted: false });
     if (routed === "redraft") {
       const weakest = [...score.dimensions].sort((a, b) => a.score - b.score).slice(0, 2);
-      finish = await draft(
-        `The draft scored ${score.score}/10 (low line ${thresholds.low}). Biggest reason: ${score.biggestReason}. Redraft once against the lowest dimensions: ${weakest.map((d) => `${d.name} (${d.score}/5: ${d.reason})`).join("; ")}.\n\nPrevious draft:\n${finish.output}`,
-      );
-      const second = finish;
-      score = await step("score", tel, { "artemis.redraft": true }, () => scoreOutput({ gateway, rubric, output: second.output, audience: context.audience?.entry }));
+      const feedback = `The draft scored ${score.score}/10 (low line ${thresholds.low}). Biggest reason: ${score.biggestReason}. Redraft once against the lowest dimensions: ${weakest.map((d) => `${d.name} (${d.score}/5: ${d.reason})`).join("; ")}.\n\nPrevious draft:\n${finish.output}`;
+      // A redraft takes about as long as the first draft and its score did. Where the host stops
+      // the function, one that cannot fit is skipped, and the best draft so far goes on.
+      if (deadline.hostLimited && !deadline.hasRoomFor(draftMs + scoreMs)) {
+        ledger.note(`Skipped the redraft: too little time left before ${deadline.limitPhrase()}. This is the first draft; check it before you use it.`);
+      } else {
+        // The redraft and its score stand or fall together: with no time for either, the first
+        // draft and its score are what the decision shows, and its artifact is put back as it was.
+        const restore = deadline.hostLimited ? await snapshotArtifact(quiver, finish.artifact_id ?? existingArtifactId, tel) : undefined;
+        try {
+          const redraft = await draft(feedback);
+          const rescored = await step("score", tel, { "artemis.redraft": true }, () => scoreOutput({ gateway, rubric, output: redraft.output, audience: context.audience?.entry }));
+          finish = redraft;
+          score = rescored;
+        } catch (err) {
+          if (!ranOutOfTime(err)) throw err;
+          await restore?.();
+          ledger.note(`The redraft ran out of time before ${deadline.limitPhrase()} and was dropped. The first draft is what the decision shows; check the saved draft in Quiver.`);
+        }
+      }
       routed = route(score, thresholds, { isPublic: skill.contract.public, redrafted: true });
     }
     tel.log.event("score", { score: score.score, total: score.total, max: score.max, auto_low: score.autoLow, route: routed });
@@ -185,10 +228,17 @@ export async function runSkill(input: SkillRunInput, deps: SkillRunDeps): Promis
   let review: ReviewResult | null = null;
   if (wantsDecision && context.rubric && finish.output.trim()) {
     const rubric = context.rubric;
-    review = await step("review", tel, {}, () => reviewOutput({ gateway, config, rubric, output: finish.output })).catch((err: unknown) => {
-      tel.log.event("review.failed", { error: err instanceof Error ? err.message : String(err) }, "warn");
-      return null;
-    });
+    const skipped = (): void => ledger.note(`Skipped the review: too little time left before ${deadline.limitPhrase()}. The decision has no second opinion.`);
+    // A review takes about as long as the score did.
+    if (deadline.hostLimited && !deadline.hasRoomFor(scoreMs)) {
+      skipped();
+    } else {
+      review = await step("review", tel, {}, () => reviewOutput({ gateway, config, rubric, output: finish.output })).catch((err: unknown) => {
+        tel.log.event("review.failed", { error: err instanceof Error ? err.message : String(err) }, "warn");
+        if (ranOutOfTime(err)) skipped();
+        return null;
+      });
+    }
   }
 
   // What the model reported in finish joins what the ledger saw it save (same id: one entry).
@@ -227,6 +277,11 @@ export async function runSkill(input: SkillRunInput, deps: SkillRunDeps): Promis
   }
 
   return { skill, context, finish, score, routed, review, decisionIds, produced: ledger.list(), noted: [...noted, ...ledger.notes()], rubricMissing: false };
+}
+
+/** A step failed because the run's deadline came (not because something broke). */
+function ranOutOfTime(err: unknown): boolean {
+  return (err instanceof StepError ? err.original : err) instanceof HostDeadlineError;
 }
 
 /**
@@ -286,6 +341,31 @@ export function planDecisions(p: {
     });
   }
   return list;
+}
+
+/**
+ * The artifact's content before a redraft, and a function that puts it back. A same-day rerun
+ * has both drafts edit one artifact; if the redraft is dropped, the artifact must still match
+ * the first draft's score. Best effort: a failure here is logged and the run goes on.
+ */
+async function snapshotArtifact(quiver: QuiverClient, artifactId: string | undefined, tel: Telemetry): Promise<(() => Promise<void>) | undefined> {
+  if (!artifactId) return undefined;
+  try {
+    const raw = (await quiver.call("get_artifact", { artifact_id: artifactId })) as Record<string, unknown> | null;
+    const row = (raw && typeof raw["artifact"] === "object" ? (raw["artifact"] as Record<string, unknown>) : raw) ?? {};
+    const content = row["content"];
+    if (typeof content !== "string") return undefined;
+    return async () => {
+      try {
+        await quiver.call("update_artifact", { artifact_id: artifactId, content });
+      } catch (err) {
+        tel.log.event("artifact.restore_failed", { artifact_id: artifactId, error: err instanceof Error ? err.message : String(err) }, "warn");
+      }
+    };
+  } catch (err) {
+    tel.log.event("artifact.snapshot_failed", { artifact_id: artifactId, error: err instanceof Error ? err.message : String(err) }, "warn");
+    return undefined;
+  }
 }
 
 async function findTodaysArtifact(quiver: QuiverClient, skill: string, audience: string | undefined, now: Date): Promise<string | undefined> {

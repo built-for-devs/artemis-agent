@@ -11,6 +11,7 @@
 // run of it that started after the decision was answered counts as its attempt, a scheduled run
 // included, except a run the spend cap stopped. A "locked" refusal records nothing, so the job
 // runs next cycle. The decision closes only when every job is done; otherwise it stays answered.
+import { HOST_RESERVE_SEC } from "../hosts/function-limit.ts";
 import { AuthError, errorMessage, QuiverUnreachableError, SpendCapError } from "../errors.ts";
 import type { Decision, QuiverClient } from "../quiver/client.ts";
 import type { RunLog } from "../telemetry/logger.ts";
@@ -64,6 +65,8 @@ export interface RetryContext {
   dispatchJob: DispatchJob | undefined;
   /** Time an inline run needs, including the completion after it. */
   needMs: (job: string) => number;
+  /** The message to give when the job can never finish inside the host's limit (a known job whose timeout plus the completion is past it); undefined otherwise. */
+  neverFits?: (job: string) => string | undefined;
   /** The whole cycle's time; a job needing more can never run inline. */
   budgetMs: number;
   remainingMs: () => number;
@@ -95,6 +98,11 @@ const RUN_PAGE = 200;
 /** What a person runs instead when carry-out can't retry a job. */
 export function byHand(job: string, why: string): string {
   return `${why} Run it by hand: npm run run -- ${job} --force (or call the job's cron URL with ?force=1).`;
+}
+
+/** Said once about a job (or a skill's job) that can never finish inside the host's limit, so carry-out won't run it. */
+export function neverFitsMessage(job: string, host: { sec: number; label: string; canRaise: boolean }): string {
+  return `${job} can't finish before the agent's ${host.sec - HOST_RESERVE_SEC} s cutoff on ${host.label}, so carry-out won't rerun it, and the decision stays answered. ${host.canRaise ? "Raise the plan" : "Lower the work"}, or run it by hand with npm run run -- ${job} --force.`;
 }
 
 export function spendCapComment(job: string): string {
@@ -202,7 +210,7 @@ class Retry {
     const jobs = await sharedJobs(this.ctx.quiver, this.ctx.log, this.d, this.plan.job);
     if (!jobs) return { kind: "leave", reason: "list_runs unreadable: can't tell which jobs failed this way" };
     // Today's cap comment only: a capped run from an earlier day is told apart by list_runs.
-    const keys = jobs.flatMap((j) => [`started:${j}`, `done:${j}`, `byhand:${j}`, `capped:${j}:${this.day()}`]);
+    const keys = jobs.flatMap((j) => [`started:${j}`, `done:${j}`, `byhand:${j}`, `never:${j}`, `capped:${j}:${this.day()}`]);
     try {
       this.seen = new Set((await this.ctx.quiver.lastSeen(this.source, keys)).seen);
     } catch (err) {
@@ -304,6 +312,13 @@ class Retry {
 
   private async inline(job: string, replay: Replay): Promise<RetryOutcome | null> {
     if (!this.ctx.runJob) return { kind: "leave", reason: "retrying a job is not available in this carry-out" };
+    // A job that can never finish in the host's limit is said so once and left answered, as a skill rerun is.
+    const never = this.ctx.neverFits?.(job);
+    if (never) {
+      await this.comment(`never:${job}`, never);
+      this.pending.push(job);
+      return null;
+    }
     const need = this.ctx.needMs(job);
     if (need > this.ctx.budgetMs) {
       await this.comment(`byhand:${job}`, byHand(job, "This job is too long to retry from carry-out on this plan."));

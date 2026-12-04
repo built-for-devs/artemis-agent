@@ -1,11 +1,11 @@
 // Job execution: the six steps of the spec's Runner, with lock and crash recovery and
 // auth-failure handling. Quiver holds run state; the agent holds nothing between runs.
-import { hostFunctionLimitSec } from "../hosts/function-limit.ts";
+import { FINAL_WRITE_SEC, hostFunctionLimit, KILL_MARGIN_SEC } from "../hosts/function-limit.ts";
 import { flushBeforeFinish, type FlushedBugs } from "../bugs/flush.ts";
 import { BugReporter, type BugOverrides } from "../bugs/reporter.ts";
 import { secretsOf, type ArtemisConfig } from "../config.ts";
 import type { FetchLike } from "../connectors/http.ts";
-import { AuthError, errorMessage, QuiverUnreachableError, SKILLS_UNAVAILABLE, SkillLoadError, SkillsUnavailableError, SpendCapError, SpendUnavailableError } from "../errors.ts";
+import { AuthError, errorMessage, HostDeadlineError, QuiverUnreachableError, SKILLS_UNAVAILABLE, SkillLoadError, SkillsUnavailableError, SpendCapError, SpendUnavailableError } from "../errors.ts";
 import { Gateway, type AdapterFactory, type UsageEntry } from "../gateway/index.ts";
 import { createRedactor } from "../gateway/redact.ts";
 import type { JobDefinition, PreResult } from "../job.ts";
@@ -16,6 +16,7 @@ import { loadSkill, skillSourceFor, type Skill, type SkillSource } from "../skil
 import { startTelemetry, type Telemetry } from "../telemetry/index.ts";
 import type { Sleep } from "../util/backoff.ts";
 import type { LogSink } from "../telemetry/logger.ts";
+import { RunDeadline } from "./deadline.ts";
 import { raiseFailureDecision, stepLabel, shortError, type FailureReplay } from "./failure.ts";
 import { buildFinding, withHeldBackNote, type Finding, type Produced } from "./finding.ts";
 import { RunLedger } from "./produced.ts";
@@ -37,6 +38,8 @@ export interface RunDeps {
   bugs?: BugOverrides;
   /** Spend made today that Quiver has not recorded yet (a carry-out cycle running this job). */
   extraDaySpendUsd?: number;
+  /** When the host's invocation started, if before this run (carry-out running a job inline); the host's limit counts from it. */
+  invocationStartedAt?: number;
 }
 
 /** Quiver's lock runs five minutes past a run's timeout. */
@@ -143,6 +146,7 @@ export async function runJob(req: RunRequest, deps: RunDeps): Promise<RunOutcome
   const end = async (status: "done" | "failed", attributes?: Parameters<Telemetry["end"]>[1]): Promise<void> => {
     unwatch();
     await bugs.flush();
+    quiver.setCallLimit(undefined);
     await tel.end(status, attributes);
   };
 
@@ -172,9 +176,24 @@ export async function runJob(req: RunRequest, deps: RunDeps): Promise<RunOutcome
   const runDeadline = now().getTime() + (job.timeoutSec + LOCK_GRACE_SEC) * 1000;
   // The run's end must fit in its timeout, and in the host's function limit where the host
   // stops the function outright (Vercel, Netlify): the lock's five extra minutes do not help there.
-  deadlineAt = startedAt + Math.min(job.timeoutSec, hostFunctionLimitSec(config) ?? Number.POSITIVE_INFINITY) * 1000;
-  waitGuard = (ms) => now().getTime() + ms < runDeadline;
+  const host = hostFunctionLimit(config);
+  const invocationStartedAt = deps.invocationStartedAt ?? startedAt;
+  deadlineAt = Math.min(startedAt + job.timeoutSec * 1000, host ? invocationStartedAt + host.sec * 1000 : Number.POSITIVE_INFINITY);
+  // The run's one deadline for its work: counted from when the invocation started, and kept the
+  // host's reserve short of the limit, so the end (bug flush, run_finished) still fits.
+  const deadline = new RunDeadline({ startedAt, invocationStartedAt, timeoutSec: job.timeoutSec, ...(host ? { host } : {}), now: () => now().getTime() });
+  // Where the host kills the function, nothing waits past it (less a small margin) either: a
+  // Quiver 429 wait must not push the final write beyond the kill.
+  const killAt = host ? invocationStartedAt + host.sec * 1000 : undefined;
+  const waitLimit = killAt === undefined ? runDeadline : Math.min(runDeadline, killAt - KILL_MARGIN_SEC * 1000);
+  waitGuard = (ms) => now().getTime() + ms < waitLimit;
   quiver.setWaitGuard(waitGuard);
+  // Time for optional work (the failure decision, bug reports, the webhook): what is left before
+  // the kill less what run_finished needs. Every Quiver call is held to it; run_finished only to the kill.
+  const optionalMs = (): number => (killAt === undefined ? Number.POSITIVE_INFINITY : killAt - now().getTime() - FINAL_WRITE_SEC * 1000);
+  const lastWriteMs = (): number => (killAt === undefined ? Number.POSITIVE_INFINITY : killAt - now().getTime() - KILL_MARGIN_SEC * 1000);
+  const holdToTime = (limit: () => number): void => quiver.setCallLimit(killAt === undefined ? undefined : limit);
+  holdToTime(optionalMs);
   tel.log.event("run.started", { job: job.name, skill: job.skill, audience: audience ?? null, catalog_version: skill.catalogVersion, run_from: runFromOf(skill) });
 
   let daySpent = 0;
@@ -192,7 +211,8 @@ export async function runJob(req: RunRequest, deps: RunDeps): Promise<RunOutcome
     config,
     daySpentUsd: daySpent,
     telemetry: tel,
-    deadline: runDeadline,
+    deadline: waitLimit,
+    ...(deadline.hostLimited ? { callLimit: deadline } : {}),
     now: () => now().getTime(),
     ...(deps.sleep ? { sleep: deps.sleep } : {}),
     ...(deps.adapterFactory ? { adapterFactory: deps.adapterFactory } : {}),
@@ -207,20 +227,24 @@ export async function runJob(req: RunRequest, deps: RunDeps): Promise<RunOutcome
     const { error, decisionId } = await handleFailure({ quiver, tel, job, runId, stepName, err, now: now(), replay });
     const usage = gateway?.usage ?? [];
     const decisionIds = [...(decisionId ? [decisionId] : []), ...bugOut.asked];
-    const failed = failedFinding({ ledger, stepName, error, decisionId, costUsd: gateway?.costUsd ?? 0, usage });
+    const original = err instanceof StepError ? err.original : err;
+    const failed = failedFinding({ ledger, stepName, error, decisionId, costUsd: gateway?.costUsd ?? 0, usage, ranOutOfTime: original instanceof HostDeadlineError });
     const finding = withHeldBackNote({ ...failed, produced: [...failed.produced, ...decisionsOf(bugOut.asked)] }, bugOut.held);
     await deliver(finding, "failed");
+    holdToTime(lastWriteMs);
     await quiver
       .runFinished({ runId, status: "failed", costUsd: finding.cost_usd, summary: finding, failedStep: stepName, error, decisionsCreated: decisionIds.length, usage })
       .catch((e: unknown) => tel.log.event("run_finished.failed", { error: errorMessage(e) }, "error"));
     await end("failed", { "artemis.failed_step": stepName });
-    const original = err instanceof StepError ? err.original : err;
     return { status: "failed", runId, reason: error, finding, decisionIds, costUsd: finding.cost_usd, usage, ...(original instanceof SpendCapError ? { spendCap: true } : {}) };
   }
 
   async function deliver(finding: Finding, status: "done" | "failed"): Promise<void> {
     if (!shouldNotify(status, finding)) return;
-    const ok = await postWebhook(config.notify.webhook, formatRunNotification(job.name, status, finding), deps.fetch, config.http.timeoutMs);
+    // The webhook is optional: it gets what is left before the last write, never the full timeout.
+    const timeoutMs = Math.min(config.http.timeoutMs, optionalMs());
+    if (timeoutMs <= 0) return;
+    const ok = await postWebhook(config.notify.webhook, formatRunNotification(job.name, status, finding), deps.fetch, timeoutMs);
     if (ok) finding.delivered.push("webhook");
   }
 
@@ -233,6 +257,7 @@ export async function runJob(req: RunRequest, deps: RunDeps): Promise<RunOutcome
       // A skipped run can still record a baseline (first poll of a repo).
       for (const seen of markSeen ?? []) await step("finish", tel, {}, () => quiver.markSeen(seen.source, seen.keys));
       const finding = buildFinding({ headline: "0 new", line: `${job.skill}: nothing new (${skip}).`, costUsd: 0, usage: [] });
+      holdToTime(lastWriteMs);
       await quiver.runFinished({ runId, status: "done", costUsd: 0, summary: finding, decisionsCreated: 0, usage: [] });
       await end("done", { "artemis.skipped": skip });
       return { status: "done", runId, finding, decisionIds: [], costUsd: 0, usage: [] };
@@ -248,6 +273,7 @@ export async function runJob(req: RunRequest, deps: RunDeps): Promise<RunOutcome
         facts,
         inputs: req.inputs ?? {},
         timeoutSec: job.timeoutSec,
+        deadline,
       },
       { config, quiver, gateway: gw, telemetry: tel, now, skills, ledger, ...(deps.fetch ? { fetch: deps.fetch } : {}) },
     );
@@ -273,6 +299,7 @@ export async function runJob(req: RunRequest, deps: RunDeps): Promise<RunOutcome
       bugOut.held,
     );
     await deliver(finding, "done");
+    holdToTime(lastWriteMs);
     await step("finish", tel, {}, () =>
       quiver.runFinished({ runId, status: "done", costUsd: gw.costUsd, summary: finding, decisionsCreated: decisionIds.length, usage }),
     );
@@ -287,7 +314,7 @@ export async function runJob(req: RunRequest, deps: RunDeps): Promise<RunOutcome
  * A failed run's finding: everything it saved before the failure (drafts, decisions), then its
  * failure decision. A saved draft gets a note, so nobody takes it for a finished result.
  */
-export function failedFinding(p: { ledger: RunLedger; stepName: string; error: string; decisionId: string | null; costUsd: number; usage: UsageEntry[] }): Finding {
+export function failedFinding(p: { ledger: RunLedger; stepName: string; error: string; decisionId: string | null; costUsd: number; usage: UsageEntry[]; ranOutOfTime?: boolean }): Finding {
   const saved = p.ledger.list();
   const label = `the ${stepLabel(p.stepName)} step`;
   for (const d of p.ledger.drafts()) {
@@ -297,7 +324,8 @@ export function failedFinding(p: { ledger: RunLedger; stepName: string; error: s
   const produced = [...saved, ...(p.decisionId && !saved.some((x) => x.id === p.decisionId) ? [{ kind: "decision" as const, id: p.decisionId }] : [])];
   return buildFinding({
     headline: saved.length > 0 ? `${saved.length} saved, then failed at ${label}` : "0 outputs",
-    line: `Failed at ${label}: ${shortError(p.error)}.`,
+    // A run that ran out of time already says where, in the sentence it stopped with.
+    line: p.ranOutOfTime ? shortError(p.error) : `Failed at ${label}: ${shortError(p.error)}.`,
     noted: p.ledger.notes(),
     produced,
     costUsd: p.costUsd,
