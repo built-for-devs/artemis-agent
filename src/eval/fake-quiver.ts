@@ -424,7 +424,8 @@ export class FakeQuiver {
 
   /** The tool list as the MCP server lists it, with each tool's argument schema. */
   listTools(): { name: string; description: string; inputSchema: { type: "object"; [k: string]: unknown } }[] {
-    return Object.entries(this.tools).map(([name, spec]) => ({
+    // Like Quiver, an agent key's tool list leaves out answer_decision.
+    return Object.entries(this.tools).filter(([name]) => !(this.ws.settings.agentKey && name === "answer_decision")).map(([name, spec]) => ({
       name,
       description: spec.description,
       inputSchema: spec.input ? ({ ...(z.toJSONSchema(spec.input, { io: "input", unrepresentable: "any" }) as Row), type: "object" as const }) : { type: "object" as const, properties: {} },

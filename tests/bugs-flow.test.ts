@@ -159,13 +159,29 @@ describe("bug reporter modes", () => {
     expect(s.sink.records().some((r) => r["event"] === "bug.send_failed")).toBe(true);
   });
 
-  it("blocks and logs a report the leak scan flags, and sends nothing", async () => {
+  it("withholds a message the leak scan flags, and still asks with the structured fields only", async () => {
     const { fake, client } = await fakeQuiver();
     const calls = serveReportBug(fake);
     // Ask keeps the full error; auto's normalized first line would already have dropped the JWT.
     const s = setup("ask");
     const reporter = new BugReporter(s.opts(client));
     reporter.capture({ ...toolError, message: "Internal error with eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0In0.c2lnbmF0dXJl" });
+    const [out] = await reporter.flush();
+    expect(out).toMatchObject({ outcome: "asked", withheld: true, rule: "jwt" });
+    expect(calls).toHaveLength(0);
+    expect(fake.decisions).toHaveLength(1);
+    expect(JSON.stringify(fake.decisions[0])).not.toContain("eyJ");
+    expect(s.printed).toHaveLength(0);
+    expect(s.sink.records().find((r) => r["event"] === "bug.withheld")).toMatchObject({ rule: "jwt" });
+    expect(s.sink.records().find((r) => r["event"] === "bug.blocked")).toBeUndefined();
+  });
+
+  it("blocks and logs a report whose structured fields fail the leak scan too, and sends nothing", async () => {
+    const { fake, client } = await fakeQuiver();
+    const calls = serveReportBug(fake);
+    const s = setup("ask");
+    const reporter = new BugReporter(s.opts(client));
+    reporter.capture({ ...toolError, tool: "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0In0.c2lnbmF0dXJl" });
     const [out] = await reporter.flush();
     expect(out).toMatchObject({ outcome: "blocked", rule: "jwt" });
     expect(calls).toHaveLength(0);

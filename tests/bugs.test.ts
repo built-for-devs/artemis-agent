@@ -24,8 +24,8 @@ describe("fingerprint", () => {
     expect(a).not.toContain("http");
   });
 
-  it("is stable for the same inputs and changes with area, kind, tool or subject", () => {
-    const base = { area: "quiver" as const, kind: "tool_error" as const, tool: "save_artifact", subject: "demo-post", error: "boom at row 12" };
+  it("is stable for the same inputs and changes with area, kind, tool, error type, code or top frames", () => {
+    const base = { area: "quiver" as const, kind: "tool_error" as const, tool: "save_artifact", errorType: "QuiverToolError", code: "internal_error", frames: ["at a (src/x.ts)", "at b (src/y.ts)", "at c (src/z.ts)"], error: "boom at row 12" };
     const fp = fingerprintOf(base);
     expect(fp).toBe(fingerprintOf({ ...base, error: "boom at row 99" }));
     expect(fp).toMatch(/^quiver:tool_error:[0-9a-f]{16}$/);
@@ -33,7 +33,11 @@ describe("fingerprint", () => {
     expect(fingerprintOf({ ...base, area: "artemis" })).not.toBe(fp);
     expect(fingerprintOf({ ...base, kind: "crash" })).not.toBe(fp);
     expect(fingerprintOf({ ...base, tool: "update_artifact" })).not.toBe(fp);
-    expect(fingerprintOf({ ...base, subject: "weekly-report" })).not.toBe(fp);
+    expect(fingerprintOf({ ...base, errorType: "TypeError" })).not.toBe(fp);
+    expect(fingerprintOf({ ...base, code: "500" })).not.toBe(fp);
+    expect(fingerprintOf({ ...base, frames: ["at a (src/x.ts)", "at other (src/w.ts)"] })).not.toBe(fp);
+    // Frames below the top three, and the skill or job, do not split a bug.
+    expect(fingerprintOf({ ...base, frames: [...base.frames, "at d (src/runner/index.ts)"] })).toBe(fp);
     expect(fingerprintOf({ ...base, error: "a different failure" })).not.toBe(fp);
   });
 });

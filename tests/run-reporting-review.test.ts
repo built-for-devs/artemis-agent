@@ -20,7 +20,7 @@ import { scheduledEntries } from "../src/hosts/plan.ts";
 import { startTelemetry } from "../src/telemetry/index.ts";
 import { MemorySink, RunLog } from "../src/telemetry/logger.ts";
 import { createRedactor } from "../src/gateway/redact.ts";
-import { fakeQuiver, finish, makeConfig as baseConfig, ScriptedAdapter, text, factoryFor } from "./helpers.ts";
+import { agentQuiver, fakeQuiver, finish, makeConfig as baseConfig, ScriptedAdapter, text, factoryFor } from "./helpers.ts";
 import type { Decision } from "../src/quiver/client.ts";
 import type { Check } from "../src/commands/doctor.ts";
 
@@ -44,7 +44,7 @@ const MIN = 60_000;
 async function world() {
   let t = T0;
   const clock = () => new Date(t);
-  const q = await fakeQuiver({ now: clock });
+  const q = await agentQuiver({ now: clock });
   return { ...q, clock, at: (ms: number) => (t = T0 + ms) };
 }
 

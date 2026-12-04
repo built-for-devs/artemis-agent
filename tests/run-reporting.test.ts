@@ -22,7 +22,7 @@ import { carryoutTimeoutSec, runCarryoutCycle } from "../src/runtime.ts";
 import { startTelemetry } from "../src/telemetry/index.ts";
 import { MemorySink } from "../src/telemetry/logger.ts";
 import { RateLimitError, TimeoutError } from "../src/errors.ts";
-import { factoryFor, fakeQuiver, finish, fixedNow, judge, makeConfig as baseConfig, ScriptedAdapter, text, toolCall } from "./helpers.ts";
+import { agentQuiver, factoryFor, fakeQuiver, finish, fixedNow, judge, makeConfig as baseConfig, ScriptedAdapter, text, toolCall } from "./helpers.ts";
 
 // This file's run logs go to its own directory. The shared runs-test directory is written by
 // other test files running in parallel, and removing it here raced their writes.
@@ -184,7 +184,7 @@ describe("a run that fails after saving", () => {
   });
 
   it("groups the same failure across jobs on one day, and asks again once the first was answered", async () => {
-    const { fake, client } = await fakeQuiver();
+    const { fake, client } = await agentQuiver();
     const fail = (tail: string) => new ScriptedAdapter([finish({ output: "Relaywire delivered 99.99% of events." }), cutJudge(tail)]);
     const first = await runJob({ job: postJob }, deps(client, fail("one reason")));
     const second = await runJob({ job: otherJob }, deps(client, fail("a different, longer reason with 42 numbers")));
@@ -199,6 +199,17 @@ describe("a run that fails after saving", () => {
     expect(fake.decisions).toHaveLength(2);
     expect(third.decisionIds[0]).not.toBe(first.decisionIds[0]);
     expect(fake.decisions[1]!.idempotency_key).toBe(`${fake.decisions[0]!.idempotency_key}:2`);
+  });
+
+  it("with a person's key, groups a repeated failure without commenting (Quiver would take it as an answer)", async () => {
+    const { fake, client } = await fakeQuiver();
+    const fail = (tail: string) => new ScriptedAdapter([finish({ output: "Relaywire delivered 99.99% of events." }), cutJudge(tail)]);
+    const first = await runJob({ job: postJob }, deps(client, fail("one reason")));
+    const second = await runJob({ job: otherJob }, deps(client, fail("another reason")));
+    expect(fake.decisions).toHaveLength(1);
+    expect(second.decisionIds).toEqual(first.decisionIds);
+    expect((fake.decisions[0]!["comments"] as unknown[] | undefined) ?? []).toHaveLength(0);
+    expect(fake.decisions[0]!.status).toBe("pending");
   });
 
   it("keeps auth and spend-cap failures as their own decisions", async () => {
@@ -240,7 +251,7 @@ describe("carry-out of a run-failure decision", () => {
   });
 
   async function failedTwice() {
-    const q = await fakeQuiver({ now: fixedNow() });
+    const q = await agentQuiver({ now: fixedNow() });
     const fail = () => new ScriptedAdapter([finish({ output: "Relaywire delivered 99.99% of events." }), cutJudge("x")]);
     const first = await runJob({ job: postJob }, deps(q.client, fail()));
     await runJob({ job: otherJob }, deps(q.client, fail()));

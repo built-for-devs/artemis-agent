@@ -13,7 +13,7 @@ import { defineJob } from "../src/job.ts";
 import { runJob } from "../src/runner/index.ts";
 import { runCarryoutCycle } from "../src/runtime.ts";
 import { MemorySink } from "../src/telemetry/logger.ts";
-import { factoryFor, fakeQuiver, finish, judge, makeConfig as baseConfig, ScriptedAdapter, text } from "./helpers.ts";
+import { agentQuiver, factoryFor, finish, judge, makeConfig as baseConfig, ScriptedAdapter, text } from "./helpers.ts";
 
 const LOGS = mkdtempSync(join(tmpdir(), "artemis-review2-"));
 const makeConfig: typeof baseConfig = (overrides = {}) => baseConfig({ logs: { dir: LOGS }, ...overrides });
@@ -37,7 +37,7 @@ const ENV = { VERCEL_PROJECT_PRODUCTION_URL: "agent.example.com", CRON_SECRET: S
 async function sharedRetry() {
   let t = T0;
   const clock = () => new Date(t);
-  const q = await fakeQuiver({ now: clock });
+  const q = await agentQuiver({ now: clock });
   const deps = { config: makeConfig(), quiver: q.client, sink: new MemorySink(), env: {}, now: clock };
   const first = await runJob({ job: postJob }, { ...deps, adapterFactory: factoryFor(failing()) });
   await runJob({ job: otherJob }, { ...deps, adapterFactory: factoryFor(failing()) });
@@ -234,5 +234,19 @@ describe("vercel.url", () => {
     expect(() => makeConfig({ vercel: { url: "https://agent.example.com/api" } })).toThrow(/vercel.url/);
     expect(() => makeConfig({ vercel: { url: "https://agent.example.com/?x=1" } })).toThrow(/vercel.url/);
     expect(makeConfig({ vercel: { url: "https://agent.example.com/" } }).vercel.url).toBe("https://agent.example.com");
+  });
+});
+
+describe("retry comments need an agent key", () => {
+  it("a person's key never comments (Quiver would take it as their answer); the decision still waits", async () => {
+    const w = await sharedRetry();
+    w.at(10 * MIN);
+    vi.spyOn(w.client, "isAgentKey").mockResolvedValue(false);
+    const comment = vi.spyOn(w.client, "commentDecision");
+    const big = new Map([...jobs].map(([k, j]) => [k, { ...j, timeoutSec: 5000 }]));
+    const res = await runCarryoutCycle(makeConfig({ host: "vercel" }), { quiver: w.client, jobs: big, sink: new MemorySink(), env: {}, now: w.clock, sleep: async () => undefined });
+    expect(res.summary!.left).toEqual([w.id]);
+    expect(comment).not.toHaveBeenCalled();
+    expect(decisionOf(w).status).toBe("answered");
   });
 });

@@ -21,6 +21,33 @@ export const FINGERPRINT_PATTERN = /^[a-z0-9:_-]{8,128}$/;
 
 const Name = z.string().min(1).max(200);
 
+/** A semantic version: 1.2.3, 1.2.3-beta.1, 1.2.3+build.5. */
+const SEMVER = String.raw`\d{1,9}\.\d{1,9}\.\d{1,9}(?:-[0-9A-Za-z.-]{1,40})?(?:\+[0-9A-Za-z.-]{1,40})?`;
+/** A git commit at a length git prints: short (7 or 12), SHA-1 (40) or SHA-256 (64) lowercase hex. */
+const COMMIT_HEX = "(?:[0-9a-f]{7}|[0-9a-f]{12}|[0-9a-f]{40}|[0-9a-f]{64})";
+export const COMMIT = new RegExp(`^${COMMIT_HEX}$`);
+/**
+ * The Quiver catalog's version: a git commit, the catalog's semver, or "local" (what an
+ * unversioned catalog checkout reports, and what reports saved before this check carry).
+ */
+export const CATALOG_VERSION = new RegExp(`^(?:${COMMIT_HEX}|${SEMVER}|local)$`);
+export const AGENT_VERSION = new RegExp(`^${SEMVER}$`);
+export const NODE_VERSION = new RegExp(`^v${SEMVER}$`);
+
+/**
+ * The versions block. The agent sets every field itself and each must match its format
+ * exactly. The leak scan still reads every version except a bare commit, because a semver's
+ * pre-release or build label is free text that could name a client.
+ */
+export const VersionsSchema = z
+  .object({
+    quiver_catalog: z.string().regex(CATALOG_VERSION).optional(),
+    artemis_agent: z.string().regex(AGENT_VERSION).optional(),
+    node: z.string().regex(NODE_VERSION).optional(),
+  })
+  .strict();
+export type Versions = z.infer<typeof VersionsSchema>;
+
 export const BugReportSchema = z
   .object({
     title: z.string().min(TITLE_MIN).max(TITLE_MAX),
@@ -31,10 +58,7 @@ export const BugReportSchema = z
     job: Name.optional(),
     error: z.string().min(1).max(ERROR_MAX),
     details: z.string().max(DETAILS_MAX).optional(),
-    versions: z
-      .object({ quiver_catalog: z.string().max(100).optional(), artemis_agent: z.string().max(100).optional(), node: z.string().max(100).optional() })
-      .strict()
-      .optional(),
+    versions: VersionsSchema.optional(),
     fingerprint: z.string().regex(FINGERPRINT_PATTERN),
   })
   .strict();

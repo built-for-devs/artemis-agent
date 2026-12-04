@@ -162,8 +162,16 @@ class Retry {
     }
   }
 
+  /** Whether this key may comment: from a person's key, Quiver takes a comment as their answer. */
+  private agentKey: Promise<boolean> | undefined;
+
   private async comment(key: string, body: string): Promise<void> {
     if (this.seen.has(key)) return;
+    this.agentKey ??= this.ctx.quiver.isAgentKey();
+    if (!(await this.agentKey)) {
+      this.ctx.log?.event("carryout.comment_skipped", { decision_id: this.d.id, reason: "not an agent key", body }, "warn");
+      return;
+    }
     this.ctx.log?.event("carryout.retry_comment", { decision_id: this.d.id, body }, "warn");
     try {
       await this.ctx.quiver.commentDecision(this.d.id, body);

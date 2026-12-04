@@ -144,13 +144,17 @@ export async function raiseFailureDecision(opts: {
   for (let generation = 1; generation <= MAX_GENERATIONS; generation += 1) {
     const raised = await raise(`${failureKey(fingerprint, day, generation)}${own ? perRun : ""}`);
     if (raised.created) return raised.id;
-    // An earlier run raised it today. Still waiting for a person: add this run to it.
+    // An earlier run raised it today. Still waiting for a person: add this run to it. Only an
+    // agent key comments: from a person's key, Quiver takes the comment as that person's answer.
     const status = raised.status ?? (await currentStatus(quiver, log, raised.id));
     if (status === "pending") {
-      await quiver
-        .commentDecision(raised.id, `${job.name} failed the same way at the ${label} step (run ${runId}). Your answer covers it too.`)
-        .catch((e: unknown) => log.event("failure.link_failed", { decision_id: raised.id, error: errorMessage(e) }, "warn"));
-      log.event("failure.linked", { decision_id: raised.id, fingerprint });
+      const commented = await quiver.isAgentKey();
+      if (commented) {
+        await quiver
+          .commentDecision(raised.id, `${job.name} failed the same way at the ${label} step (run ${runId}). Your answer covers it too.`)
+          .catch((e: unknown) => log.event("failure.link_failed", { decision_id: raised.id, error: errorMessage(e) }, "warn"));
+      }
+      log.event("failure.linked", { decision_id: raised.id, fingerprint, commented });
       return raised.id;
     }
     // Already answered or closed: this is a new occurrence, so ask again under the next key.

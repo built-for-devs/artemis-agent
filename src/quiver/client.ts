@@ -190,6 +190,18 @@ export class QuiverClient {
     return (this.toolCache ?? []).map((t) => t.name);
   }
 
+  /**
+   * True only with positive evidence of an Agent MCP key: the server lists create_decision and
+   * comment_decision and leaves out answer_decision (Quiver hides it from agent keys only). An
+   * empty, partial or unreadable list counts as a person's key. Code that comments on a pending
+   * decision checks this first, because Quiver takes a person's comment there as their answer.
+   */
+  async isAgentKey(): Promise<boolean> {
+    const names = await this.serverToolNames().catch(() => null);
+    if (!names || names.length === 0) return false;
+    return names.includes("create_decision") && names.includes("comment_decision") && !names.includes("answer_decision");
+  }
+
   /** Calls a tool. via "model" marks a call the model made (its errors are judged differently by bug capture). */
   async call(name: string, args: Record<string, unknown> = {}, opts: { via?: "model" | "code" } = {}): Promise<unknown> {
     if (isForbidden(name)) throw new ForbiddenToolError(name);

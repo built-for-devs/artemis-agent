@@ -60,6 +60,8 @@ const ModelsSchema = z
       .prefault({}),
     review: z.object({ provider: ProviderSchema, model: z.string().min(1) }).optional(),
     prices: z.record(z.string(), PriceSchema).default({}),
+    /** Highest output token limit to send a model, by model name (lowers the 20,000 default cap). */
+    maxOutput: z.record(z.string(), z.number().int().positive()).default({}),
     spend: z
       .object({
         perJobUsd: z.number().positive().default(2),
