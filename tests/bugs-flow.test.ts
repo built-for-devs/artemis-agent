@@ -16,7 +16,7 @@ import type { Decision } from "../src/quiver/client.ts";
 import { runJob } from "../src/runner/index.ts";
 import { runCarryoutCycle } from "../src/runtime.ts";
 import { MemorySink, RunLog } from "../src/telemetry/logger.ts";
-import { factoryFor, fakeQuiver, finish, fixedNow, makeConfig, ScriptedAdapter, toolCall } from "./helpers.ts";
+import { doctorFetch, factoryFor, fakeQuiver, finish, fixedNow, makeConfig, ScriptedAdapter, toolCall } from "./helpers.ts";
 
 const tmp = mkdtempSync(join(tmpdir(), "artemis-bugflow-"));
 afterAll(() => rmSync(tmp, { recursive: true, force: true }));
@@ -299,11 +299,11 @@ describe("doctor and the dry run", () => {
   it("doctor shows the mode and whether Quiver serves report_bug", async () => {
     const served = await fakeQuiver();
     serveReportBug(served.fake);
-    const checks = await doctor(makeConfig({ bugReports: { mode: "auto", maxPerDay: 3 } }), [], { connectQuiver: async () => served.client, env: {}, which: () => true });
+    const checks = await doctor(makeConfig({ bugReports: { mode: "auto", maxPerDay: 3 } }), [], { fetch: doctorFetch(), connectQuiver: async () => served.client, env: {}, which: () => true });
     expect(checks.find((c) => c.name === "bug reports")).toMatchObject({ ok: true, detail: "mode auto, at most 3 a day" });
     expect(checks.find((c) => c.name === "report_bug served")).toMatchObject({ ok: true, detail: expect.stringContaining("Quiver serves report_bug") });
     const plain = await fakeQuiver();
-    const without = await doctor(makeConfig(), [], { connectQuiver: async () => plain.client, env: {}, which: () => true });
+    const without = await doctor(makeConfig(), [], { fetch: doctorFetch(), connectQuiver: async () => plain.client, env: {}, which: () => true });
     expect(without.find((c) => c.name === "bug reports")).toMatchObject({ detail: "mode ask, at most 10 a day" });
     expect(without.find((c) => c.name === "report_bug served")).toMatchObject({ ok: true, detail: expect.stringContaining("GitHub issue link") });
   });

@@ -9,15 +9,15 @@ Source: https://docs.netlify.com/build/functions/scheduled-functions/ and https:
 ```sh
 npm install
 npm run build
-node dist/src/cli.js schedule install --dry-run
-node dist/src/cli.js schedule install
+npx artemis schedule install --dry-run
+npx artemis schedule install
 ```
 
 This writes:
 
 - `netlify/functions/artemis-<job>.mjs` per hosted job and for carry-out, each exporting `config = { schedule: "<cron in UTC>" }` and POSTing a signed `{ job }` body to the background function.
 - `netlify/functions/artemis-run-background.mjs`: the `-background` suffix makes it a background function; it verifies the signature (HMAC-SHA256 of `<X-Artemis-Timestamp>.<body>`, rejected when older than 5 minutes), checks the job is a known job, then runs the job, carry-out, or a deploy event.
-- `netlify/functions/artemis-deploy-hook.mjs`, served at `/api/hooks/deploy`: verifies and dedupes, answers `202`, and hands change-pipeline to the background function.
+- `netlify/functions/artemis-deploy-hook.mjs`, served at `/api/hooks/deploy`: verifies and dedupes, answers `202`, and hands change-pipeline to the background function. It answers `503` while no deploy hook secret is set, and `401` for a missing or wrong signature.
 - A managed block in `netlify.toml` (`[build] command = "npm run build"`, `[functions] directory` and `included_files` for `dist/` (skills load from Quiver)). Everything else in the file is kept.
 
 In a client repo that installs the agent as a package, `npx artemis schedule install` writes functions that import `artemis-agent/hosts/netlify`, lists the config file, the jobs folder and `node_modules/artemis-agent` in `included_files`, and leaves out the `[build]` command. See [Use as a dependency](../../../README.md#use-as-a-dependency).

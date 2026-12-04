@@ -23,6 +23,12 @@ export function signatureWellFormed(header: string | null | undefined): boolean 
   return typeof header === "string" && SIGNATURE_SHAPE.test(header);
 }
 
+/** The 503 answer while the hook is off: no deploy hook secret is configured. */
+export const HOOK_OFF: WebhookResult = Object.freeze({
+  status: 503,
+  body: Object.freeze({ error: "the deploy hook is off: set a deploy hook secret (watch.deployHookSecret; DEPLOY_HOOK_SECRET in a gtm-stack repo) to turn it on" }),
+});
+
 /** The 401 answer for a delivery whose signature header is missing or malformed. */
 export const BAD_SIGNATURE: WebhookResult = Object.freeze({ status: 401, body: Object.freeze({ error: "bad signature" }) });
 
@@ -100,7 +106,7 @@ export async function acceptDeployWebhook(
   deps: AcceptDeps,
 ): Promise<{ result: WebhookResult; event?: DeployEvent }> {
   const h = Object.fromEntries(Object.entries(req.headers).map(([k, v]) => [k.toLowerCase(), v]));
-  if (!deps.config.watch.deployHookSecret) return { result: { status: 503, body: { error: "watch.deployHookSecret is not configured" } } };
+  if (!deps.config.watch.deployHookSecret) return { result: HOOK_OFF };
   if (!verifySignature(deps.config.watch.deployHookSecret, req.rawBody, h["x-hub-signature-256"])) {
     return { result: BAD_SIGNATURE };
   }

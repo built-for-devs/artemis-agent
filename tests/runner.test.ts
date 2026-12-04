@@ -7,7 +7,7 @@ import { QuiverSkillSource, type SkillSource } from "../src/skills/loader.ts";
 import { defineJob } from "../src/job.ts";
 import { runJob } from "../src/runner/index.ts";
 import { MemorySink } from "../src/telemetry/logger.ts";
-import { CATALOG, factoryFor, fakeQuiver, finish, fixedNow, judge, makeConfig, ROOT, ScriptedAdapter, text, toolCall } from "./helpers.ts";
+import { CATALOG, doctorFetch, factoryFor, fakeQuiver, finish, fixedNow, judge, makeConfig, ROOT, ScriptedAdapter, text, toolCall } from "./helpers.ts";
 
 afterAll(() => rmSync(join(ROOT, "runs-test"), { recursive: true, force: true }));
 
@@ -232,7 +232,7 @@ describe("runner: skill loading failures", () => {
     expect(second.fake.decisions.map((d) => d["question"])).toEqual([SKILLS_UNAVAILABLE]);
     // doctor resumes the job once Quiver serves the skill tools.
     second.fake.failures.delete("get_skill");
-    const checks = await doctor(makeConfig(), [postJob], { connectQuiver: async () => second.client, env: {}, which: () => true });
+    const checks = await doctor(makeConfig(), [postJob], { fetch: doctorFetch(), connectQuiver: async () => second.client, env: {}, which: () => true });
     expect(checks.find((c) => c.name === "resumed demo-post-job")).toBeTruthy();
     expect(second.fake.paused.size).toBe(0);
   });

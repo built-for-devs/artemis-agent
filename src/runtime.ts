@@ -11,6 +11,7 @@ import { ConfigError, errorMessage, SkillLoadError } from "./errors.ts";
 import { Gateway, type AdapterFactory } from "./gateway/index.ts";
 import { createRedactor } from "./gateway/redact.ts";
 import type { JobDefinition } from "./job.ts";
+import { vercelFunctionLimitSec, vercelMinIntervalMinutes } from "./hosts/vercel/limits.ts";
 import { jobsDirFor, loadJobs } from "./jobs.ts";
 import { formatRunNotification, postWebhook } from "./notify/index.ts";
 import { QuiverClient } from "./quiver/client.ts";
@@ -104,10 +105,10 @@ const MIN_CARRYOUT_SEC = 300;
  */
 export function carryoutTimeoutSec(config: ArtemisConfig): number {
   // Netlify background functions stop at 15 minutes; local and Railway use the same budget.
-  const host = config.host === "vercel" ? (config.vercel.plan === "pro" ? 800 : 300) : 900;
-  // Vercel Hobby runs carry-out once a day, whatever everyMinutes says.
-  const daily = config.host === "vercel" && config.vercel.plan !== "pro";
-  const cycle = daily ? host : config.carryout.everyMinutes * 60 - LOCK_GRACE_SEC - CYCLE_SLACK_SEC;
+  const host = config.host === "vercel" ? vercelFunctionLimitSec(config.vercel.plan) : 900;
+  // Vercel runs schedules no more often than the plan allows (Hobby: every 15 minutes).
+  const everyMinutes = config.host === "vercel" ? Math.max(config.carryout.everyMinutes, vercelMinIntervalMinutes(config.vercel.plan)) : config.carryout.everyMinutes;
+  const cycle = everyMinutes * 60 - LOCK_GRACE_SEC - CYCLE_SLACK_SEC;
   // An interval too short for that leaves overlapping cycles refused as "locked", which is harmless.
   return Math.min(host, Math.max(MIN_CARRYOUT_SEC, cycle));
 }

@@ -39,13 +39,21 @@ describe("deploy hook signature shape", () => {
   });
 
   for (const [host, handle] of hosts) {
-    it(`${host}: refuses a missing or malformed header with 401 before loading the config`, async () => {
+    it(`${host}: refuses a missing or malformed header with 401 when the hook is on`, async () => {
       for (const signature of [undefined, "", "sha256=nothex", "Bearer abc"]) {
         const res = await handle(delivery(signature));
         expect(res.status).toBe(401);
         expect(await res.json()).toEqual({ error: "bad signature" });
       }
-      expect(loadConfig).not.toHaveBeenCalled();
+    });
+
+    it(`${host}: answers 503 while no deploy hook secret is configured, whatever the signature`, async () => {
+      loadConfig.mockResolvedValue(makeConfig());
+      for (const signature of [undefined, "Bearer abc", sign(secret, body)]) {
+        const res = await handle(delivery(signature));
+        expect(res.status).toBe(503);
+        expect(((await res.json()) as { error: string }).error).toMatch(/deploy hook is off/);
+      }
     });
 
     it(`${host}: loads the config and verifies a well-formed header`, async () => {

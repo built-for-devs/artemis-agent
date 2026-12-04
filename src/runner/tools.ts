@@ -179,7 +179,7 @@ export interface RegistryOptions {
 }
 
 /** Scopes that route through Treg (analytics, search console, social and paid data). */
-const TREG_SCOPES = ["treg.read", "analytics.read", "searchConsole.read", "social.read", "listening.read", "enrichment.read"];
+export const TREG_SCOPES: readonly string[] = ["treg.read", "analytics.read", "searchConsole.read", "social.read", "listening.read", "enrichment.read"];
 
 /**
  * The Quiver tools the model may call: the job's scopes grant them, and the skill's
