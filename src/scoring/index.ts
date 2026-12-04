@@ -2,7 +2,7 @@
 // the dimension scores into a 0-10 score (total / max * 10) and routes by high and low.
 import { z } from "zod";
 import type { Gateway } from "../gateway/index.ts";
-import { completeWhole } from "../gateway/whole.ts";
+import { completeWhole, WHOLE_MAX_TOKENS } from "../gateway/whole.ts";
 import { extractJson } from "../util/json.ts";
 import { rubricToText, type Rubric } from "./rubric.ts";
 
@@ -68,7 +68,7 @@ export function computeScore(rubric: Rubric, judged: z.infer<typeof JudgeSchema>
 /** The judge's first token limit: the gateway default, ample for every stock rubric with one-sentence reasons. */
 export const JUDGE_MAX_TOKENS = 8192;
 /** The most the judge is ever given, on a retry or for a very large workspace rubric. */
-export const JUDGE_MAX_TOKENS_CAP = 32_000;
+export const JUDGE_MAX_TOKENS_CAP = WHOLE_MAX_TOKENS;
 /** Generous token allowances per part of the judge's reply (one-sentence reasons, short quotes). */
 const REPLY_BASE_TOKENS = 600;
 const REPLY_TOKENS_PER_DIMENSION = 200;

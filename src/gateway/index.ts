@@ -117,6 +117,11 @@ export class Gateway {
       .map(([p]) => p);
   }
 
+  /** The config's output token cap for the model a request would use (models.maxOutput), if any. */
+  outputCap(req: Pick<CompletionRequest, "tier" | "model">): number | undefined {
+    return this.config.models.maxOutput?.[this.modelFor(req)];
+  }
+
   modelFor(req: Pick<CompletionRequest, "tier" | "model">): string {
     return req.model ?? this.config.models[req.tier];
   }

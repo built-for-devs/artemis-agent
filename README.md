@@ -250,7 +250,7 @@ The config file is searched in this order: `--config`, `ARTEMIS_CONFIG`, `./arte
 | Key | Meaning |
 |---|---|
 | `quiver` | MCP endpoint (Streamable HTTP) and the agent's workspace-scoped key, sent as `Authorization: Bearer`. |
-| `models` | Provider (`anthropic`, `openai`, `google` or `openrouter`), the model for each tier (`design`, `draft`, `judge`), keys and spend caps. `review` (optional) names the reviewer `{ provider, model }`. `prices` adds or overrides USD per million tokens (`inputPerMTok`, `outputPerMTok`, and optionally `cacheReadPerMTok`, `cacheWritePerMTok`). A model with no price is refused, so the caps always hold. |
+| `models` | Provider (`anthropic`, `openai`, `google` or `openrouter`), the model for each tier (`design`, `draft`, `judge`), keys and spend caps. `review` (optional) names the reviewer `{ provider, model }`. `prices` adds or overrides USD per million tokens (`inputPerMTok`, `outputPerMTok`, and optionally `cacheReadPerMTok`, `cacheWritePerMTok`). A model with no price is refused, so the caps always hold. `maxOutput` (optional) sets the most output tokens to ask a model for, by model name, for scoring, grading and review; those calls never ask for more than 20,000. |
 | `host` | `local`, `vercel`, `netlify` or `railway`. |
 | `jobsDir` | Optional. Folder of job files, relative to the working directory. `ARTEMIS_JOBS_DIR` overrides it. Default: `jobs/` in this checkout (`dist/jobs/` when built), `./jobs` in a client repo. |
 | `scoring` | Default `high` and `low` lines. A workspace rubric's own lines win. |

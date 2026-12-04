@@ -124,7 +124,7 @@ describe("scoring: a cut-off judge reply", () => {
     const limits = judgeTokenLimits(big);
     expect(limits.first).toBeGreaterThanOrEqual(judgeReplyBound(big));
     expect(limits.first).toBeGreaterThan(JUDGE_MAX_TOKENS);
-    expect(limits.retry).toBeLessThanOrEqual(32_000);
+    expect(limits.retry).toBeLessThanOrEqual(20_000);
   });
 });
 
