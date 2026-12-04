@@ -8,6 +8,8 @@ import { runCarryout } from "../src/carryout/index.ts";
 import { planFor } from "../src/carryout/route.ts";
 import { buildReport, formatReport } from "../src/commands/report.ts";
 import { formatTokens, periodStart, spendByJob, usageFromLocalLog } from "../src/commands/spend.ts";
+import { Gateway } from "../src/gateway/index.ts";
+import { costOf, priceFor } from "../src/gateway/prices.ts";
 import { mergeUsage, parseUsage, summarizeUsage, usageCallsFromLog, MAX_USAGE_ENTRIES } from "../src/gateway/usage.ts";
 import { createRedactor } from "../src/gateway/redact.ts";
 import { defineJob } from "../src/job.ts";
@@ -43,6 +45,25 @@ function deps(client: Awaited<ReturnType<typeof fakeQuiver>>["client"], adapter:
 }
 
 describe("usage", () => {
+  it("prices cached tokens in cost_usd the same way the gateway and spend caps do", async () => {
+    const config = makeConfig({ models: { keys: { anthropic: "sk-ant-x123456" }, spend: { perJobUsd: 50, perDayUsd: 50 } } });
+    const calls = [
+      { inputTokens: 20_000, outputTokens: 900, cacheWriteTokens: 30_000 },
+      { inputTokens: 1_500, outputTokens: 700, cacheReadTokens: 30_000, cacheWriteTokens: 4_000 },
+    ];
+    const adapter = new ScriptedAdapter(calls.map((usage) => ({ ...text("x"), usage })));
+    const gw = new Gateway({ config, adapterFactory: factoryFor(adapter) });
+    for (const _ of calls) await gw.complete({ tier: "draft", system: "s", messages: [], cache: true });
+    const price = priceFor(config.models.draft, config.models.prices);
+    const expected = calls.reduce((sum, u) => sum + costOf(u, price), 0);
+    const [entry] = gw.usage;
+    expect(entry).toMatchObject({ calls: 2, input_tokens: 21_500, output_tokens: 1_600, cache_read_tokens: 30_000, cache_write_tokens: 34_000 });
+    expect(entry!.cost_usd).toBe(Math.round(expected * 1e6) / 1e6);
+    expect(entry!.cost_usd).toBe(Math.round(gw.costUsd * 1e6) / 1e6);
+    // Cached tokens are billed: the cost is more than the uncached input and output alone.
+    expect(entry!.cost_usd).toBeGreaterThan(costOf({ inputTokens: 21_500, outputTokens: 1_600 }, price));
+  });
+
   it("sums calls by provider, model and tier, rounds cost to 6 decimals, and caps the list", () => {
     const usage = summarizeUsage([
       { provider: "anthropic", model: "claude-sonnet-5-5", tier: "draft", inputTokens: 100, outputTokens: 10, costUsd: 0.1234564 },
@@ -416,6 +437,11 @@ describe("carry-out host and lock", () => {
     expect(carryoutTimeoutSec(makeConfig({ carryout: { everyMinutes: 5 } }))).toBe(300);
     expect(carryoutTimeoutSec(makeConfig({ carryout: { everyMinutes: 1 } }))).toBe(300);
     expect(carryoutTimeoutSec(makeConfig({ host: "vercel", carryout: { everyMinutes: 5 } }))).toBe(300);
+    // Vercel runs carry-out no more often than the plan's shortest schedule (Hobby: 15 minutes).
+    expect(carryoutTimeoutSec(makeConfig({ host: "vercel", carryout: { everyMinutes: 30 } }))).toBe(300);
+    expect(carryoutTimeoutSec(makeConfig({ host: "vercel", vercel: { plan: "pro" }, carryout: { everyMinutes: 30 } }))).toBe(800);
+    expect(carryoutTimeoutSec(makeConfig({ host: "vercel", vercel: { plan: "enterprise" }, carryout: { everyMinutes: 30 } }))).toBe(800);
+    expect(carryoutTimeoutSec(makeConfig({ host: "vercel", vercel: { plan: "enterprise" }, carryout: { everyMinutes: 10 } }))).toBe(240);
   });
 });
 
