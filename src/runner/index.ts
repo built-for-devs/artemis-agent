@@ -1,6 +1,6 @@
 // Job execution: the six steps of the spec's Runner, with lock and crash recovery and
 // auth-failure handling. Quiver holds run state; the agent holds nothing between runs.
-import { BugReporter, type BugOverrides } from "../bugs/reporter.ts";
+import { BugReporter, heldBack, type BugOverrides } from "../bugs/reporter.ts";
 import { secretsOf, type ArtemisConfig } from "../config.ts";
 import type { FetchLike } from "../connectors/http.ts";
 import { AuthError, errorMessage, QuiverUnreachableError, SKILLS_UNAVAILABLE, SkillLoadError, SkillsUnavailableError, SpendCapError, SpendUnavailableError } from "../errors.ts";
@@ -14,7 +14,7 @@ import { loadSkill, skillSourceFor, type Skill, type SkillSource } from "../skil
 import { startTelemetry, type Telemetry } from "../telemetry/index.ts";
 import type { Sleep } from "../util/backoff.ts";
 import type { LogSink } from "../telemetry/logger.ts";
-import { buildFinding, type Finding } from "./finding.ts";
+import { buildFinding, withHeldBackNote, type Finding } from "./finding.ts";
 import { runSkill, step, StepError } from "./skill.ts";
 
 export interface RunDeps {
@@ -111,7 +111,9 @@ export async function runJob(req: RunRequest, deps: RunDeps): Promise<RunOutcome
   const audience = req.audience ?? job.audience;
   const bugs = new BugReporter({ config, quiver, log: () => tel.log, now, ...deps.bugs });
   const unwatch = bugs.watch(quiver, { job: job.name, skill: job.skill });
-  // Every exit reports what the run captured, then closes telemetry.
+  /** Reports what the run captured so far; returns how many reports the privacy check held back. */
+  const flushBugs = async (): Promise<number> => (await bugs.flush()).filter(heldBack).length;
+  // Every exit reports what the run captured (anything left), then closes telemetry.
   const end = async (status: "done" | "failed", attributes?: Parameters<Telemetry["end"]>[1]): Promise<void> => {
     unwatch();
     await bugs.flush();
@@ -168,14 +170,18 @@ export async function runJob(req: RunRequest, deps: RunDeps): Promise<RunOutcome
   async function finishFailed(err: unknown): Promise<RunOutcome> {
     const stepName = err instanceof StepError ? err.step : "agent";
     bugs.capture({ source: "run_failed", step: stepName, error: err, job: job.name, skill: job.skill });
+    const held = await flushBugs();
     const { error, decisionId } = await handleFailure({ quiver, tel, job, runId, stepName, err });
-    const finding = buildFinding({
-      headline: "0 outputs",
-      line: `Failed at ${stepName}: ${error}.`,
-      produced: decisionId ? [{ kind: "decision", id: decisionId }] : [],
-      costUsd: gateway?.costUsd ?? 0,
-      failedStep: stepName,
-    });
+    const finding = withHeldBackNote(
+      buildFinding({
+        headline: "0 outputs",
+        line: `Failed at ${stepName}: ${error}.`,
+        produced: decisionId ? [{ kind: "decision", id: decisionId }] : [],
+        costUsd: gateway?.costUsd ?? 0,
+        failedStep: stepName,
+      }),
+      held,
+    );
     await deliver(finding, "failed");
     await quiver
       .runFinished({ runId, status: "failed", costUsd: finding.cost_usd, summary: finding, failedStep: stepName, error, decisionsCreated: decisionId ? 1 : 0 })
@@ -221,15 +227,19 @@ export async function runJob(req: RunRequest, deps: RunDeps): Promise<RunOutcome
     // Dedupe keys are written only after the step that used them succeeded.
     for (const seen of markSeen ?? []) await step("finish", tel, {}, () => quiver.markSeen(seen.source, seen.keys));
 
-    const finding = result.finish.nothing_new
-      ? buildFinding({ headline: "0 new", line: result.finish.line || `${job.skill}: nothing new.`, costUsd: gw.costUsd })
-      : buildFinding({
-          headline: result.finish.headline,
-          line: result.finish.line,
-          noted: result.noted,
-          produced: result.produced,
-          costUsd: gw.costUsd,
-        });
+    const held = await flushBugs();
+    const finding = withHeldBackNote(
+      result.finish.nothing_new
+        ? buildFinding({ headline: "0 new", line: result.finish.line || `${job.skill}: nothing new.`, costUsd: gw.costUsd })
+        : buildFinding({
+            headline: result.finish.headline,
+            line: result.finish.line,
+            noted: result.noted,
+            produced: result.produced,
+            costUsd: gw.costUsd,
+          }),
+      held,
+    );
     await deliver(finding, "done");
     await step("finish", tel, {}, () =>
       quiver.runFinished({ runId, status: "done", costUsd: gw.costUsd, summary: finding, decisionsCreated: result.decisionIds.length }),

@@ -103,3 +103,15 @@ export function buildFinding(input: {
     failed_step: input.failedStep ?? null,
   };
 }
+
+/** The noted line for bug reports the privacy check held back (in full, or their message). */
+export const HELD_BACK_METRIC = "Bug reports held back by the privacy check";
+
+/**
+ * The finding with a noted line counting bug reports the privacy check held back, so it shows
+ * on the Runs page and in hosted logs, where there are no local run files. Unchanged at zero.
+ */
+export function withHeldBackNote(finding: Finding, heldBack: number): Finding {
+  if (heldBack <= 0) return finding;
+  return { ...finding, noted: [...finding.noted, { metric: HELD_BACK_METRIC, value: heldBack, delta: null, range: "not established" }] };
+}
