@@ -103,9 +103,12 @@ class Cycle {
   private readonly results: Map<string, OutboundResult>;
   private readonly callMs: number;
   private readonly deps: CarryoutDeps;
+  /** The whole cycle's time, from start to deadline. */
+  private readonly budgetMs: number;
 
   constructor(deps: CarryoutDeps) {
     this.deps = deps;
+    this.budgetMs = deps.deadline ? deps.deadline.getTime() - deps.now().getTime() : Number.POSITIVE_INFINITY;
     this.results = deps.results ?? new Map();
     this.callMs = deps.callTimeoutMs ?? DEFAULT_CALL_TIMEOUT_MS;
   }
@@ -138,8 +141,10 @@ class Cycle {
       const plan = planFor(d);
       if (this.remainingMs() < worstCaseMs(plan, this.estimates())) {
         if (plan.kind === "retry_job") {
-          // A retry that doesn't fit waits for a later cycle; it never holds up the decisions after it.
-          this.leave([d], "deadline: the job's run does not fit in the lock time left");
+          // A retry longer than any cycle can never run here: say so and close it.
+          if (worstCaseMs(plan, this.estimates()) > this.budgetMs) await this.tooLongToRetry(d, plan.job);
+          // One that only doesn't fit now waits for a later cycle; it never holds up the decisions after it.
+          else this.leave([d], "deadline: the job's run does not fit in the lock time left");
           continue;
         }
         this.leave(answered.slice(i), "deadline: the next decision's worst case does not fit in the lock time left");
@@ -246,6 +251,13 @@ class Cycle {
     } catch (err) {
       return this.onError(d, plan, err);
     }
+  }
+
+  private async tooLongToRetry(d: Decision, job: string): Promise<void> {
+    const message = `This job is too long to retry from carry-out on this plan. Run it by hand: npm run run -- ${job} --force (or call the job's cron URL with ?force=1).`;
+    this.deps.log?.event("carryout.retry_too_long", { decision_id: d.id, job }, "warn");
+    await this.deps.quiver.commentDecision(d.id, message).catch((err: unknown) => this.deps.log?.event("carryout.comment_failed", { decision_id: d.id, error: errorMessage(err) }, "warn"));
+    if (await this.complete(d, { note: message })) this.summary.declined.push(d.id);
   }
 
   /** The decision's own job, plus every other job whose failed run linked to the same decision. */

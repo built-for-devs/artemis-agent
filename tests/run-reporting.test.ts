@@ -4,6 +4,7 @@ import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, 
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
+import { runCarryout } from "../src/carryout/index.ts";
 import { planFor } from "../src/carryout/route.ts";
 import { buildReport, formatReport } from "../src/commands/report.ts";
 import { formatTokens, periodStart, spendByJob, usageFromLocalLog } from "../src/commands/spend.ts";
@@ -250,15 +251,46 @@ describe("carry-out of a run-failure decision", () => {
     expect(fake.paused.size).toBe(0);
   });
 
-  it("a retry that doesn't fit the cycle waits without holding up the rest", async () => {
+  it("a retry longer than any cycle is closed with a comment saying how to run it by hand", async () => {
     const { fake, client, id } = await failedTwice();
     fake.answer(id, { choice: "pick", text: "retry-now" });
     const big = new Map([...jobs].map(([k, j]) => [k, { ...j, timeoutSec: 5000 }]));
     const ack = await client.createDecision({ type: "yes_no", question: "Noted?", idempotency_key: "ack", created_by: "artemis:x", action: { skill: "artemis:acknowledge", params: {} } });
     fake.answer(ack, { choice: "yes" });
-    const res = await runCarryoutCycle(makeConfig(), { quiver: client, jobs: big, sink: new MemorySink(), env: {}, now: fixedNow(), sleep: async () => undefined });
-    expect(res.summary!.left).toEqual([id]);
-    expect(res.summary!.declined).toEqual([ack]);
+    const res = await runCarryoutCycle(makeConfig({ host: "vercel" }), { quiver: client, jobs: big, sink: new MemorySink(), env: {}, now: fixedNow(), sleep: async () => undefined });
+    const message = "This job is too long to retry from carry-out on this plan. Run it by hand: npm run run -- demo-post-job --force (or call the job's cron URL with ?force=1).";
+    expect(res.summary!.left).toEqual([]);
+    expect(res.summary!.declined).toEqual([id, ack]);
+    const decision = fake.decisions.find((d) => d.id === id)!;
+    expect(decision).toMatchObject({ status: "done", note: message });
+    expect((decision["comments"] as { body: string }[]).at(-1)!.body).toBe(message);
+    expect(fake.runs.filter((r) => r.status === "done" && r.job.startsWith("demo-post"))).toHaveLength(0);
+  });
+
+  it("a retry that fits a cycle but not the time left waits, without holding up the rest", async () => {
+    const { fake, client, id } = await failedTwice();
+    fake.answer(id, { choice: "pick", text: "retry-now" });
+    const ack = await client.createDecision({ type: "yes_no", question: "Noted?", idempotency_key: "ack", created_by: "artemis:x", action: { skill: "artemis:acknowledge", params: {} } });
+    fake.answer(ack, { choice: "yes" });
+    // The cycle has 900 s; by the time it reaches the retry, 700 s are gone.
+    const start = fixedNow()().getTime();
+    let calls = 0;
+    const now = () => new Date(start + (calls++ === 0 ? 0 : 700_000));
+    const runJobs: string[] = [];
+    const res = await runCarryout({
+      quiver: client,
+      outbound: {} as never,
+      rerunSkill: async () => ({}),
+      runJob: async (job) => (runJobs.push(job), { status: "done" }),
+      jobMs: () => 600_000,
+      sleep: async () => undefined,
+      now,
+      deadline: new Date(start + 900_000),
+    });
+    expect(res.left).toEqual([id]);
+    expect(res.declined).toEqual([ack]);
+    expect(runJobs).toEqual([]);
+    expect(fake.decisions.find((d) => d.id === id)).toMatchObject({ status: "answered" });
   });
 });
 
