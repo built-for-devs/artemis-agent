@@ -200,7 +200,7 @@ export class GitHubConnector {
     const q = ref ? `?ref=${encodeURIComponent(ref)}` : "";
     const raw = await this.readJson<unknown>(`/repos/${repo}/contents/${encodePath(path)}${q}`, `${path} in ${repo}${ref ? ` at ${ref}` : ""}`);
     if (Array.isArray(raw)) {
-      return { type: "dir", entries: raw.map((e: Record<string, unknown>) => ({ path: String(e["path"] ?? ""), type: String(e["type"] ?? ""), size: Number(e["size"] ?? 0) })) };
+      return { type: "dir", entries: raw.map((e: Record<string, unknown>) => ({ name: String(e["name"] ?? ""), path: String(e["path"] ?? ""), type: String(e["type"] ?? ""), size: Number(e["size"] ?? 0) })) };
     }
     const r = (raw ?? {}) as Record<string, unknown>;
     const type = String(r["type"] ?? "");
@@ -215,13 +215,19 @@ export class GitHubConnector {
     };
   }
 
-  /** GET /repos/{o}/{r}/git/trees/{ref}?recursive=1: https://docs.github.com/en/rest/git/trees#get-a-tree */
-  async tree(repo: string, ref: string): Promise<{ truncated: boolean; entries: { path: string; type: string; size?: number }[] }> {
-    const r = await this.readJson<{ truncated?: boolean; tree?: { path: string; type: string; size?: number }[] }>(
-      `/repos/${repo}/git/trees/${encodePath(ref)}?recursive=1`,
-      `the file tree of ${repo} at ${ref}`,
+  /**
+   * GET /repos/{o}/{r}/git/trees/{tree}: https://docs.github.com/en/rest/git/trees#get-a-tree
+   * tree is a ref or a tree SHA. recursive lists everything below it (GitHub may cut it short).
+   */
+  async tree(repo: string, tree: string, recursive = true): Promise<{ truncated: boolean; entries: TreeEntry[] }> {
+    const r = await this.readJson<{ truncated?: boolean; tree?: { path: string; type: string; mode?: string; sha?: string; size?: number }[] }>(
+      `/repos/${repo}/git/trees/${encodePath(tree)}${recursive ? "?recursive=1" : ""}`,
+      `the file tree of ${repo} at ${tree}`,
     );
-    return { truncated: r.truncated === true, entries: (r.tree ?? []).map((e) => ({ path: e.path, type: e.type, ...(typeof e.size === "number" ? { size: e.size } : {}) })) };
+    return {
+      truncated: r.truncated === true,
+      entries: (r.tree ?? []).map((e) => ({ path: e.path, type: e.type, mode: e.mode ?? "", sha: e.sha ?? "", ...(typeof e.size === "number" ? { size: e.size } : {}) })),
+    };
   }
 
   /** GET /repos/{o}/{r}: the default branch, for reads that name no ref. */
@@ -265,8 +271,8 @@ export class GitHubConnector {
   }
 
   /** GET /repos/{o}/{r}/releases?per_page=: https://docs.github.com/en/rest/releases/releases#list-releases */
-  async releases(repo: string, perPage: number): Promise<ReleaseInfo[]> {
-    const rows = await this.readJson<Record<string, unknown>[]>(`/repos/${repo}/releases?per_page=${perPage}`, `the releases of ${repo}`);
+  async releases(repo: string, perPage: number, page = 1): Promise<ReleaseInfo[]> {
+    const rows = await this.readJson<Record<string, unknown>[]>(`/repos/${repo}/releases?per_page=${perPage}&page=${page}`, `the releases of ${repo}`);
     return rows.map((r) => ({
       tag: String(r["tag_name"] ?? ""),
       name: String(r["name"] ?? ""),
@@ -279,9 +285,19 @@ export class GitHubConnector {
   }
 }
 
+export interface TreeEntry {
+  path: string;
+  /** blob, tree or commit (a submodule). */
+  type: string;
+  /** Git file mode: 120000 is a symbolic link. */
+  mode: string;
+  sha: string;
+  size?: number;
+}
+
 export type RepoContents =
   | { type: "file"; path: string; sha: string; size: number; encoding: string; content: string }
-  | { type: "dir"; entries: { path: string; type: string; size: number }[] }
+  | { type: "dir"; entries: { name: string; path: string; type: string; size: number }[] }
   | { type: "other"; entryType: string };
 
 export interface PullInfo {

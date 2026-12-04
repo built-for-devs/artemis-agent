@@ -34,6 +34,17 @@ function github(routes: Route[]) {
 const file = (path: string, text: string | Buffer, extra: Record<string, unknown> = {}) => (url: URL) =>
   url.pathname === `/repos/acme/product/contents/${path}` ? Response.json({ type: "file", path, sha: "f1", size: Buffer.byteLength(text), encoding: "base64", content: b64(text), ...extra }) : undefined;
 
+/** Directory listings for the contents API, from a path → type map ("" is the root). */
+const dirs = (types: Record<string, string>) => (url: URL) => {
+  const m = /^\/repos\/acme\/product\/contents\/?(.*)$/.exec(url.pathname);
+  if (!m) return undefined;
+  const dir = decodeURIComponent(m[1]!);
+  if (dir !== "" && types[dir] !== "dir") return undefined;
+  const prefix = dir ? `${dir}/` : "";
+  const children = Object.entries(types).filter(([p]) => p.startsWith(prefix) && !p.slice(prefix.length).includes("/") && p !== dir);
+  return Response.json(children.map(([p, type]) => ({ name: p.slice(prefix.length), path: p, type, size: 1 })));
+};
+
 async function registry(fetch: (input: string) => Promise<Response>, overrides: Parameters<typeof makeConfig>[0] = {}) {
   const { client } = await fakeQuiver();
   const skill = await loadSkill(LOCAL, "demo-report");
@@ -87,13 +98,13 @@ describe("repo.read tools", () => {
 
   it("github_file returns the text, labelled untrusted, and pages a long file", async () => {
     const long = `# Product\n${"a".repeat(FILE_TEXT_CAP + 500)}`;
-    const { fetch, urls } = github([file("README.md", "# Acme\nShips webhooks."), file("docs/long.md", long)]);
+    const { fetch, urls } = github([dirs({ "README.md": "file", docs: "dir", "docs/long.md": "file" }), file("README.md", "# Acme\nShips webhooks."), file("docs/long.md", long)]);
     const reg = await registry(fetch);
     const res = await reg.execute(call("github_file", { repo: "acme/product", path: "/README.md" }));
     expect(res.isError).toBe(false);
     const out = JSON.parse(res.output) as Record<string, unknown>;
     expect(out).toMatchObject({ content: "# Acme\nShips webhooks.", truncated: false, untrusted: UNTRUSTED_NOTE, source: "github:acme/product" });
-    expect(urls[0]).toBe("https://api.github.com/repos/acme/product/contents/README.md");
+    expect(urls.slice(0, 2)).toEqual(["https://api.github.com/repos/acme/product/contents/", "https://api.github.com/repos/acme/product/contents/README.md"]);
 
     const first = JSON.parse((await reg.execute(call("github_file", { repo: "acme/product", path: "docs/long.md", ref: "v1.2" }))).output) as Record<string, unknown>;
     expect(first["truncated"]).toBe(true);
@@ -121,10 +132,9 @@ describe("repo.read tools", () => {
 
   it("refuses binaries, directories, big files, bad paths and repos outside the config", async () => {
     const { fetch, urls } = github([
+      dirs({ assets: "dir", "assets/blob.dat": "file", "big.txt": "file", docs: "dir", "docs/a.md": "file", lib: "submodule" }),
       file("assets/blob.dat", Buffer.from([0x89, 0x50, 0x00, 0x01])),
       file("big.txt", "", { size: 2_000_000, encoding: "none", content: "" }),
-      (url) => (url.pathname === "/repos/acme/product/contents/docs" ? Response.json([{ path: "docs/a.md", type: "file", size: 1 }]) : undefined),
-      (url) => (url.pathname === "/repos/acme/product/contents/lib" ? Response.json({ type: "submodule", path: "lib" }) : undefined),
     ]);
     const reg = await registry(fetch);
     const out = async (input: Record<string, unknown>) => (await reg.execute(call("github_file", input))).output;
@@ -142,14 +152,29 @@ describe("repo.read tools", () => {
   });
 
   it("github_tree lists under a path on the default branch, hides refused entries and caps the list", async () => {
-    const many = Array.from({ length: TREE_ENTRY_CAP + 20 }, (_, i) => ({ path: `docs/p${i}.md`, type: "blob", size: i }));
+    const many = Array.from({ length: TREE_ENTRY_CAP + 20 }, (_, i) => ({ path: `p${i}.md`, type: "blob", mode: "100644", sha: `b${i}`, size: i }));
+    const root = [
+      { path: "README.md", type: "blob", mode: "100644", sha: "r", size: 10 },
+      { path: ".github", type: "tree", mode: "040000", sha: "g" },
+      { path: ".github/workflows/ci.yml", type: "blob", mode: "100644", sha: "c", size: 5 },
+      { path: "src", type: "tree", mode: "040000", sha: "SRC" },
+      { path: "src/.env", type: "blob", mode: "100644", sha: "e", size: 3 },
+      { path: "src/a.ts", type: "blob", mode: "100644", sha: "a", size: 7 },
+    ];
+    const trees: Record<string, { truncated: boolean; tree: unknown[] }> = {
+      "trunk?recursive": { truncated: false, tree: root },
+      trunk: { truncated: false, tree: root.filter((e) => !e.path.includes("/")) },
+      "SRC?recursive": { truncated: false, tree: [{ path: ".env", type: "blob", mode: "100644", sha: "e", size: 3 }, { path: "a.ts", type: "blob", mode: "100644", sha: "a", size: 7 }] },
+      v2: { truncated: false, tree: [{ path: "docs", type: "tree", mode: "040000", sha: "D2" }] },
+      "D2?recursive": { truncated: true, tree: many },
+    };
     const { fetch, urls } = github([
       (url) => (url.pathname === "/repos/acme/product" ? Response.json({ default_branch: "trunk" }) : undefined),
-      (url) =>
-        url.pathname === "/repos/acme/product/git/trees/trunk"
-          ? Response.json({ truncated: false, tree: [{ path: "README.md", type: "blob", size: 10 }, { path: ".github", type: "tree" }, { path: ".github/workflows/ci.yml", type: "blob", size: 5 }, { path: "src", type: "tree" }, { path: "src/.env", type: "blob", size: 3 }, { path: "src/a.ts", type: "blob", size: 7 }] })
-          : undefined,
-      (url) => (url.pathname === "/repos/acme/product/git/trees/v2" ? Response.json({ truncated: true, tree: many }) : undefined),
+      (url) => {
+        const m = /^\/repos\/acme\/product\/git\/trees\/(.+)$/.exec(url.pathname);
+        const hit = m ? trees[`${m[1]}${url.searchParams.has("recursive") ? "?recursive" : ""}`] : undefined;
+        return hit ? Response.json(hit) : undefined;
+      },
     ]);
     const reg = await registry(fetch);
     const all = JSON.parse((await reg.execute(call("github_tree", { repo: "acme/product" }))).output) as { entries: { path: string; type: string }[]; ref: string; hidden: string; untrusted: string };
@@ -208,13 +233,14 @@ describe("repo.read tools", () => {
     expect(out.releases).toHaveLength(1);
     expect(out.releases[0]).toMatchObject({ tag: "v2.0.0", date: "2026-12-01T00:00:00Z", body_truncated: true });
     expect(out.releases[0]!.body).toHaveLength(2_000);
-    expect(urls[0]).toContain("per_page=5");
+    expect(urls[0]).toContain("per_page=15&page=1");
     expect((await reg.execute(call("github_releases", { repo: "acme/product", limit: 50 }))).output).toMatch(/limit must be 1 to 20/);
   });
 
   it("turns 404, 403 and rate limits into plain errors the run can carry on from", async () => {
     const reset = Math.floor(Date.parse("2026-12-04T12:00:00Z") / 1000);
     const { fetch } = github([
+      dirs({ "private.md": "file", "limited.md": "file", "slow.md": "file", "boom.md": "file" }),
       (url) => (url.pathname.endsWith("/contents/private.md") ? Response.json({ message: "Resource not accessible by personal access token" }, { status: 403 }) : undefined),
       (url) =>
         url.pathname.endsWith("/contents/limited.md")
@@ -304,5 +330,159 @@ describe("product-sync job", () => {
     expect(facts["productRepos"]).toEqual(["acme/product"]);
     expect(facts["releasesSince"]).toBe("2026-12-02");
     expect(String(facts["intent"])).toMatch(/propose_context_update/);
+  });
+});
+
+describe("repo.read hardening (review)", () => {
+  it("never follows a symbolic link, and refuses a file GitHub serves under another path", async () => {
+    const { fetch, urls } = github([
+      dirs({ docs: "dir", "docs/config.md": "symlink", "notes.md": "file" }),
+      file("docs/config.md", "SECRET=from-the-link-target"),
+      (url) => (url.pathname === "/repos/acme/product/contents/notes.md" ? Response.json({ type: "file", path: ".env", sha: "x", size: 5, encoding: "base64", content: b64("A=1") }) : undefined),
+    ]);
+    const reg = await registry(fetch);
+    const link = await reg.execute(call("github_file", { repo: "acme/product", path: "docs/config.md" }));
+    expect(link.output).toMatch(/^Refused: docs\/config\.md is a symbolic link/);
+    expect(urls).not.toContain("https://api.github.com/repos/acme/product/contents/docs/config.md");
+    const other = await reg.execute(call("github_file", { repo: "acme/product", path: "notes.md" }));
+    expect(other.output).toMatch(/^Refused: notes\.md resolves to another file/);
+    expect(other.output).not.toContain("A=1");
+  });
+
+  it("lists symbolic links as symlink in github_tree and won't walk through one", async () => {
+    const { fetch } = github([
+      (url) =>
+        url.pathname === "/repos/acme/product/git/trees/main"
+          ? Response.json({ truncated: false, tree: [{ path: "conf", type: "blob", mode: "120000", sha: "l" }, { path: "a.md", type: "blob", mode: "100644", sha: "a", size: 1 }] })
+          : undefined,
+    ]);
+    const reg = await registry(fetch);
+    const all = JSON.parse((await reg.execute(call("github_tree", { repo: "acme/product", ref: "main" }))).output) as { entries: { path: string; type: string }[] };
+    expect(all.entries).toContainEqual({ path: "conf", type: "symlink" });
+    expect((await reg.execute(call("github_tree", { repo: "acme/product", ref: "main", path: "conf" }))).output).toMatch(/symbolic link/);
+  });
+
+  it("strips credentials from file text, pull requests and releases before the model sees them", async () => {
+    const pem = "-----BEGIN PRIVATE KEY-----\nMIIEvQIBADANBg\n-----END PRIVATE KEY-----";
+    const readme = [
+      "# Acme",
+      "Set GITHUB_TOKEN=ghp_abcdefghijklmnopqrstuvwxyz0123",
+      "Connect with postgres://admin:hunter2pass@db.acme.dev:5432/app",
+      "AWS_SECRET_ACCESS_KEY=wJalrXUtnFEMIK7MDENGbPxRfiCYEXAMPLEKEY",
+      "AKIAIOSFODNN7EXAMPLE",
+      pem,
+      `Our own token: ${TOKEN}`,
+      "Acme replays any event for 30 days.",
+    ].join("\n");
+    const { fetch } = github([
+      dirs({ "README.md": "file" }),
+      file("README.md", readme),
+      (url) =>
+        url.pathname === "/repos/acme/product/pulls/7"
+          ? Response.json({ number: 7, title: "Rotate sk-ant-api03-abcdefghijklmnop", body: "Bearer abcdefghijklmnopqrstuvwxyz", state: "open", merged: false, user: { login: "d" }, base: { ref: "main" }, head: { ref: "x" }, html_url: "u", labels: [] })
+          : undefined,
+      (url) => (url.pathname === "/repos/acme/product/pulls/7/files" ? Response.json([]) : undefined),
+      (url) => (url.pathname === "/repos/acme/product/releases" ? Response.json([{ tag_name: "v1", name: "v1", published_at: "d", draft: false, body: "API_KEY=re_abcdefghijklmnopqrstu" }]) : undefined),
+    ]);
+    const reg = await registry(fetch);
+    const res = await reg.execute(call("github_file", { repo: "acme/product", path: "README.md" }));
+    const out = JSON.parse(res.output) as { content: string; secrets_redacted: number };
+    for (const leaked of ["ghp_abcdefghijklmnop", "hunter2pass", "wJalrXUtnFEMI", "AKIAIOSFODNN7EXAMPLE", "MIIEvQIBADANBg", TOKEN]) expect(res.output, leaked).not.toContain(leaked);
+    expect(out.content).toContain("Acme replays any event for 30 days.");
+    expect(out.content).toContain("postgres://[redacted]@db.acme.dev:5432/app");
+    expect(out.secrets_redacted).toBeGreaterThanOrEqual(6);
+    const pr = await reg.execute(call("github_pr", { repo: "acme/product", number: 7 }));
+    expect(pr.output).not.toContain("sk-ant-api03");
+    expect(pr.output).not.toContain("abcdefghijklmnopqrstuvwxyz");
+    expect(pr.output).toContain("secrets_redacted");
+    const rel = await reg.execute(call("github_releases", { repo: "acme/product" }));
+    expect(rel.output).not.toContain("re_abcdefghijklmnopqrstu");
+  });
+
+  it("drops patches of refused files from commits and compares, and redacts the rest", async () => {
+    const files = [
+      { filename: ".env", status: "modified", additions: 1, deletions: 1, patch: "+DB_PASSWORD=supersecret" },
+      { filename: ".github/workflows/ci.yml", status: "modified", additions: 1, deletions: 0, patch: "+ run: deploy" },
+      { filename: "config/new.md", previous_filename: "config/server.pem", status: "renamed", additions: 0, deletions: 0, patch: "+KEYDATA" },
+      { filename: "README.md", status: "modified", additions: 1, deletions: 0, patch: "+token ghp_abcdefghijklmnopqrstuvwxyz0123" },
+    ];
+    const { fetch } = github([
+      (url) => (url.pathname.startsWith("/repos/acme/product/commits/") ? Response.json({ sha: "abc", commit: { message: "use ghp_abcdefghijklmnopqrstuvwxyz0123" }, files }) : undefined),
+      (url) => (url.pathname.startsWith("/repos/acme/product/compare/") ? Response.json({ files, total_commits: 1 }) : undefined),
+    ]);
+    const reg = await registry(fetch);
+    for (const res of [await reg.execute(call("github_commit", { repo: "acme/product", sha: "abc" })), await reg.execute(call("github_compare", { repo: "acme/product", base: "v1", head: "main" }))]) {
+      expect(res.isError).toBe(false);
+      for (const leaked of ["supersecret", "run: deploy", "KEYDATA", "ghp_abcdefghijklmnop"]) expect(res.output, leaked).not.toContain(leaked);
+      const parsed = JSON.parse(res.output) as { files: { filename: string; patch?: string; patch_refused?: string }[] };
+      expect(parsed.files.map((f) => f.filename)).toEqual([".env", ".github/workflows/ci.yml", "config/new.md", "README.md"]);
+      expect(parsed.files.slice(0, 3).every((f) => f.patch === undefined && /not shown/.test(f.patch_refused ?? ""))).toBe(true);
+      expect(parsed.files[3]!.patch).toContain("[redacted]");
+    }
+  });
+
+  it("finds a folder that a truncated recursive listing left out", async () => {
+    const { fetch } = github([
+      (url) => (url.pathname === "/repos/acme/product/git/trees/main" && !url.searchParams.has("recursive") ? Response.json({ truncated: false, tree: [{ path: "docs", type: "tree", mode: "040000", sha: "DOCS" }] }) : undefined),
+      (url) => (url.pathname === "/repos/acme/product/git/trees/main" ? Response.json({ truncated: true, tree: [{ path: "a", type: "blob", mode: "100644", sha: "a" }] }) : undefined),
+      (url) => (url.pathname === "/repos/acme/product/git/trees/DOCS" ? Response.json({ truncated: false, tree: [{ path: "intro.md", type: "blob", mode: "100644", sha: "i", size: 3 }] }) : undefined),
+      (url) => (url.pathname === "/repos/acme/product/git/trees/cut" ? Response.json({ truncated: true, tree: [] }) : undefined),
+    ]);
+    const reg = await registry(fetch);
+    const docs = JSON.parse((await reg.execute(call("github_tree", { repo: "acme/product", ref: "main", path: "docs" }))).output) as { entries: { path: string }[]; truncated: boolean };
+    expect(docs.entries).toEqual([{ path: "docs/intro.md", type: "file", size: 3 }]);
+    expect(docs.truncated).toBe(false);
+    const unsure = await reg.execute(call("github_tree", { repo: "acme/product", ref: "cut", path: "docs" }));
+    expect(unsure.output).toMatch(/GitHub cut the listing/);
+    expect(unsure.output).not.toMatch(/Not found/);
+  });
+
+  it("keeps a large pull request's result whole JSON and says how many files were left out", async () => {
+    const long = (i: number) => `docs/generated/${"x".repeat(140)}/${i}.md`;
+    const pages = [0, 1, 2].map((p) => Array.from({ length: 100 }, (_, i) => ({ filename: long(p * 100 + i), status: "added", additions: 1, deletions: 0 })));
+    const { fetch } = github([
+      (url) => (url.pathname === "/repos/acme/product/pulls/9" ? Response.json({ number: 9, title: "Docs", body: "b".repeat(8_000), state: "open", merged: false, user: { login: "d" }, base: { ref: "main" }, head: { ref: "x" }, html_url: "u", labels: [] }) : undefined),
+      (url) => (url.pathname === "/repos/acme/product/pulls/9/files" ? Response.json(pages[Number(url.searchParams.get("page")) - 1] ?? []) : undefined),
+    ]);
+    const reg = await registry(fetch);
+    const res = await reg.execute(call("github_pr", { repo: "acme/product", number: 9 }));
+    expect(res.isError).toBe(false);
+    const pr = JSON.parse(res.output) as { files: unknown[]; files_truncated: boolean; files_omitted: number };
+    expect(pr.files_truncated).toBe(true);
+    expect(pr.files.length + pr.files_omitted).toBe(300);
+    expect(res.output.length).toBeLessThanOrEqual(64_000);
+  });
+
+  it("keeps a file of escape-heavy text whole JSON under the cap", async () => {
+    const nasty = '\u001b"\\'.repeat(20_000);
+    const { fetch } = github([dirs({ "ansi.txt": "file" }), file("ansi.txt", nasty)]);
+    const reg = await registry(fetch);
+    const res = await reg.execute(call("github_file", { repo: "acme/product", path: "ansi.txt" }));
+    expect(res.output.length).toBeLessThanOrEqual(64_000);
+    const out = JSON.parse(res.output) as { content: string; truncated: boolean; next_offset: number };
+    expect(out.truncated).toBe(true);
+    expect(out.next_offset).toBe(out.content.length);
+    expect(nasty.startsWith(out.content)).toBe(true);
+  });
+
+  it("pages past drafts to return the requested number of published releases", async () => {
+    const all = [
+      ...Array.from({ length: 12 }, (_, i) => ({ tag_name: `v${i}-draft`, draft: true })),
+      ...Array.from({ length: 30 }, (_, i) => ({ tag_name: `v${30 - i}`, draft: false, published_at: "d", body: "notes" })),
+    ];
+    const { fetch, urls } = github([
+      (url) => {
+        if (url.pathname !== "/repos/acme/product/releases") return undefined;
+        const per = Number(url.searchParams.get("per_page"));
+        const page = Number(url.searchParams.get("page"));
+        return Response.json(all.slice((page - 1) * per, page * per));
+      },
+    ]);
+    const reg = await registry(fetch);
+    const out = JSON.parse((await reg.execute(call("github_releases", { repo: "acme/product", limit: 5 }))).output) as { releases: { tag: string }[] };
+    expect(out.releases).toHaveLength(5);
+    expect(out.releases[0]!.tag).toBe("v30");
+    expect(out.releases.every((r) => !r.tag.includes("draft"))).toBe(true);
+    expect(urls.length).toBe(2);
   });
 });

@@ -6,7 +6,8 @@ import type { Gateway } from "../gateway/index.ts";
 import { TREG_DEFAULT_MAX_COST_USD, TregClient } from "../adapters/treg/index.ts";
 import type { ArtemisConfig } from "../config.ts";
 import { GitHubConnector } from "../connectors/github.ts";
-import { listReleases, listRepoTree, readPullRequest, readRepoFile, REPO_TOOLS_NOTE } from "../connectors/repo-read.ts";
+import { guardPatchFile, listReleases, listRepoTree, readPullRequest, readRepoFile, REPO_TOOLS_NOTE, type RepoReadDeps } from "../connectors/repo-read.ts";
+import { createRepoRedactor } from "../connectors/repo-redact.ts";
 import { assertReadableRepo, assertRef } from "../connectors/repos.ts";
 import type { FetchLike } from "../connectors/http.ts";
 import { errorMessage } from "../errors.ts";
@@ -275,6 +276,8 @@ export async function buildRegistry(opts: RegistryOptions): Promise<ToolRegistry
   if (opts.scopes.includes("repo.read") && opts.config.connectors.github) {
     const gh = new GitHubConnector({ token: opts.config.connectors.github, ...f });
     const config = opts.config;
+    // Repo text goes to the model provider: credentials in it are stripped first.
+    const redact = createRepoRedactor(config);
     reg.add(
       {
         name: "github_commit",
@@ -284,7 +287,7 @@ export async function buildRegistry(opts: RegistryOptions): Promise<ToolRegistry
       async (input) => {
         const repo = assertReadableRepo(config, String(input["repo"] ?? ""));
         const commit = await gh.getCommit(repo, assertRef(String(input["sha"] ?? "")));
-        return { ...commit, files: commit.files.map(cutPatch) };
+        return { ...commit, message: redact(commit.message).text, files: commit.files.map((f) => cutPatch(guardPatchFile(redact, f))) };
       },
     );
     reg.add(
@@ -300,10 +303,10 @@ export async function buildRegistry(opts: RegistryOptions): Promise<ToolRegistry
       async (input) => {
         const repo = assertReadableRepo(config, String(input["repo"] ?? ""));
         const cmp = await gh.compare(repo, assertRef(String(input["base"] ?? "")), assertRef(String(input["head"] ?? "")));
-        return { ...cmp, files: cmp.files.map(cutPatch) };
+        return { ...cmp, files: cmp.files.map((f) => cutPatch(guardPatchFile(redact, f))) };
       },
     );
-    addRepoReadTools(reg, gh, config);
+    addRepoReadTools(reg, { gh, redact }, config);
   }
 
   if (opts.scopes.includes("browser.read")) {
@@ -326,7 +329,7 @@ const REF_PROP = { type: "string", description: "branch, tag or commit SHA; the 
 const REPO_TOOL_MAX_CHARS = 64_000;
 
 /** github_file, github_tree, github_pr and github_releases: read-only, product and watched repos only. */
-function addRepoReadTools(reg: ToolRegistry, gh: GitHubConnector, config: ArtemisConfig): void {
+function addRepoReadTools(reg: ToolRegistry, deps: RepoReadDeps, config: ArtemisConfig): void {
   const repoOf = (input: Record<string, unknown>): string => assertReadableRepo(config, String(input["repo"] ?? ""));
   const opt = (v: unknown): string | undefined => (v === undefined || v === null || v === "" ? undefined : String(v));
   const cap = { maxChars: REPO_TOOL_MAX_CHARS };
@@ -341,7 +344,7 @@ function addRepoReadTools(reg: ToolRegistry, gh: GitHubConnector, config: Artemi
         required: ["repo", "path"],
       },
     },
-    async (input) => readRepoFile(gh, repoOf(input), String(input["path"] ?? ""), opt(input["ref"]), input["offset"] === undefined ? 0 : Number(input["offset"])),
+    async (input) => readRepoFile(deps, repoOf(input), String(input["path"] ?? ""), opt(input["ref"]), input["offset"] === undefined ? 0 : Number(input["offset"])),
     cap,
   );
   reg.add(
@@ -350,7 +353,7 @@ function addRepoReadTools(reg: ToolRegistry, gh: GitHubConnector, config: Artemi
       description: "List files and folders in a product or watched repo, under path or the whole repo (the repo adapter's read operation for a directory). Returns path, type and size, up to 500 entries.",
       inputSchema: { type: "object", properties: { repo: REPO_PROP, path: { type: "string" }, ref: REF_PROP }, required: ["repo"] },
     },
-    async (input) => listRepoTree(gh, repoOf(input), opt(input["path"]), opt(input["ref"])),
+    async (input) => listRepoTree(deps, repoOf(input), opt(input["path"]), opt(input["ref"])),
     cap,
   );
   reg.add(
@@ -359,7 +362,7 @@ function addRepoReadTools(reg: ToolRegistry, gh: GitHubConnector, config: Artemi
       description: "Read one pull request of a product or watched repo (the repo adapter's pr operation): title, body, labels, state, merged, base and head, and changed file names without patches.",
       inputSchema: { type: "object", properties: { repo: REPO_PROP, number: { type: "integer" } }, required: ["repo", "number"] },
     },
-    async (input) => readPullRequest(gh, repoOf(input), Number(input["number"])),
+    async (input) => readPullRequest(deps, repoOf(input), Number(input["number"])),
     cap,
   );
   reg.add(
@@ -368,7 +371,7 @@ function addRepoReadTools(reg: ToolRegistry, gh: GitHubConnector, config: Artemi
       description: "List recent published releases of a product or watched repo, newest first: tag, name, date and release notes (cut at 2,000 characters each).",
       inputSchema: { type: "object", properties: { repo: REPO_PROP, limit: { type: "integer", description: "1 to 20, default 5" } }, required: ["repo"] },
     },
-    async (input) => listReleases(gh, repoOf(input), input["limit"] === undefined ? undefined : Number(input["limit"])),
+    async (input) => listReleases(deps, repoOf(input), input["limit"] === undefined ? undefined : Number(input["limit"])),
     cap,
   );
   reg.notes.push(REPO_TOOLS_NOTE);
