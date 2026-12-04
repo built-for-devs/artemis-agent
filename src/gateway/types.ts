@@ -55,8 +55,8 @@ export interface CompletionResult extends ProviderResult {
   provider: Provider;
   model: string;
   costUsd: number;
-  /** True when the provider stopped because the output reached maxTokens (see wasCutOff). */
-  cutOff: boolean;
+  /** True when the provider stopped because the output reached maxTokens (see wasCutOff); missing means false. */
+  cutOff?: boolean;
 }
 
 /**
