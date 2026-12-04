@@ -105,6 +105,18 @@ describe("one decision per agent bug, across jobs", () => {
     expect(d["comments"]).toHaveLength(2);
   });
 
+  it("joining a decision another process raised does not use a daily slot", async () => {
+    const { fake, client } = await agentQuiver();
+    // Another host raised it; this one has a fresh store and a cap of one.
+    await runJob({ job: jobNamed("weekly-report") }, deps(client, judgeCutOffTwice(), new MemoryBugStore()));
+    const store = new MemoryBugStore();
+    await runJob({ job: jobNamed("context-health") }, deps(client, judgeCutOffTwice(), store, 1));
+    expect(bugDecisions(fake)).toHaveLength(1);
+    const crashing = new ScriptedAdapter([() => { throw new TypeError("Cannot read properties of undefined (reading 'content')"); }]);
+    await runJob({ job: jobNamed("os-health") }, deps(client, crashing, store, 1));
+    expect(bugDecisions(fake)).toHaveLength(2);
+  });
+
   it("never comments with a person's key, where a comment would answer the decision", async () => {
     const { fake, client } = await fakeQuiver();
     fake.tools["report_bug"] = { description: "File a product bug.", handler: () => ({ status: "filed" }) };

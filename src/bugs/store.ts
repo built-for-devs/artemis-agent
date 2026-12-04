@@ -192,7 +192,8 @@ export function admit(records: readonly BugRecord[], fingerprint: string, now: D
   const current = records.filter((r) => live(r, now));
   if (current.some((r) => r.fingerprint === fingerprint)) return "seen_recently";
   const today = now.toISOString().slice(0, 10);
-  return current.filter((r) => r.at.slice(0, 10) === today).length >= maxPerDay ? "capped" : "ok";
+  // Joining a decision another run raised sent no report, so it takes no daily slot.
+  return current.filter((r) => r.at.slice(0, 10) === today && r.outcome !== "linked").length >= maxPerDay ? "capped" : "ok";
 }
 
 /** A new list with the report added, and records out of the dedupe window or stale reservations dropped. */

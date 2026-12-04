@@ -24,8 +24,8 @@ const NOTHING: FlushedBugs = { held: 0, asked: [] };
 /**
  * Flushes the reporter within the budget (and never into the last 30 s before the run's
  * deadline), with Quiver's 429 waits off. At the budget it aborts the flush, which stops before
- * its next draft, and returns nothing so the run goes on. The never-wait guard stays until the
- * flush has really ended; then `waitGuard` is put back.
+ * its next draft, and returns nothing so the run goes on. `waitGuard` is put back as soon as the
+ * budget is spent or the flush ends, whichever comes first, so the final write can wait out a 429.
  */
 export async function flushBeforeFinish(opts: {
   bugs: BugReporter;
@@ -54,6 +54,8 @@ export async function flushBeforeFinish(opts: {
     const outcomes = await Promise.race([flushing, budget]);
     if (outcomes === null) {
       controller.abort();
+      // The run's final write may wait out a 429 again, though the flush may still be going.
+      opts.quiver.setWaitGuard(opts.waitGuard);
       opts.log.event("bug.flush_slow", { budget_ms: budgetMs }, "warn");
       return NOTHING;
     }

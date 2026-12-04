@@ -21,7 +21,7 @@ function guardRecorder() {
 }
 
 describe("flushBeforeFinish", () => {
-  it("aborts the flush at the budget and keeps 429 waits off until the flush really ends", async () => {
+  it("aborts the flush at the budget and puts the run's 429 guard back right away", async () => {
     let release: () => void = () => undefined;
     let seen: AbortSignal | undefined;
     const bugs = {
@@ -35,9 +35,9 @@ describe("flushBeforeFinish", () => {
     const out = await flushBeforeFinish({ bugs, quiver, waitGuard: runGuard, log: log(), budgetMs: 20 });
     expect(out).toEqual({ held: 0, asked: [] });
     expect(seen?.aborted).toBe(true);
-    // Still flushing: the never-wait guard stays.
-    expect(guards).toHaveLength(1);
+    // The budget is spent: the run's own guard is back at once, though the flush still hangs.
     expect(guards[0]!(1)).toBe(false);
+    expect(guards.at(-1)).toBe(runGuard);
     release();
     await new Promise((r) => setTimeout(r, 0));
     expect(guards.at(-1)).toBe(runGuard);

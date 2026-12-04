@@ -209,3 +209,62 @@ describe("bug reports in a carry-out cycle", () => {
     expect(fake.runs.find((r) => r.job === "carryout")?.status).toBe("done");
   });
 });
+
+describe("review of #15: the run's end on a host that kills the function", () => {
+  it("skips the bug flush when the job finishes 10 s before its timeout (not the lock's)", async () => {
+    const { fake, client } = await fakeQuiver();
+    serveReportBug(fake);
+    const short = defineJob({ ...job, timeoutSec: 60 });
+    let t = Date.parse("2026-11-27T10:00:00.000Z");
+    const crashing = new ScriptedAdapter([
+      () => {
+        // The run has used 50 of its 60 seconds when it fails.
+        t += 50_000;
+        throw new TypeError("Cannot read properties of undefined (reading 'content')");
+      },
+    ]);
+    const sink = new MemorySink();
+    const out = await runJob({ job: short }, { config: makeConfig({ bugReports: { mode: "ask" } }), quiver: client, adapterFactory: factoryFor(crashing), sink, now: () => new Date(t), env: {}, bugs: { store: new MemoryBugStore(), print: () => undefined } });
+    expect(out.status).toBe("failed");
+    expect(sink.records().find((r) => r["event"] === "bug.flush_skipped")).toMatchObject({ time_left_ms: 10_000 });
+    // The final write went first; a report not sent before it is only tried after it.
+    const run = fake.runs.find((r) => r.id === out.runId)!;
+    expect(run.status).toBe("failed");
+    const bug = fake.decisions.find((d) => d["question"] === REPORT_QUESTION);
+    if (bug) expect((run.summary as Finding).produced).not.toContainEqual({ kind: "decision", id: bug.id });
+  });
+
+  it("measures against the host's function limit when it is shorter than the job's timeout", async () => {
+    const { fake, client } = await fakeQuiver();
+    serveReportBug(fake);
+    // Vercel Hobby stops a function at 300 s; the job allows 600 s.
+    let t = Date.parse("2026-11-27T10:00:00.000Z");
+    const crashing = new ScriptedAdapter([
+      () => {
+        t += 290_000;
+        throw new TypeError("Cannot read properties of undefined (reading 'content')");
+      },
+    ]);
+    const sink = new MemorySink();
+    await runJob({ job }, { config: makeConfig({ host: "vercel", vercel: { plan: "hobby" }, bugReports: { mode: "ask" } }), quiver: client, adapterFactory: factoryFor(crashing), sink, now: () => new Date(t), env: {}, bugs: { store: new MemoryBugStore(), print: () => undefined } });
+    expect(sink.records().find((r) => r["event"] === "bug.flush_skipped")).toMatchObject({ time_left_ms: 10_000 });
+  });
+
+  it("once the flush budget is spent, the final write may wait out a 429 while the flush still hangs", async () => {
+    const sleep = vi.fn(async () => undefined);
+    const { fake, client } = await fakeQuiver({ sleep });
+    serveReportBug(fake);
+    const crashing = new ScriptedAdapter([
+      () => {
+        // Reporting's context read never answers, and run_finished is rate limited once.
+        fake.tools["get_context"] = { description: "Read the context.", handler: () => new Promise(() => undefined) };
+        fake.transient.set("run_finished", { message: "429 Too Many Requests", times: 1 });
+        throw new TypeError("Cannot read properties of undefined (reading 'content')");
+      },
+    ]);
+    const out = await runJob({ job }, { config: makeConfig({ bugReports: { mode: "ask" } }), quiver: client, adapterFactory: factoryFor(crashing), sink: new MemorySink(), now: fixedNow(), env: {}, sleep, bugs: { store: new MemoryBugStore(), print: () => undefined, flushBudgetMs: 50 } });
+    expect(out.status).toBe("failed");
+    expect(sleep).toHaveBeenCalled();
+    expect(fake.runs.find((r) => r.id === out.runId)?.status).toBe("failed");
+  });
+});

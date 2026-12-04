@@ -1,5 +1,6 @@
 // Job execution: the six steps of the spec's Runner, with lock and crash recovery and
 // auth-failure handling. Quiver holds run state; the agent holds nothing between runs.
+import { hostFunctionLimitSec } from "../hosts/function-limit.ts";
 import { flushBeforeFinish, type FlushedBugs } from "../bugs/flush.ts";
 import { BugReporter, type BugOverrides } from "../bugs/reporter.ts";
 import { secretsOf, type ArtemisConfig } from "../config.ts";
@@ -40,7 +41,6 @@ export interface RunDeps {
 
 /** Quiver's lock runs five minutes past a run's timeout. */
 const LOCK_GRACE_SEC = 300;
-
 
 export interface RunRequest {
   job: JobDefinition;
@@ -115,6 +115,7 @@ export async function handleFailure(opts: {
 export async function runJob(req: RunRequest, deps: RunDeps): Promise<RunOutcome> {
   const { config, quiver, job } = { ...deps, job: req.job };
   const now = deps.now ?? (() => new Date());
+  const startedAt = now().getTime();
   const redact = createRedactor(secretsOf(config));
   const tel = startTelemetry({
     config,
@@ -130,7 +131,7 @@ export async function runJob(req: RunRequest, deps: RunDeps): Promise<RunOutcome
   const unwatch = bugs.watch(quiver, { job: job.name, skill: job.skill });
   // Quiver calls may wait out a 429 while this says so; set to the run's deadline once it starts.
   let waitGuard: (ms: number) => boolean = () => true;
-  // The run's deadline once it starts; the pre-finish flush keeps clear of its last 30 s.
+  // When the run must have ended (set once it starts); the pre-finish flush keeps clear of its last 30 s.
   let deadlineAt: number | undefined;
   /** Reports what the run captured so far, before the run's final write (see flushBeforeFinish). */
   const flushBugs = (): Promise<FlushedBugs> =>
@@ -167,7 +168,9 @@ export async function runJob(req: RunRequest, deps: RunDeps): Promise<RunOutcome
   bugs.setCatalogVersion(skill.catalogVersion);
   // Nothing waits out a 429 past the run's lock (its timeout plus five minutes).
   const runDeadline = now().getTime() + (job.timeoutSec + LOCK_GRACE_SEC) * 1000;
-  deadlineAt = runDeadline;
+  // The run's end must fit in its timeout, and in the host's function limit where the host
+  // stops the function outright (Vercel, Netlify): the lock's five extra minutes do not help there.
+  deadlineAt = startedAt + Math.min(job.timeoutSec, hostFunctionLimitSec(config) ?? Number.POSITIVE_INFINITY) * 1000;
   waitGuard = (ms) => now().getTime() + ms < runDeadline;
   quiver.setWaitGuard(waitGuard);
   tel.log.event("run.started", { job: job.name, skill: job.skill, audience: audience ?? null, catalog_version: skill.catalogVersion, run_from: runFromOf(skill) });

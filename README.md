@@ -632,7 +632,7 @@ Each report names an area, from the error's top stack frame:
 Prompts and model output are not part of a report.
 
 **Versions.** Each version must match an exact format, or it is left out:
-- the catalog version: a git commit (7 to 64 lowercase hex characters), a semver, or `local`
+- the catalog version: a git commit (exactly 7, 12, 40 or 64 lowercase hex characters), a semver, or `local`
 - the agent version: a semver
 - the Node.js version: `v` plus a semver
 
