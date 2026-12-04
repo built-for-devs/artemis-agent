@@ -23,14 +23,20 @@ const Name = z.string().min(1).max(200);
 
 /** A semantic version: 1.2.3, 1.2.3-beta.1, 1.2.3+build.5. */
 const SEMVER = String.raw`\d{1,9}\.\d{1,9}\.\d{1,9}(?:-[0-9A-Za-z.-]{1,40})?(?:\+[0-9A-Za-z.-]{1,40})?`;
-/** The Quiver catalog's version: a git commit (7 to 64 lowercase hex) or the catalog's semver. */
-export const CATALOG_VERSION = new RegExp(`^(?:[0-9a-f]{7,64}|${SEMVER})$`);
+/** A git commit: 7 to 64 lowercase hex characters. */
+export const COMMIT = /^[0-9a-f]{7,64}$/;
+/**
+ * The Quiver catalog's version: a git commit, the catalog's semver, or "local" (what an
+ * unversioned catalog checkout reports, and what reports saved before this check carry).
+ */
+export const CATALOG_VERSION = new RegExp(`^(?:[0-9a-f]{7,64}|${SEMVER}|local)$`);
 export const AGENT_VERSION = new RegExp(`^${SEMVER}$`);
 export const NODE_VERSION = new RegExp(`^v${SEMVER}$`);
 
 /**
  * The versions block. The agent sets every field itself and each must match its format
- * exactly, so the leak scan (which reads free text) leaves this block out.
+ * exactly. The leak scan still reads every version except a bare commit, because a semver's
+ * pre-release or build label is free text that could name a client.
  */
 export const VersionsSchema = z
   .object({

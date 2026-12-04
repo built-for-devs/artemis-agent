@@ -20,7 +20,7 @@ import { packageRoot, PACKAGE_NAME } from "../paths.ts";
 import type { QuiverClient, ToolErrorEvent } from "../quiver/client.ts";
 import type { RunLog } from "../telemetry/logger.ts";
 import { classify, firstLine, type BugDraft, type BugEvent } from "./classify.ts";
-import { AGENT_VERSION, BugReportResultSchema, BugReportSchema, CATALOG_VERSION, DETAILS_MAX, ERROR_MAX, NODE_VERSION, REPORT_BUG_SKILL, REPORT_BUG_TOOL, TITLE_MAX, TITLE_MIN, type BugReport, type Versions } from "./contract.ts";
+import { AGENT_VERSION, BugReportResultSchema, BugReportSchema, CATALOG_VERSION, COMMIT, DETAILS_MAX, ERROR_MAX, NODE_VERSION, REPORT_BUG_SKILL, REPORT_BUG_TOOL, TITLE_MAX, TITLE_MIN, type BugReport, type Versions } from "./contract.ts";
 import { newIssueUrl } from "./fallback.ts";
 import { fingerprintOf, normalizeError } from "./fingerprint.ts";
 import { createRedaction, domainsFrom, MAX_REDACT_INPUT, namesFrom, namesFromContext, type Redaction, type RedactionInput } from "./redact.ts";
@@ -98,9 +98,9 @@ function clamp(text: string, max: number): string {
 
 /**
  * Every free-text string in a report, one per line: what the leak scan reads (no JSON escaping
- * in the way). The versions block is left out: the schema has already checked each version
- * against its exact format, and a catalog commit is 40 hex characters, which the long-token
- * rule would otherwise always flag.
+ * in the way). A version that is a bare git commit is left out: the schema has checked it is
+ * only hex, and the long-token rule would otherwise flag every catalog commit. Every other
+ * version is scanned, since a semver label (1.2.0-acme) is free text.
  */
 export function scanText(report: BugReport): string {
   const strings: string[] = [];
@@ -108,7 +108,7 @@ export function scanText(report: BugReport): string {
     if (typeof v === "string") strings.push(v);
     else if (v && typeof v === "object") Object.values(v).forEach(walk);
   };
-  walk({ ...report, versions: undefined });
+  walk({ ...report, versions: Object.values(report.versions ?? {}).filter((v) => !COMMIT.test(v)) });
   return strings.join("\n");
 }
 
@@ -143,13 +143,17 @@ export function affectedJobs(decision: Record<string, unknown>): string[] {
   return jobs;
 }
 
-/** The versions the agent knows, each kept only when it matches its format. */
-function versionsOf(catalog: string | undefined): Versions {
+/**
+ * The versions the agent knows, each kept only when it matches its format and, unless it is a
+ * bare commit, passes the leak scan: a label that names the client is dropped, not sent.
+ */
+function versionsOf(catalog: string | undefined, redaction: Redaction): Versions {
   const agent = agentPackageVersion();
+  const ok = (v: string | undefined, format: RegExp): v is string => !!v && format.test(v) && (COMMIT.test(v) || !redaction.scan(v));
   return {
-    ...(catalog && CATALOG_VERSION.test(catalog) ? { quiver_catalog: catalog } : {}),
-    ...(agent && AGENT_VERSION.test(agent) ? { artemis_agent: agent } : {}),
-    ...(NODE_VERSION.test(process.version) ? { node: process.version } : {}),
+    ...(ok(catalog, CATALOG_VERSION) ? { quiver_catalog: catalog } : {}),
+    ...(ok(agent, AGENT_VERSION) ? { artemis_agent: agent } : {}),
+    ...(ok(process.version, NODE_VERSION) ? { node: process.version } : {}),
   };
 }
 
@@ -427,7 +431,7 @@ export class BugReporter {
     const structured = [draft.errorType ?? draft.kind, draft.code].filter(Boolean).join(" ");
     const error = structuredOnly ? structured : redacted;
     const details = structuredDetails(draft);
-    const versions = versionsOf(this.catalogVersion);
+    const versions = versionsOf(this.catalogVersion, redaction);
     const raw: BugReport = {
       title: `${draft.summary}: ${structuredOnly ? structured : firstLine(redacted)}`,
       area: draft.area,
