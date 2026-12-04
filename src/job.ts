@@ -2,6 +2,7 @@
 import { z } from "zod";
 import type { ArtemisConfig } from "./config.ts";
 import { ConfigError } from "./errors.ts";
+import { repoReadConflicts } from "./scope-rules.ts";
 import type { QuiverClient } from "./quiver/client.ts";
 import { parseSchedule } from "./triggers/schedule.ts";
 
@@ -58,6 +59,12 @@ export function defineJob(def: JobDefinition): JobDefinition {
   if (!parsed.success) {
     const issues = parsed.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`).join("; ");
     throw new ConfigError(`job ${def.name ?? "(unnamed)"} is invalid: ${issues}`);
+  }
+  const conflicts = repoReadConflicts(def.tools);
+  if (conflicts.length > 0) {
+    throw new ConfigError(
+      `job ${def.name}: repo.read can't be combined with ${conflicts.join(", ")}. Those tools send text to outside services, and a job that reads your repos must not. Split it into two jobs.`,
+    );
   }
   if (def.schedule) parseSchedule(def.schedule);
   if (!def.schedule && !def.webhook) {

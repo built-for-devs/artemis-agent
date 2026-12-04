@@ -8,6 +8,7 @@ import { TregClient } from "../adapters/treg/index.ts";
 import { REPORT_BUG_TOOL } from "../bugs/contract.ts";
 import { secretsOf, type ArtemisConfig } from "../config.ts";
 import type { FetchLike } from "../connectors/http.ts";
+import { productReposStatus } from "../connectors/repos.ts";
 import { requestJson } from "../connectors/http.ts";
 import { errorMessage } from "../errors.ts";
 import type { JobDefinition } from "../job.ts";
@@ -162,16 +163,11 @@ async function checkConnectors(add: CheckSink, config: ArtemisConfig, jobs: read
   }
 }
 
-/**
- * MERGE POINT (artemis-agent PR #16): replace this body with productReposStatus(config) from that
- * PR. Until then, `product.repos` is read defensively because this branch's config has no
- * `product` key.
- */
+/** Product repo reading: nothing when no repos are set, WARN when they can't be read (other jobs still run). */
 export function checkProductRepos(add: CheckSink, config: ArtemisConfig): void {
-  const repos = (config as { product?: { repos?: unknown } }).product?.repos;
-  if (!Array.isArray(repos) || repos.length === 0) return;
-  if (config.connectors.github) add("github", "product repos", "ok", `${repos.length} product repo${repos.length === 1 ? "" : "s"} set, and GITHUB_TOKEN is set`);
-  else add("github", "product repos", "warn", "Product repos are set but GITHUB_TOKEN isn't; product-sync will skip. Set GITHUB_TOKEN (read-only) to turn it on.");
+  const status = productReposStatus(config);
+  if (status.state === "off") return;
+  add("github", "product repos", status.state === "ready" ? "ok" : "warn", status.message);
 }
 
 /** Resume jobs paused for a service that now passes. A paused carry-out connector resumes only once its key was checked. */

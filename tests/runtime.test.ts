@@ -182,8 +182,11 @@ describe("agent loop and tools", () => {
       resolve: async () => [{ address: "93.184.216.34", family: 4 as const }],
       transport: async () => ({ status: 200, headers: { "content-type": "text/html" }, body: (async function* () { yield new TextEncoder().encode("<html>hi</html>"); })() }),
     };
-    const reg = await buildRegistry({ scopes: ["quiver.read", "treg.read", "repo.read", "browser.read"], quiver: client, skill, config, fetch, page, log: undefined, skills: LOCAL });
-    expect(reg.names()).toEqual(expect.arrayContaining(["treg_call", "github_commit", "github_compare", "fetch_page", "read_skill_resource", "get_context", "get_metrics"]));
+    // A job can't hold repo.read and a Treg scope together, so the repo tools get their own run.
+    const reg = await buildRegistry({ scopes: ["quiver.read", "treg.read", "browser.read"], quiver: client, skill, config, fetch, page, log: undefined, skills: LOCAL });
+    const repoReg = await buildRegistry({ scopes: ["quiver.read", "repo.read"], quiver: client, skill, config, fetch, page, log: undefined, skills: LOCAL });
+    expect(reg.names()).toEqual(expect.arrayContaining(["treg_call", "fetch_page", "read_skill_resource", "get_context", "get_metrics"]));
+    expect(repoReg.names()).toEqual(expect.arrayContaining(["github_commit", "github_compare"]));
     // The skill's quiver_tools narrow the job's scopes: demo-report cites get_context and get_metrics only.
     expect(reg.names()).not.toContain("list_research_entries");
     expect((await reg.execute({ id: "1", name: "read_skill_resource", input: { uri: "references/method.md" } })).output).toContain("usual range");
@@ -192,8 +195,8 @@ describe("agent loop and tools", () => {
     expect((await reg.execute({ id: "2b", name: "read_skill_resource", input: { uri: "method.md" } })).isError).toBe(true);
     expect((await reg.execute({ id: "2c", name: "read_skill_resource", input: { uri: "x/references/method.md" } })).isError).toBe(true);
     expect((await reg.execute({ id: "3", name: "treg_call", input: { path: "dataforseo/serp/google/organic/live/advanced", method: "POST", body: [{ keyword: "k" }], query: { a: "1" } } })).isError).toBe(false);
-    expect((await reg.execute({ id: "4", name: "github_commit", input: { repo: "o/r", sha: "s" } })).isError).toBe(false);
-    expect((await reg.execute({ id: "5", name: "github_compare", input: { repo: "o/r", base: "a", head: "b" } })).isError).toBe(false);
+    expect((await repoReg.execute({ id: "4", name: "github_commit", input: { repo: "o/r", sha: "s" } })).isError).toBe(false);
+    expect((await repoReg.execute({ id: "5", name: "github_compare", input: { repo: "o/r", base: "a", head: "b" } })).isError).toBe(false);
     expect((await reg.execute({ id: "6", name: "fetch_page", input: { url: "https://relaywire.dev/llms.txt", user_agent: "GPTBot" } })).output).toContain("hi");
     expect((await reg.execute({ id: "7", name: "get_context", input: {} })).output).toContain("Relaywire");
     expect((await reg.execute({ id: "8", name: "missing", input: {} })).isError).toBe(true);

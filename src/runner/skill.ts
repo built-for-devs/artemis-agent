@@ -147,6 +147,7 @@ export async function runSkill(input: SkillRunInput, deps: SkillRunDeps): Promis
       inputs: input.inputs,
       ...(existingArtifactId ? { existingArtifactId } : {}),
       ...(feedback ? { feedback } : {}),
+      ...(registry.notes.length > 0 ? { toolNotes: registry.notes } : {}),
     });
     const res = await step("agent", tel, { "artemis.tools": registry.names().length }, () =>
       agentLoop({ gateway, registry, system: prompt.system, user: prompt.user, deadline }),
