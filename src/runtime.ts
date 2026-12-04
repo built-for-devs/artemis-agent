@@ -250,6 +250,8 @@ export async function runCarryoutCycle(config: ArtemisConfig, deps: RuntimeDeps 
         log: tel.log,
         deadline: new Date(deadline),
         workDeadline: new Date(cycleDeadline.at),
+        ...(host ? { hostLimit: host } : {}),
+        jobFor: (skill) => [...jobs.values()].find((j) => j.skill === skill)?.name,
         results: deps.results ?? carriedOut,
         rerunMs: (skill) => ([...jobs.values()].find((j) => j.skill === skill)?.timeoutSec ?? 600) * 1000,
         jobMs: (name) => (jobs.get(name)?.timeoutSec ?? 600) * 1000,
@@ -330,8 +332,8 @@ export async function runCarryoutCycle(config: ArtemisConfig, deps: RuntimeDeps 
         },
       });
       const { finding, asked } = await withBugs(buildFinding({
-        headline: `${summary.done.length} of ${summary.done.length + summary.failed.length + summary.deferred.length + summary.left.length} carried out`,
-        line: `${summary.declined.length} declined, ${summary.deferred.length + summary.left.length} left answered for the next cycle, ${summary.failed.length} failed${summary.stopped ? `; stopped: ${summary.stopped}` : ""}.`,
+        headline: `${summary.done.length} of ${summary.done.length + summary.failed.length + summary.deferred.length + summary.left.length + summary.refused.length} carried out`,
+        line: `${summary.declined.length} declined, ${summary.deferred.length + summary.left.length} left answered for the next cycle, ${summary.failed.length} failed${summary.refused.length > 0 ? `, ${summary.refused.length} closed because the host's time limit is too short for them` : ""}${summary.stopped ? `; stopped: ${summary.stopped}` : ""}.`,
         produced: summary.newDecisions.map((id) => ({ kind: "decision" as const, id })),
         costUsd: gateway.costUsd,
         usage: gateway.usage,

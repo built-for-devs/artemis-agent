@@ -15,6 +15,7 @@
 import { LIMITS } from "../adapters/index.ts";
 import type { BugReport } from "../bugs/contract.ts";
 import type { ConnectorName, Outbound, OutboundResult } from "../connectors/index.ts";
+import { HOST_RESERVE_SEC, type HostLimit } from "../hosts/function-limit.ts";
 import { AuthError, errorMessage, QuiverUnreachableError, SpendCapError } from "../errors.ts";
 import type { Decision, QuiverClient } from "../quiver/client.ts";
 import type { RunLog } from "../telemetry/logger.ts";
@@ -48,6 +49,10 @@ export interface CarryoutDeps {
    * `deadline` only. Defaults to `deadline`.
    */
   workDeadline?: Date;
+  /** The host's function limit, where it stops functions outright: a rerun that can never fit in it is closed, not waited on. */
+  hostLimit?: HostLimit;
+  /** The job that runs a skill, for naming it to a person. */
+  jobFor?: (skill: string) => string | undefined;
   /** The per-call timeout outbound and Quiver calls use, for worst-case estimates. */
   callTimeoutMs?: number;
   /** Worst-case time of re-running a skill (its job's timeout). */
@@ -69,6 +74,8 @@ export interface CarryoutSummary {
   deferred: { id: string; connector: ConnectorName; reason: string }[];
   /** Not picked up this cycle (deadline or spend cap); still answered. */
   left: string[];
+  /** Closed unrun: a rerun that can never finish within the host's limit. */
+  refused: string[];
   /** Carried out, but complete_decision kept failing; the result is in the run log. */
   unrecorded: string[];
   newDecisions: string[];
@@ -103,7 +110,7 @@ export function waitNote(d: Decision, now: Date, reason?: string): string | unde
 }
 
 class Cycle {
-  readonly summary: CarryoutSummary = { done: [], declined: [], failed: [], deferred: [], left: [], unrecorded: [], newDecisions: [] };
+  readonly summary: CarryoutSummary = { done: [], declined: [], failed: [], deferred: [], left: [], refused: [], unrecorded: [], newDecisions: [] };
   private readonly stopped = new Map<ConnectorName, string>();
   private readonly usage = new Map<ConnectorName, number>();
   private readonly results: Map<string, OutboundResult>;
@@ -152,9 +159,25 @@ class Cycle {
   async run(answered: Decision[]): Promise<void> {
     for (const [i, d] of answered.entries()) {
       const plan = planFor(d);
-      // A rerun is long work: it must fit before the host's limit less the reserve, or the decision stays answered for the next cycle.
-      const left = plan.kind === "rerun" ? this.workRemainingMs() : this.remainingMs();
-      if (left < worstCaseMs(plan, this.estimates())) {
+      if (plan.kind === "rerun") {
+        // A rerun is long work. One that can never finish inside the host's limit is closed;
+        // one that fits a whole cycle but not the time left waits. Neither holds up the queue.
+        const need = worstCaseMs(plan, this.estimates());
+        if (this.hopeless(need)) {
+          await this.refuse(d, plan.skill);
+          continue;
+        }
+        if (this.workRemainingMs() < need) {
+          this.leave([d], "deadline: the rerun's worst case does not fit in the time left before the host's limit");
+          continue;
+        }
+        if (!(await this.item(d, plan))) {
+          this.leave(answered.slice(i), this.summary.stopped ?? "stopped");
+          return;
+        }
+        continue;
+      }
+      if (this.remainingMs() < worstCaseMs(plan, this.estimates())) {
         this.leave(answered.slice(i), "deadline: the next decision's worst case does not fit in the lock time left");
         return;
       }
@@ -164,6 +187,32 @@ class Cycle {
         return;
       }
     }
+  }
+
+  /** A rerun needing more than a whole host invocation allows (its limit less the reserve) can never run from carry-out. */
+  private hopeless(needMs: number): boolean {
+    const host = this.deps.hostLimit;
+    return host !== undefined && needMs > (host.sec - HOST_RESERVE_SEC) * 1000;
+  }
+
+  private agentKey: Promise<boolean> | undefined;
+
+  /** Says once, in a comment, that a rerun will never run from carry-out, and closes its decision. */
+  private async refuse(d: Decision, skill: string): Promise<void> {
+    const { quiver, log } = this.deps;
+    const host = this.deps.hostLimit!;
+    const job = this.deps.jobFor?.(skill) ?? skill;
+    const message = `${job} can't finish within ${host.label}'s ${host.sec} s limit, so it won't run from carry-out. Raise the plan, or run it by hand with npm run run -- ${job} --force.`;
+    // From a person's key Quiver takes a comment as their answer, so only an agent key comments.
+    this.agentKey ??= quiver.isAgentKey();
+    if (await this.agentKey) {
+      await quiver.commentDecision(d.id, message).catch((err: unknown) => log?.event("carryout.comment_failed", { decision_id: d.id, error: errorMessage(err) }, "warn"));
+    } else {
+      log?.event("carryout.comment_skipped", { decision_id: d.id, reason: "not an agent key", body: message }, "warn");
+    }
+    log?.event("carryout.refused", { decision_id: d.id, skill, reason: message }, "warn");
+    const ok = await completeWithRetry({ id: d.id, error: message }, { quiver, sleep: this.deps.sleep, log, canWait: this.canWait(null) });
+    (ok ? this.summary.refused : this.summary.unrecorded).push(d.id);
   }
 
   private leave(rest: Decision[], reason: string): void {
