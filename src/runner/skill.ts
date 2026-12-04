@@ -9,9 +9,10 @@ import { route, scoreOutput, type Route, type ScoreResult } from "../scoring/ind
 import type { Skill, SkillSource } from "../skills/loader.ts";
 import type { Telemetry } from "../telemetry/index.ts";
 import { loadRunContext, type RunContext } from "./context.ts";
-import { notedLine, type NotedLine, type Produced } from "./finding.ts";
+import { notedLine, type NotedLine } from "./finding.ts";
 import { agentLoop } from "./loop.ts";
 import { buildPrompt } from "./prompt.ts";
+import { RunLedger } from "./produced.ts";
 import { knownEmailsFrom, sealOutboundDecisions } from "./outbound.ts";
 import { buildRegistry, type FinishPayload } from "./tools.ts";
 
@@ -56,6 +57,8 @@ export interface SkillRunDeps {
   skills?: SkillSource;
   fetch?: FetchLike;
   now: () => Date;
+  /** Records what the run saves as it saves it; the caller reads it when the run fails. */
+  ledger?: RunLedger;
 }
 
 export interface SkillRunResult {
@@ -66,7 +69,7 @@ export interface SkillRunResult {
   routed: Route | null;
   review: ReviewResult | null;
   decisionIds: string[];
-  produced: Produced[];
+  produced: ReturnType<RunLedger["list"]>;
   noted: NotedLine[];
   rubricMissing: boolean;
 }
@@ -74,11 +77,13 @@ export interface SkillRunResult {
 export async function runSkill(input: SkillRunInput, deps: SkillRunDeps): Promise<SkillRunResult> {
   const { telemetry: tel, quiver, gateway, config } = deps;
   const skill = input.skill;
+  const ledger = deps.ledger ?? new RunLedger();
   const context = await step("context", tel, { "artemis.skill": skill.name, "artemis.catalog_version": skill.catalogVersion }, async () => {
     const context = await loadRunContext(quiver, skill, input.audience);
     tel.log.event("context.loaded", { fields: Object.keys(context.fields), pulls: Object.keys(context.pulls), missing: context.missing, rubric: Boolean(context.rubric), rubric_source: skill.rubric?.source ?? null });
     return context;
   });
+  noteMissingAudience(input.audience, context, ledger, tel);
 
   const empty = (extra: Partial<SkillRunResult>): SkillRunResult => ({
     skill,
@@ -107,10 +112,12 @@ export async function runSkill(input: SkillRunInput, deps: SkillRunDeps): Promis
         action: { skill: skill.name, params: { audience: input.audience ?? null } },
       }),
     );
+    ledger.addDecision(id);
     return empty({
       rubricMissing: true,
       decisionIds: [id],
-      produced: [{ kind: "decision", id }],
+      produced: ledger.list(),
+      noted: ledger.notes(),
       finish: { output: "", nothing_new: false, headline: "0 outputs", line: `No rubric for ${skill.contract.outputType}; asked for one.`, noted: [], produced: [], decisions: [] },
     });
   }
@@ -125,6 +132,7 @@ export async function runSkill(input: SkillRunInput, deps: SkillRunDeps): Promis
       config,
       log: tel.log,
       spend: gateway,
+      produced: ledger,
       ...(deps.skills ? { skills: deps.skills } : {}),
       ...(deps.fetch ? { fetch: deps.fetch } : {}),
     }),
@@ -149,7 +157,7 @@ export async function runSkill(input: SkillRunInput, deps: SkillRunDeps): Promis
   };
 
   let finish = await draft();
-  if (finish.nothing_new) return empty({ finish });
+  if (finish.nothing_new) return empty({ finish, produced: ledger.list(), noted: ledger.notes() });
 
   let score: ScoreResult | null = null;
   let routed: Route | null = null;
@@ -168,7 +176,7 @@ export async function runSkill(input: SkillRunInput, deps: SkillRunDeps): Promis
       routed = route(score, thresholds, { isPublic: skill.contract.public, redrafted: true });
     }
     tel.log.event("score", { score: score.score, total: score.total, max: score.max, auto_low: score.autoLow, route: routed });
-    await logScoreOnArtifact(quiver, finish.artifact_id, score, (skill.contract.outputType ?? "none").split(",")[0]!.trim(), tel);
+    await logScoreOnArtifact(quiver, finish.artifact_id, score, (skill.contract.outputType ?? "none").split(",")[0]!.trim(), tel, ledger);
   } else if (skill.contract.public && finish.output.trim()) {
     routed = "decision";
   }
@@ -183,6 +191,12 @@ export async function runSkill(input: SkillRunInput, deps: SkillRunDeps): Promis
     });
   }
 
+  // What the model reported in finish joins what the ledger saw it save (same id: one entry).
+  if (finish.artifact_id || finish.artifact_url) ledger.add({ kind: "artifact", ...(finish.artifact_id ? { id: finish.artifact_id } : {}), ...(finish.artifact_url ? { url: finish.artifact_url } : {}) });
+  for (const p of finish.produced) {
+    if (p.kind !== "artifact" && p.kind !== "decision") ledger.add({ kind: p.kind, ...(p.id ? { id: p.id } : {}), ...(p.url ? { url: p.url } : {}) });
+  }
+
   const planned = await sealOutboundDecisions(planDecisions({ skill, finish, routed, score, review, runId: input.runId }), {
     config,
     scopes: input.scopes,
@@ -194,6 +208,7 @@ export async function runSkill(input: SkillRunInput, deps: SkillRunDeps): Promis
   for (const d of planned) {
     const id = await step("decisions", tel, { "artemis.decision_type": d.type }, () => quiver.createDecision(d));
     tel.log.event("decision.created", { id, type: d.type, idempotency_key: d.idempotency_key });
+    ledger.addDecision(id);
     decisionIds.push(id);
   }
 
@@ -211,12 +226,21 @@ export async function runSkill(input: SkillRunInput, deps: SkillRunDeps): Promis
     noted.push(notedLine(n, history.filter((p) => !p.captured_at.startsWith(today))));
   }
 
-  const produced: Produced[] = [
-    ...(finish.artifact_id || finish.artifact_url ? [{ kind: "artifact" as const, ...(finish.artifact_id ? { id: finish.artifact_id } : {}), ...(finish.artifact_url ? { url: finish.artifact_url } : {}) }] : []),
-    ...finish.produced.filter((p) => p.kind !== "artifact" && p.kind !== "decision").map((p) => ({ kind: p.kind, ...(p.id ? { id: p.id } : {}), ...(p.url ? { url: p.url } : {}) })),
-    ...decisionIds.map((id) => ({ kind: "decision" as const, id })),
-  ];
-  return { skill, context, finish, score, routed, review, decisionIds, produced, noted, rubricMissing: false };
+  return { skill, context, finish, score, routed, review, decisionIds, produced: ledger.list(), noted: [...noted, ...ledger.notes()], rubricMissing: false };
+}
+
+/**
+ * A job named an audience the workspace doesn't have: the run goes on (with the ICP when the
+ * context has one), and says so in its finding and its log.
+ */
+export function noteMissingAudience(requested: string | undefined, context: RunContext, ledger: RunLedger, tel: Telemetry): void {
+  if (!requested) return;
+  const found = context.audience && !context.audience.note && context.audience.slug === requested;
+  if (found) return;
+  const fallback = context.audience ? "icp" : "none";
+  const instead = fallback === "icp" ? "wrote for the ICP instead" : "wrote without an audience";
+  ledger.note(`Audience '${requested}' isn't in this workspace; ${instead}. Add the audience in Quiver → Context or change the job's audience.`);
+  tel.log.event("audience.missing", { audience: requested, fallback }, "warn");
 }
 
 /** Decisions the run raises: the model's, plus one when routing or publicity requires it and the model raised none. */
@@ -282,10 +306,10 @@ async function findTodaysArtifact(quiver: QuiverClient, skill: string, audience:
 }
 
 // Quiver Hosted's update_artifact takes score: { value, max, rubric_output_type, reason, sure_no_hits[] }.
-async function logScoreOnArtifact(quiver: QuiverClient, artifactId: string | undefined, score: ScoreResult, outputType: string, tel: Telemetry): Promise<void> {
+async function logScoreOnArtifact(quiver: QuiverClient, artifactId: string | undefined, score: ScoreResult, outputType: string, tel: Telemetry, ledger: RunLedger): Promise<void> {
   if (!artifactId) return;
   try {
-    await quiver.call("update_artifact", {
+    const result = await quiver.call("update_artifact", {
       artifact_id: artifactId,
       score: {
         value: score.score,
@@ -295,6 +319,8 @@ async function logScoreOnArtifact(quiver: QuiverClient, artifactId: string | und
         sure_no_hits: score.sureNo.filter((s) => s.hit).map((s) => s.line),
       },
     });
+    // Quiver may raise a ship or redraft decision for the scored artifact.
+    ledger.recordScoreDecision(result);
   } catch (err) {
     tel.log.event("score.log_failed", { artifact_id: artifactId, error: err instanceof Error ? err.message : String(err) }, "warn");
   }

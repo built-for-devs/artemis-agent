@@ -1,14 +1,41 @@
 // The finding: the small record every run ends with, written to agent_runs.summary,
 // shown on the Runs page and in the notification. Shape exactly as the spec's JSON.
+import type { UsageEntry } from "../gateway/usage.ts";
 import type { MetricPoint } from "../quiver/client.ts";
 
 export type Range = "usual" | "unusual" | "not established";
 
-export interface NotedLine {
+/** A metric the run noted, with its move against history. */
+export interface MetricLine {
   metric: string;
   value: number;
   delta: number | null;
   range: Range;
+}
+
+/**
+ * A plain-language note (a draft saved before a failure, a missing audience). The sentence is
+ * in `metric` so anything that shows noted lines shows it; value and delta are null.
+ */
+export interface NoteLine {
+  kind: "note";
+  metric: string;
+  value: null;
+  delta: null;
+}
+
+export type NotedLine = MetricLine | NoteLine;
+
+/** Quiver keeps a noted line's text to 200 characters. */
+const MAX_NOTE_CHARS = 200;
+
+export function noteLine(text: string): NoteLine {
+  const t = text.trim();
+  return { kind: "note", metric: t.length > MAX_NOTE_CHARS ? `${t.slice(0, MAX_NOTE_CHARS - 1)}…` : t, value: null, delta: null };
+}
+
+export function isNote(line: NotedLine): line is NoteLine {
+  return "kind" in line && line.kind === "note";
 }
 
 export interface Produced {
@@ -25,6 +52,8 @@ export interface Finding {
   delivered: string[];
   cost_usd: number;
   failed_step: string | null;
+  /** Model usage by (provider, model, tier); also sent with run_finished. */
+  usage?: UsageEntry[];
 }
 
 /** A noted metric as the model reports it; code computes delta and range from Quiver history. */
@@ -53,7 +82,7 @@ export function usualRange(history: number[]): { low: number; high: number } | n
  * delta is against the latest earlier point; range says whether the new value sits inside
  * the usual range of the last eight points.
  */
-export function notedLine(input: NotedInput, history: MetricPoint[]): NotedLine {
+export function notedLine(input: NotedInput, history: MetricPoint[]): MetricLine {
   const values = history.map((p) => p.value);
   const previous = values.at(-1);
   const delta = previous === undefined ? null : round(input.value - previous);
@@ -73,8 +102,9 @@ export function isCountHeadline(headline: string): boolean {
 }
 
 export function defaultHeadline(noted: NotedLine[], produced: Produced[]): string {
-  if (noted.length > 0) {
-    const unusual = noted.filter((n) => n.range === "unusual").length;
+  const metrics = noted.filter((n): n is MetricLine => !isNote(n));
+  if (metrics.length > 0) {
+    const unusual = metrics.filter((n) => n.range === "unusual").length;
     return `${unusual} unusual move${unusual === 1 ? "" : "s"}`;
   }
   const decisions = produced.filter((p) => p.kind === "decision").length;
@@ -89,6 +119,7 @@ export function buildFinding(input: {
   delivered?: string[];
   costUsd: number;
   failedStep?: string | null;
+  usage?: UsageEntry[];
 }): Finding {
   const noted = input.noted ?? [];
   const produced = input.produced ?? [];
@@ -101,5 +132,6 @@ export function buildFinding(input: {
     delivered: input.delivered ?? [],
     cost_usd: Math.round(input.costUsd * 10000) / 10000,
     failed_step: input.failedStep ?? null,
+    ...(input.usage ? { usage: input.usage } : {}),
   };
 }

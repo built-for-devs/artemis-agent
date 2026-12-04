@@ -18,6 +18,7 @@ import { QUIVER_SCOPES, quiverToolsForScopes, READ_TOOLS } from "../quiver/tools
 import type { Skill, SkillSource } from "../skills/loader.ts";
 import type { RunLog } from "../telemetry/logger.ts";
 import { REPO_RUN_MAX_USER_AGENT, repoRunUrlCheck } from "./page-policy.ts";
+import type { RunLedger } from "./produced.ts";
 import { safeFetch, type SafeFetchDeps } from "./safe-fetch.ts";
 
 export const FinishSchema = z.object({
@@ -116,9 +117,11 @@ export class ToolRegistry {
   readonly notes: string[] = [];
   finished: FinishPayload | undefined;
   private readonly log: RunLog | undefined;
+  private readonly ledger: RunLedger | undefined;
 
-  constructor(log?: RunLog) {
+  constructor(log?: RunLog, ledger?: RunLedger) {
     this.log = log;
+    this.ledger = ledger;
     this.add(FINISH_DEF, async (input) => {
       this.finished = FinishSchema.parse(input);
       return { ok: true };
@@ -142,6 +145,8 @@ export class ToolRegistry {
     if (!handler) return { output: `unknown tool ${call.name}; available: ${this.names().join(", ")}`, isError: true };
     try {
       const result = await handler(call.input);
+      // Recorded as soon as it is saved, so a later failure still reports it.
+      this.ledger?.recordToolResult(call.name, result);
       const text = typeof result === "string" ? result : JSON.stringify(result);
       this.log?.event("tool.call", { tool: call.name, ok: true, ids: idsIn(result), chars: text.length });
       const max = this.maxChars.get(call.name) ?? MAX_RESULT_CHARS;
@@ -179,10 +184,12 @@ export interface RegistryOptions {
   page?: SafeFetchDeps;
   /** The run's spend caps; paid tool calls (treg_call) are checked and counted here. */
   spend?: Pick<Gateway, "checkCaps" | "recordCost" | "remainingUsd">;
+  /** Records what the model's tool calls save. */
+  produced?: RunLedger;
 }
 
 /** Scopes that route through Treg (analytics, search console, social and paid data). */
-const TREG_SCOPES = ["treg.read", "analytics.read", "searchConsole.read", "social.read", "listening.read", "enrichment.read"];
+export const TREG_SCOPES: readonly string[] = ["treg.read", "analytics.read", "searchConsole.read", "social.read", "listening.read", "enrichment.read"];
 
 /**
  * The Quiver tools the model may call: the job's scopes grant them, and the skill's
@@ -211,7 +218,7 @@ function referencePath(uri: string, skill: string): string | null {
 }
 
 export async function buildRegistry(opts: RegistryOptions): Promise<ToolRegistry> {
-  const reg = new ToolRegistry(opts.log);
+  const reg = new ToolRegistry(opts.log, opts.produced);
   const { allowed, notGranted, readOnly } = allowedQuiverTools(opts.scopes, opts.skill.quiverTools);
   if (readOnly) opts.log?.event("tools.read_only", { skill: opts.skill.name, reason: "quiver_tools is empty", tools: [...allowed].sort() }, "warn");
   if (notGranted.length > 0) opts.log?.event("tools.not_granted", { skill: opts.skill.name, tools: notGranted }, "warn");

@@ -11,7 +11,7 @@ import type { FetchLike } from "../../connectors/http.ts";
 import { DEFAULT_TIMEOUT_MS, timedFetch } from "../../connectors/http.ts";
 import { jobsDirFor, loadJobs } from "../../jobs.ts";
 import { deployWebhook, runCarryoutCycle, runDeployEvent, runNamedJob } from "../../runtime.ts";
-import { BAD_SIGNATURE, sign, signatureWellFormed, verifySignature, type DeployEvent } from "../../triggers/webhook.ts";
+import { BAD_SIGNATURE, HOOK_OFF, sign, signatureWellFormed, verifySignature, type DeployEvent } from "../../triggers/webhook.ts";
 
 const BACKGROUND_PATH = "/.netlify/functions/artemis-run-background";
 export const MAX_SKEW_MS = 5 * 60_000;
@@ -104,9 +104,10 @@ export async function runBackground(request: Request, deps: NetlifyDeps = {}): P
 }
 
 export async function deployHook(request: Request, deps: NetlifyDeps = {}): Promise<Response> {
-  // Refuse a missing or malformed signature before loading the config, which holds the secret.
-  if (!signatureWellFormed(request.headers.get("x-hub-signature-256"))) return Response.json(BAD_SIGNATURE.body, { status: BAD_SIGNATURE.status });
   const config = await loadConfig();
+  // Off (no secret) is 503 whatever the request carries; only a bad signature is 401.
+  if (!config.watch.deployHookSecret) return Response.json(HOOK_OFF.body, { status: HOOK_OFF.status });
+  if (!signatureWellFormed(request.headers.get("x-hub-signature-256"))) return Response.json(BAD_SIGNATURE.body, { status: BAD_SIGNATURE.status });
   const rawBody = await request.text();
   const headers: Record<string, string> = {};
   request.headers.forEach((value, key) => {

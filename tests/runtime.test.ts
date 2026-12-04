@@ -106,6 +106,8 @@ describe("runtime wiring", () => {
   it("budgets a carry-out cycle to the host's function limit", () => {
     expect(carryoutTimeoutSec(makeConfig({ host: "vercel" }))).toBe(300);
     expect(carryoutTimeoutSec(makeConfig({ host: "vercel", vercel: { plan: "pro" } }))).toBe(800);
+    // Enterprise is accepted and gets Pro's limits.
+    expect(carryoutTimeoutSec(makeConfig({ host: "vercel", vercel: { plan: "enterprise" } }))).toBe(800);
     expect(carryoutTimeoutSec(makeConfig({ host: "netlify" }))).toBe(900);
   });
 
