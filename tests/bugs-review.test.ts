@@ -1,0 +1,164 @@
+// Review fixes for bug reporting: a version label can carry a private name; reports saved with
+// the old "local" catalog version still load and send; a bug decision from a run is in its
+// finding (so the webhook fires); and reporting cannot hold a run's final write past a 429.
+import { appendFileSync, mkdirSync, mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterAll, describe, expect, it, vi } from "vitest";
+import { BugReportSchema, REPORT_BUG_SKILL } from "../src/bugs/contract.ts";
+import { createRedaction } from "../src/bugs/redact.ts";
+import { BugReporter, REPORT_QUESTION, scanText } from "../src/bugs/reporter.ts";
+import { MemoryBugStore } from "../src/bugs/store.ts";
+import { planFor } from "../src/carryout/route.ts";
+import { lastBugReport } from "../src/commands/report-bug.ts";
+import type { FakeQuiver } from "../src/eval/fake-quiver.ts";
+import { defineJob } from "../src/job.ts";
+import type { Decision } from "../src/quiver/client.ts";
+import { runJob } from "../src/runner/index.ts";
+import { MemorySink, RunLog } from "../src/telemetry/logger.ts";
+import { extractJson } from "../src/util/json.ts";
+import { factoryFor, fakeQuiver, finish, fixedNow, makeConfig, ROOT, ScriptedAdapter, toolCall } from "./helpers.ts";
+
+const tmp = mkdtempSync(join(tmpdir(), "artemis-bugreview-"));
+afterAll(() => {
+  rmSync(tmp, { recursive: true, force: true });
+  rmSync(join(ROOT, "runs-test"), { recursive: true, force: true });
+});
+
+function serveReportBug(fake: FakeQuiver): Record<string, unknown>[] {
+  const calls: Record<string, unknown>[] = [];
+  fake.tools["report_bug"] = { description: "File a product bug.", handler: (a) => (calls.push(a), { status: "filed" }) };
+  return calls;
+}
+
+function packageError(modelText: string): unknown {
+  try {
+    extractJson(modelText);
+  } catch (err) {
+    return err;
+  }
+  throw new Error("expected extractJson to throw");
+}
+
+const runFailed = { source: "run_failed" as const, step: "score", error: packageError('{"dimensions":['), skill: "weekly-report", job: "weekly-report" };
+
+describe("a version label that names the client", () => {
+  // The fixture workspace's context names the product Relaywire.
+  it("is dropped from a report auto sends, and the report still goes", async () => {
+    const { fake, client } = await fakeQuiver();
+    const calls = serveReportBug(fake);
+    const reporter = new BugReporter({ config: makeConfig({ bugReports: { mode: "auto" } }), quiver: client, store: new MemoryBugStore(), print: () => undefined, now: fixedNow() });
+    reporter.setCatalogVersion("1.2.0-relaywire.3");
+    reporter.capture(runFailed);
+    const [out] = await reporter.flush();
+    expect(out).toMatchObject({ outcome: "filed" });
+    const sent = BugReportSchema.parse(calls[0]);
+    expect(JSON.stringify(sent)).not.toMatch(/relaywire/i);
+    expect(sent.versions?.quiver_catalog).toBeUndefined();
+    expect(sent.versions?.node).toBe(process.version);
+  });
+
+  it("is caught by the leak scan when a report carries it anyway", () => {
+    const redaction = createRedaction({ config: makeConfig(), names: ["Relaywire"], home: "/Users/jane" });
+    const base = { title: "weekly-report run failed at score: Error", area: "artemis-agent", kind: "run_failed", error: "Error", fingerprint: "artemis-agent:run_failed:0123456789abcdef" };
+    expect(redaction.scan(scanText(BugReportSchema.parse({ ...base, versions: { quiver_catalog: "1.2.0-relaywire.3" } })))).toEqual({ rule: "name" });
+    // A plain commit or semver is never scanned as a long token.
+    expect(redaction.scan(scanText(BugReportSchema.parse({ ...base, versions: { quiver_catalog: "f54d0b7af05df6cfe758e59bdd7c6f690abfb8d8", artemis_agent: "0.3.1", node: "v22.18.0" } })))).toBeNull();
+  });
+});
+
+describe("reports saved with the old local catalog version", () => {
+  const report = {
+    title: "weekly-report run failed at score: Error",
+    area: "artemis-agent",
+    kind: "run_failed",
+    job: "weekly-report",
+    error: "Error",
+    versions: { quiver_catalog: "local", artemis_agent: "0.3.1", node: "v22.18.0" },
+    fingerprint: "artemis-agent:run_failed:0123456789abcdef",
+  };
+
+  it("an approval made before the upgrade is still carried out with the report as approved", async () => {
+    const plan = planFor({ id: "d1", type: "yes_no", question: REPORT_QUESTION, status: "answered", answer: { choice: "yes" }, action: { skill: REPORT_BUG_SKILL, params: { report } } } as Decision);
+    expect(plan.kind).toBe("report_bug");
+    const { fake, client } = await fakeQuiver();
+    const calls = serveReportBug(fake);
+    const reporter = new BugReporter({ config: makeConfig(), quiver: client, store: new MemoryBugStore(), print: () => undefined, now: fixedNow() });
+    await reporter.send(BugReportSchema.parse(report));
+    expect(calls).toEqual([report]);
+  });
+
+  it("report-bug still reads it from the run log", () => {
+    const dir = join(tmp, "runs-local");
+    mkdirSync(join(dir, "weekly-report"), { recursive: true });
+    const log = new RunLog({ job: "weekly-report", runId: "run_old", sink: { write: (l) => appendFileSync(join(dir, "weekly-report", "run_old.jsonl"), `${l}\n`) }, redact: (v) => v });
+    log.event("run.failed", { step: "score" });
+    log.event("bug.report", { outcome: "asked", report, decision_id: "dec_1" });
+    expect(lastBugReport(dir)).toMatchObject({ outcome: "asked", report });
+  });
+});
+
+const job = defineJob({ name: "demo-post-job", skill: "demo-post", audience: "platform-engineers", schedule: "daily 07:00", tools: ["quiver.read", "quiver.saveArtifact"], timeoutSec: 600, hosted: true });
+
+describe("a bug decision raised by a run", () => {
+  it("is in the run's finding and decisions, so the webhook tells the operator", async () => {
+    const { fake, client } = await fakeQuiver();
+    serveReportBug(fake);
+    fake.transient.set("save_artifact", { message: "Internal server error: null value in column org_id", times: 1 });
+    const adapter = new ScriptedAdapter([toolCall("save_artifact", { type: "social_content", title: "Post", content: "Draft" }), finish({ output: "", headline: "0 drafts", line: "none", nothing_new: true })]);
+    const posted: string[] = [];
+    const fetch = vi.fn(async (_url: unknown, init?: { body?: unknown }) => (posted.push(String(init?.body ?? "")), new Response("ok")));
+    const out = await runJob(
+      { job },
+      { config: makeConfig({ bugReports: { mode: "ask" }, notify: { webhook: "https://hooks.example.com/x" } }), quiver: client, adapterFactory: factoryFor(adapter), sink: new MemorySink(), now: fixedNow(), env: {}, fetch, bugs: { store: new MemoryBugStore(), print: () => undefined } },
+    );
+    expect(out.status).toBe("done");
+    const bug = fake.decisions.find((d) => d["question"] === REPORT_QUESTION)!;
+    expect(bug).toBeDefined();
+    expect(out.decisionIds).toContain(bug.id);
+    expect(out.finding?.produced).toContainEqual({ kind: "decision", id: bug.id });
+    expect(posted).toHaveLength(1);
+    // The webhook names no report text.
+    expect(posted[0]).not.toContain("org_id");
+    const run = fake.runs.find((r) => r.id === out.runId)!;
+    expect(run.decisions_created).toBe(1);
+  });
+});
+
+describe("reporting at the end of a run", () => {
+  it("never waits out a Quiver 429 before the run's final write", async () => {
+    const sleep = vi.fn(async () => undefined);
+    const { fake, client } = await fakeQuiver({ sleep });
+    serveReportBug(fake);
+    // The context step has read the context; reporting's own get_context is then rate limited.
+    const crashing = new ScriptedAdapter([
+      () => {
+        fake.transient.set("get_context", { message: "429 Too Many Requests", times: 5 });
+        throw new TypeError("Cannot read properties of undefined (reading 'content')");
+      },
+    ]);
+    const out = await runJob({ job }, { config: makeConfig({ bugReports: { mode: "ask" } }), quiver: client, adapterFactory: factoryFor(crashing), sink: new MemorySink(), now: fixedNow(), env: {}, sleep, bugs: { store: new MemoryBugStore(), print: () => undefined } });
+    expect(out.status).toBe("failed");
+    expect(sleep).not.toHaveBeenCalled();
+    expect(fake.runs.find((r) => r.id === out.runId)?.status).toBe("failed");
+  });
+});
+
+describe("reporting that runs past its budget", () => {
+  it("does not hold up the run's final write", async () => {
+    const { fake, client } = await fakeQuiver();
+    serveReportBug(fake);
+    const crashing = new ScriptedAdapter([
+      () => {
+        // Reporting reads the context again; that call now never answers.
+        fake.tools["get_context"] = { description: "Read the context.", handler: () => new Promise(() => undefined) };
+        throw new TypeError("Cannot read properties of undefined (reading 'content')");
+      },
+    ]);
+    const sink = new MemorySink();
+    const out = await runJob({ job }, { config: makeConfig({ bugReports: { mode: "ask" } }), quiver: client, adapterFactory: factoryFor(crashing), sink, now: fixedNow(), env: {}, bugFlushBudgetMs: 50, bugs: { store: new MemoryBugStore(), print: () => undefined } });
+    expect(out.status).toBe("failed");
+    expect(fake.runs.find((r) => r.id === out.runId)?.status).toBe("failed");
+    expect(sink.records().find((r) => r["event"] === "bug.flush_slow")).toMatchObject({ budget_ms: 50 });
+  });
+});

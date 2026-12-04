@@ -14,7 +14,7 @@ import { loadSkill, skillSourceFor, type Skill, type SkillSource } from "../skil
 import { startTelemetry, type Telemetry } from "../telemetry/index.ts";
 import type { Sleep } from "../util/backoff.ts";
 import type { LogSink } from "../telemetry/logger.ts";
-import { buildFinding, withHeldBackNote, type Finding } from "./finding.ts";
+import { buildFinding, withHeldBackNote, type Finding, type Produced } from "./finding.ts";
 import { runSkill, step, StepError } from "./skill.ts";
 
 export interface RunDeps {
@@ -31,10 +31,25 @@ export interface RunDeps {
   sleep?: Sleep;
   /** Bug report store, output and home folder (tests). */
   bugs?: BugOverrides;
+  /** Overrides BUG_FLUSH_BUDGET_MS (tests). */
+  bugFlushBudgetMs?: number;
 }
 
 /** Quiver's lock runs five minutes past a run's timeout. */
 const LOCK_GRACE_SEC = 300;
+/**
+ * The most time bug reporting may take before a run's final write. Reporting is optional, the
+ * final write is not: a hosted invocation can end well before the job's lock does.
+ */
+export const BUG_FLUSH_BUDGET_MS = 15_000;
+
+/** What reporting the run's bugs gave the finding. */
+interface FlushedBugs {
+  /** Reports the privacy check held back, in full or their message. */
+  held: number;
+  /** New "Report this bug" decisions this run raised. */
+  asked: string[];
+}
 
 export interface RunRequest {
   job: JobDefinition;
@@ -111,8 +126,30 @@ export async function runJob(req: RunRequest, deps: RunDeps): Promise<RunOutcome
   const audience = req.audience ?? job.audience;
   const bugs = new BugReporter({ config, quiver, log: () => tel.log, now, ...deps.bugs });
   const unwatch = bugs.watch(quiver, { job: job.name, skill: job.skill });
-  /** Reports what the run captured so far; returns how many reports the privacy check held back. */
-  const flushBugs = async (): Promise<number> => (await bugs.flush()).filter(heldBack).length;
+  // Quiver calls may wait out a 429 while this says so; set to the run's deadline once it starts.
+  let waitGuard: (ms: number) => boolean = () => true;
+  /**
+   * Reports what the run captured so far, before the run's final write. It takes no 429 wait
+   * and has BUG_FLUSH_BUDGET_MS at most; past that the run finishes without waiting for it.
+   */
+  const flushBudget = deps.bugFlushBudgetMs ?? BUG_FLUSH_BUDGET_MS;
+  const flushBugs = async (): Promise<FlushedBugs> => {
+    quiver.setWaitGuard(() => false);
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const budget = new Promise<null>((resolve) => {
+      timer = setTimeout(() => resolve(null), flushBudget);
+      timer.unref?.();
+    });
+    const outcomes = await Promise.race([bugs.flush(), budget]);
+    clearTimeout(timer);
+    quiver.setWaitGuard(waitGuard);
+    if (outcomes === null) {
+      tel.log.event("bug.flush_slow", { budget_ms: flushBudget }, "warn");
+      return { held: 0, asked: [] };
+    }
+    return { held: outcomes.filter(heldBack).length, asked: outcomes.flatMap((o) => (o.outcome === "asked" && o.decisionId ? [o.decisionId] : [])) };
+  };
+  const decisionsOf = (ids: readonly string[]): Produced[] => ids.map((id) => ({ kind: "decision", id }));
   // Every exit reports what the run captured (anything left), then closes telemetry.
   const end = async (status: "done" | "failed", attributes?: Parameters<Telemetry["end"]>[1]): Promise<void> => {
     unwatch();
@@ -144,7 +181,8 @@ export async function runJob(req: RunRequest, deps: RunDeps): Promise<RunOutcome
   bugs.setCatalogVersion(skill.catalogVersion);
   // Nothing waits out a 429 past the run's lock (its timeout plus five minutes).
   const runDeadline = now().getTime() + (job.timeoutSec + LOCK_GRACE_SEC) * 1000;
-  quiver.setWaitGuard((ms) => now().getTime() + ms < runDeadline);
+  waitGuard = (ms) => now().getTime() + ms < runDeadline;
+  quiver.setWaitGuard(waitGuard);
   tel.log.event("run.started", { job: job.name, skill: job.skill, audience: audience ?? null, catalog_version: skill.catalogVersion, run_from: runFromOf(skill) });
 
   let daySpent = 0;
@@ -170,24 +208,25 @@ export async function runJob(req: RunRequest, deps: RunDeps): Promise<RunOutcome
   async function finishFailed(err: unknown): Promise<RunOutcome> {
     const stepName = err instanceof StepError ? err.step : "agent";
     bugs.capture({ source: "run_failed", step: stepName, error: err, job: job.name, skill: job.skill });
-    const held = await flushBugs();
+    const bugOut = await flushBugs();
     const { error, decisionId } = await handleFailure({ quiver, tel, job, runId, stepName, err });
+    const decisionIds = [...(decisionId ? [decisionId] : []), ...bugOut.asked];
     const finding = withHeldBackNote(
       buildFinding({
         headline: "0 outputs",
         line: `Failed at ${stepName}: ${error}.`,
-        produced: decisionId ? [{ kind: "decision", id: decisionId }] : [],
+        produced: decisionsOf(decisionIds),
         costUsd: gateway?.costUsd ?? 0,
         failedStep: stepName,
       }),
-      held,
+      bugOut.held,
     );
     await deliver(finding, "failed");
     await quiver
-      .runFinished({ runId, status: "failed", costUsd: finding.cost_usd, summary: finding, failedStep: stepName, error, decisionsCreated: decisionId ? 1 : 0 })
+      .runFinished({ runId, status: "failed", costUsd: finding.cost_usd, summary: finding, failedStep: stepName, error, decisionsCreated: decisionIds.length })
       .catch((e: unknown) => tel.log.event("run_finished.failed", { error: errorMessage(e) }, "error"));
     await end("failed", { "artemis.failed_step": stepName });
-    return { status: "failed", runId, reason: error, finding, decisionIds: decisionId ? [decisionId] : [], costUsd: finding.cost_usd };
+    return { status: "failed", runId, reason: error, finding, decisionIds, costUsd: finding.cost_usd };
   }
 
   async function deliver(finding: Finding, status: "done" | "failed"): Promise<void> {
@@ -227,25 +266,27 @@ export async function runJob(req: RunRequest, deps: RunDeps): Promise<RunOutcome
     // Dedupe keys are written only after the step that used them succeeded.
     for (const seen of markSeen ?? []) await step("finish", tel, {}, () => quiver.markSeen(seen.source, seen.keys));
 
-    const held = await flushBugs();
+    // A bug decision this run raised is in its finding, so the webhook tells the operator.
+    const bugOut = await flushBugs();
+    const decisionIds = [...result.decisionIds, ...bugOut.asked];
     const finding = withHeldBackNote(
       result.finish.nothing_new
-        ? buildFinding({ headline: "0 new", line: result.finish.line || `${job.skill}: nothing new.`, costUsd: gw.costUsd })
+        ? buildFinding({ headline: "0 new", line: result.finish.line || `${job.skill}: nothing new.`, produced: decisionsOf(bugOut.asked), costUsd: gw.costUsd })
         : buildFinding({
             headline: result.finish.headline,
             line: result.finish.line,
             noted: result.noted,
-            produced: result.produced,
+            produced: [...result.produced, ...decisionsOf(bugOut.asked)],
             costUsd: gw.costUsd,
           }),
-      held,
+      bugOut.held,
     );
     await deliver(finding, "done");
     await step("finish", tel, {}, () =>
-      quiver.runFinished({ runId, status: "done", costUsd: gw.costUsd, summary: finding, decisionsCreated: result.decisionIds.length }),
+      quiver.runFinished({ runId, status: "done", costUsd: gw.costUsd, summary: finding, decisionsCreated: decisionIds.length }),
     );
-    await end("done", { "artemis.cost_usd": gw.costUsd, "artemis.decisions": result.decisionIds.length });
-    return { status: "done", runId, finding, decisionIds: result.decisionIds, costUsd: gw.costUsd };
+    await end("done", { "artemis.cost_usd": gw.costUsd, "artemis.decisions": decisionIds.length });
+    return { status: "done", runId, finding, decisionIds, costUsd: gw.costUsd };
   } catch (err) {
     return finishFailed(err);
   }
