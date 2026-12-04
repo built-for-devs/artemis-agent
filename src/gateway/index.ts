@@ -11,8 +11,10 @@ import { AnthropicAdapter } from "./providers/anthropic.ts";
 import { GoogleAdapter } from "./providers/google.ts";
 import { OPENROUTER_BASE_URL, OpenAIAdapter } from "./providers/openai.ts";
 import type { CallTrace, CompletionRequest, CompletionResult, ProviderAdapter } from "./types.ts";
+import { summarizeUsage, type UsageEntry } from "./usage.ts";
 
 export * from "./types.ts";
+export * from "./usage.ts";
 
 export type AdapterFactory = (provider: Provider, key: string) => ProviderAdapter;
 
@@ -92,6 +94,11 @@ export class Gateway {
       (acc, t) => ({ input: acc.input + t.inputTokens, output: acc.output + t.outputTokens }),
       { input: 0, output: 0 },
     );
+  }
+
+  /** Model calls so far, one entry per (provider, model, tier): the run's `usage`. */
+  get usage(): UsageEntry[] {
+    return summarizeUsage(this.traces);
   }
 
   /** Providers that have a key in config. */
