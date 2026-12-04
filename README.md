@@ -1,3 +1,5 @@
+> **Using a gtm-stack repo? Follow its RUNBOOK; this README is for contributors and direct installs.** A gtm-stack repo installs this agent as a pinned dependency and runs it through `npm run <script>` (`npm run doctor` runs `artemis doctor`). The commands below that start with `node dist/src/cli.js` are for a clone of this repo.
+
 <h1 align="center">Artemis agent</h1>
 
 <p align="center">
@@ -73,7 +75,7 @@ A job runs a skill and leaves its results in Quiver. Anything that would leave t
    export ANTHROPIC_API_KEY=...      # or the key for your models.provider, see Config
    ```
 
-   Your workspace URL is preferred. On Hosted, that's `https://<slug>.quivergtm.dev/api/mcp`, replacing `<slug>` with the part before `.quivergtm.dev` in your workspace URL. The shared URL, `https://www.quivergtm.dev/api/mcp`, also works with an agent key, because the key resolves its own workspace. It's the example config's default when `QUIVER_MCP_URL` is unset. On a compatible self-hosted deployment, use its full `/api/mcp` URL. Use the workspace's agent key, not an ordinary API token or the Artemis plugin's shared OAuth connector. On Hosted, a workspace admin creates it in **Settings → API tokens**. It acts with the restricted `agent` role, so it can't change context or answer decisions. See the [agent guide](https://www.quivergtm.dev/docs/quiver/artemis-agent) for details.
+   Your workspace URL is preferred. On Hosted, that's `https://<slug>.quivergtm.dev/api/mcp`, replacing `<slug>` with the part before `.quivergtm.dev` in your workspace URL. The shared URL, `https://www.quivergtm.dev/api/mcp`, also works with an agent key, because the key resolves its own workspace. It's the example config's default when `QUIVER_MCP_URL` is unset. On a compatible self-hosted deployment, use its full `/api/mcp` URL. Use an **Agent MCP key**, not a personal key, an ordinary API token or the Artemis plugin's shared OAuth connector. On Hosted, a workspace admin creates it in **Settings → API tokens**: under **Create a token**, pick **Agent MCP key** (only admins see the choice). It can't change context or answer decisions. `doctor` tells you which kind of key you have on its first Quiver line. See the [agent guide](https://www.quivergtm.dev/docs/quiver/artemis-agent) for details.
 
 4. **Build and run the checks.**
 
@@ -82,25 +84,34 @@ A job runs a skill and leaves its results in Quiver. Anything that would leave t
    node dist/src/cli.js doctor
    ```
 
-   `doctor` exits 1 until every check passes. Don't run a job or install a schedule before it exits 0. The checks cover the Quiver connection and the 22 tools the runner depends on, the skill tools (`list_skills`, `get_skill`) and every job's skill in the catalog, your model keys, Treg routing, the GitHub token and the host. A passing run on Linux, on Hosted with the example config, looks like this. On macOS, the host check looks for `launchctl` instead of `crontab`.
+   `doctor` checks what your jobs need and prints one line per check, at one of three levels:
+
+   - `ok`: fine.
+   - `WARN`: worth fixing, but every job still runs. For example, a job's audience the workspace doesn't have, an empty context section a job reads, or a short `CRON_SECRET`.
+   - `FAIL`: a loaded job can't run until you fix it. For example, a personal key instead of an Agent MCP key, a model key the provider rejects, a job's skill missing from the catalog, or a hosted job whose timeout is longer than the Vercel plan allows.
+
+   `doctor` exits 1 only when there is a `FAIL` line. Don't run a job or install a schedule until it exits 0; `WARN` lines don't block that. The checks cover: the key kind and the Quiver tools your jobs use; each job's audience and the context sections its skill reads; the skill tools and every job's skill; each model key, tested with a models-list call to its provider (no part of a key is printed, only its length); Treg routing; the GitHub token; the host; `CRON_SECRET` and job timeouts on Vercel; and telemetry. A passing run on Linux, on Hosted with the example config, looks like this. On macOS, the host check looks for `launchctl` instead of `crontab`; with `host: "vercel"` there is no local scheduler check.
 
    ```text
-   ok   config     config valid: host local, timezone Europe/Dublin
-   ok   quiver     reachable with the agent key: 96 tools listed
-   ok   quiver     Part 1 tools listed: all present
-   ok   quiver     context write tools hidden from the agent: none exposed
-   ok   anthropic  design model priced: claude-opus-5-5
-   ok   anthropic  draft model priced: claude-sonnet-5-5
-   ok   anthropic  judge model priced: claude-haiku-5-5
-   ok   anthropic  provider key present: sk-a…
+   ok = fine · WARN = worth fixing, jobs still run · FAIL = a job can't run until you fix it
+   ok   config     config: loaded: host local, timezone Europe/Dublin, 11 jobs
+   ok   quiver     key: Agent MCP key: 77 tools, and it can't change context or answer decisions, as it should be
+   ok   quiver     tools the jobs need: all there for 11 jobs
+   ok   bugs       bug reports: mode ask, at most 10 a day
+   ok   bugs       report_bug served: Quiver serves report_bug
+   ok   anthropic  design model: claude-opus-5-5, price known
+   ok   anthropic  draft model: claude-sonnet-5-5, price known
+   ok   anthropic  judge model: claude-haiku-5-5, price known
+   ok   anthropic  model key: set (108 chars), Anthropic accepted it
    ok   treg       configured: not configured: Google AI Overviews, AI Mode and paid data are skipped
    ok   skills     skill tools listed: list_skills, get_skill
    ok   skills     job skills in Quiver: 175 skills, catalog f54d0b7…
+   WARN context    job audiences: weekly-report writes for audience 'buyers', which this workspace doesn't have. The job will run without an audience. Add it in Quiver → Context, or change the job's audience.
    ok   host       crontab found: on PATH
    ok   telemetry  mode: local: runs/<job>/<run_id>.jsonl
    ```
 
-   The tool and skill counts depend on your Quiver version. Any `FAIL` line names what to fix; see [Troubleshooting](#troubleshooting).
+   The tool and skill counts depend on your Quiver version. Every `WARN` and `FAIL` line says what's wrong, whether it blocks a job, and the one thing to do; see also [Troubleshooting](#troubleshooting).
 
 5. **Run one job by hand.** This calls the model and writes artifacts and decisions to your workspace.
 
@@ -182,7 +193,7 @@ Carry-out runs one decision at a time, in the order they were answered. On a con
 
 ## Config
 
-`artemis.config.ts` is gitignored. It is validated with zod when any command starts. A hosted deploy that does not commit it builds and uses `artemis.config.example.ts`, which reads everything from the environment. The example file is:
+In this repo, `artemis.config.ts` is gitignored; a gtm-stack repo commits its own, which reads every secret from the environment. The config is validated with zod when any command starts. A hosted deploy that does not commit it builds and uses `artemis.config.example.ts`, which reads everything from the environment. The example file is:
 
 ```ts
 // Copy to artemis.config.ts and edit. Every secret comes from the host's environment.
@@ -241,18 +252,32 @@ The config file is searched in this order: `--config`, `ARTEMIS_CONFIG`, `./arte
 | `bugReports` | `mode`: `ask` (default), `auto` or `off`, and `maxPerDay` (default 10). See [Bug reports](#bug-reports). |
 | `logs` | `dir` (default `runs`), `retentionDays` (default 30) and `content` (default `false`: model calls are logged as sizes and sha256 hashes; `true` logs prompts and output). |
 | `http.timeoutMs` | Timeout for every outbound HTTP call: connectors, Treg, notify, governance and Quiver (default 30000). |
-| `vercel.plan` | `hobby` (default) or `pro`. |
+| `vercel.plan` | `hobby` (default), `pro` or `enterprise`. Sets the function limit (`maxDuration`: 300 s on Hobby, 800 s on Pro and Enterprise) and how often a schedule may run (every 15 minutes at most on Hobby). Enterprise gets Pro's limits. |
 | `timezone` | IANA zone for every schedule. `UTC` when the config leaves it out; the example config reads `ARTEMIS_TIMEZONE` and falls back to `Europe/Dublin`. |
 
 ### Environment variables
 
-Every variable the config and code read. Secrets come only from the environment.
+Every variable this repo's config and code read. Secrets come only from the environment.
+
+A gtm-stack repo reads more variables: its `artemis.config.ts` maps them onto config keys, so they work only through that file (or your own config, if you map them the same way). Its `.env.example` is the full list for a gtm-stack repo.
+
+| gtm-stack variable | Config key |
+|---|---|
+| `ARTEMIS_MODEL_PROVIDER` | `models.provider` |
+| `ARTEMIS_MODEL_DESIGN`, `ARTEMIS_MODEL_DRAFT`, `ARTEMIS_MODEL_JUDGE` | `models.design`, `models.draft`, `models.judge` |
+| `ARTEMIS_SPEND_PER_JOB_USD`, `ARTEMIS_SPEND_PER_DAY_USD` | `models.spend.perJobUsd`, `models.spend.perDayUsd` |
+| `ARTEMIS_BUG_REPORTS`, `ARTEMIS_BUG_REPORTS_PER_DAY` | `bugReports.mode`, `bugReports.maxPerDay` |
+| `ARTEMIS_VERCEL_PLAN` | `vercel.plan` (`hobby`, `pro` or `enterprise`) |
+| `ARTEMIS_CARRYOUT_EVERY_MINUTES` | `carryout.everyMinutes` |
+| `ARTEMIS_PRODUCT_REPOS` | `product.repos` (comma-separated `owner/name`) |
+
+This repo's own config reads the variables below.
 
 | Variable | Used by | Purpose |
 |---|---|---|
 | `QUIVER_AGENT_KEY` | `quiver.key` | Required. The workspace's agent key. |
 | `QUIVER_MCP_URL` | `quiver.url` | Your workspace's full `/api/mcp` URL is preferred. If unset, the example config falls back to the shared `https://www.quivergtm.dev/api/mcp`, which also works because an agent key resolves its own workspace. |
-| `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `GEMINI_API_KEY`, `OPENROUTER_API_KEY` | `models.keys` | Model provider keys. The key for `models.provider` is required. |
+| `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `GEMINI_API_KEY`, `OPENROUTER_API_KEY` | `models.keys` | Model provider keys. The key for `models.provider` is required. Adding a second provider's key moves draft reviews to that provider: it is billed for reviews and sees the drafts. Set `models.review` to choose the reviewer yourself. |
 | `ARTEMIS_HOST` | `host` | `local` (default), `vercel`, `netlify` or `railway`. |
 | `ARTEMIS_TIMEZONE` | `timezone` | Default `Europe/Dublin`. |
 | `ARTEMIS_WATCH_REPOS` | `watch.repos` | Comma-separated `owner/name` list. |
@@ -270,7 +295,7 @@ Every variable the config and code read. Secrets come only from the environment.
 | `FORCE` | `run` | `FORCE=1` is the same as `--force`. |
 | `ARTEMIS_RUN_SECRET` | Netlify | Signs the calls from each scheduled function to the background function. Required on Netlify. |
 | `URL` | Netlify | Set by Netlify. The scheduled functions use it to reach the background function. |
-| `CRON_SECRET` | Vercel | Cron calls are rejected without `Authorization: Bearer $CRON_SECRET`. |
+| `CRON_SECRET` | Vercel | Schedule calls are rejected without `Authorization: Bearer $CRON_SECRET`. Use 32 or more random characters (`openssl rand -hex 32`); `doctor` warns on a shorter one. |
 | `PORT` | Railway | Webhook server port (default 3000). |
 | `OTEL_EXPORTER_OTLP_ENDPOINT`, `OTEL_EXPORTER_OTLP_HEADERS` | telemetry | Export spans and logs over OTLP/HTTP. Read by the OpenTelemetry SDK. |
 
@@ -341,7 +366,7 @@ Run from a built checkout as `node dist/src/cli.js <command>`, `npm run artemis 
 
 | Command | What it does |
 |---|---|
-| `doctor` | Checks the config, the Quiver connection and agent key, the Quiver tools the agent needs, that context write tools are hidden, the skill tools and every job's skill in the catalog, each tier's model price, provider keys, Treg routing, the GitHub token, the host's tooling and the telemetry mode. In OTLP mode it sends one test span. Resumes a job paused for `auth <service>` when that service passes. Exits 1 on any failure. |
+| `doctor` | Checks what the loaded jobs need: the config; the Quiver key's kind and the tools the jobs use; each job's audience and the context sections its skill reads; the skill tools and every job's skill; each tier's model price; each model key (a models-list call to the provider); Treg routing; the GitHub token; the host's tooling; on Vercel, `CRON_SECRET` and job timeouts against the plan; and the telemetry mode. In OTLP mode it sends one test span. Lines are `ok`, `WARN` (jobs still run) or `FAIL` (a job can't run). Resumes a job paused for `auth <service>` when that service passes. Exits 1 only on a `FAIL`. |
 | `jobs` | Lists the jobs the agent loads, with the config file and jobs folder it read. |
 | `run <job> [--force] [--audience <slug>]` | Runs one job now. `--audience` uses another audience entry than the job's. |
 | `carryout` | Handles answered decisions, one at a time, in the order they were answered. |
@@ -357,7 +382,7 @@ Run from a built checkout as `node dist/src/cli.js <command>`, `npm run artemis 
 |---|---|
 | local, macOS | `~/Library/LaunchAgents/dev.artemis.<job>.plist`, loaded with `launchctl bootstrap` |
 | local, other | one managed block in the crontab, through `crontab -` |
-| vercel | `vercel.json` `crons` and `functions`, `api/cron/[job].js`, `api/hooks/deploy.js` |
+| vercel | `vercel.json` `schedules` and `functions`, `api/cron/[job].js`, `api/hooks/deploy.js` |
 | netlify | a `netlify.toml` block and `netlify/functions/artemis-*.mjs` |
 | railway | nothing; Railway runs an in-process scheduler |
 
@@ -404,15 +429,23 @@ jobs:
 Each host has its own README with the detail.
 
 - **Local** ([src/hosts/local/README.md](src/hosts/local/README.md)): launchd or cron on your machine, using the same job files. Logs go to `runs/`.
-- **Vercel** ([src/hosts/vercel/README.md](src/hosts/vercel/README.md)): Hobby runs daily crons only, once a day at any minute in the hour, and caps functions at 300 seconds. Pro gives per-minute cron and 800 seconds. Keep long jobs `hosted: false`.
+- **Vercel** ([src/hosts/vercel/README.md](src/hosts/vercel/README.md)): Vercel Schedules in your timezone, so daylight saving needs no reinstall. Hobby runs a schedule at most every 15 minutes and caps functions at 300 seconds. Pro and Enterprise allow every minute and 800 seconds. Keep long jobs `hosted: false`. To test a job by hand on the same day it already ran, call its route with the secret and `?force=1`.
 - **Netlify** ([src/hosts/netlify/README.md](src/hosts/netlify/README.md)): a scheduled function per job enqueues the run (30-second limit), and a background function runs it (15-minute ceiling). Works on the Free plan.
 - **Railway** ([src/hosts/railway/README.md](src/hosts/railway/README.md)): one persistent process with the webhook server and an in-process scheduler. No function limits. Railway caps the body at 1 MB.
 
-The deploy webhook is `POST /api/hooks/deploy` on every hosted target. It accepts GitHub `push` (to `watch.branch`), merged `pull_request` and successful `deployment_status` events, or any body `{ "repo": "owner/name", "sha": "..." }` signed the same way. It verifies `X-Hub-Signature-256` (`sha256=` plus the HMAC-SHA256 of the raw body), dedupes by SHA with `last_seen` and `mark_seen`, answers `202`, and runs `change-pipeline` with the event. On Vercel and Netlify a missing or malformed signature header gets `401` before the config loads; a well-formed one is then checked against `watch.deployHookSecret`, and the route answers `503` while no secret is set. A run refused because the job's lock is held leaves the SHA unseen, so the next delivery or poll retries it.
+The deploy webhook is `POST /api/hooks/deploy` on every hosted target. It accepts GitHub `push` (to `watch.branch`), merged `pull_request` and successful `deployment_status` events, or any body `{ "repo": "owner/name", "sha": "..." }` signed the same way. It verifies `X-Hub-Signature-256` (`sha256=` plus the HMAC-SHA256 of the raw body), dedupes by SHA with `last_seen` and `mark_seen`, answers `202`, and runs `change-pipeline` with the event. The route answers `503` while no deploy hook secret is set (`watch.deployHookSecret`; `DEPLOY_HOOK_SECRET` in a gtm-stack repo, whose config leaves out `watch` without it), whatever the request carries. With a secret set, a missing, malformed or wrong signature gets `401`. A run refused because the job's lock is held leaves the SHA unseen, so the next delivery or poll retries it.
 
 ## Use as a dependency
 
-A client repo can hold only its `jobs/` folder, `artemis.config.ts`, its host files and a README, and install the agent as a package pinned to a git ref. Nothing from this repo is copied into it. When npm installs the package from GitHub, the `prepare` script builds `dist/`. To update, change the ref in the client's `package.json` and run `npm install`.
+A client repo can hold only its `jobs/` folder, `artemis.config.ts`, its host files and a README, and install the agent as a package pinned to a release tag. Nothing from this repo is copied into it. When npm installs the package from GitHub, the `prepare` script builds `dist/`.
+
+To update, install the new tag by name. A plain `npm install` keeps the old version, because the lockfile pins it:
+
+```sh
+npm install "artemis-agent@github:built-for-devs/artemis-agent#vX.Y.Z"
+```
+
+This updates both `package.json` and `package-lock.json`. Then run `npx artemis doctor`.
 
 The client repo needs Node.js 22.18.0 or later and `"type": "module"`. The agent loads the client's TypeScript job and config files with Node's built-in type stripping, so there is no build step in the client. On Node.js 22.15 to 22.17, set `NODE_OPTIONS=--experimental-strip-types` in the environment that runs the agent. Node's one-time "Type Stripping is an experimental feature" warning is dropped before a TypeScript file loads, so it does not reach run logs; every other warning is kept.
 
@@ -420,11 +453,11 @@ The client repo needs Node.js 22.18.0 or later and `"type": "module"`. The agent
 mkdir my-artemis && cd my-artemis
 npm init -y
 npm pkg set type=module
-npm install github:built-for-devs/artemis-agent#main
+npm install "artemis-agent@github:built-for-devs/artemis-agent#vX.Y.Z"
 mkdir jobs
 ```
 
-`#main` follows the default branch. To pin a release, use its tag in place of `main`; the tags are on the [releases page](https://github.com/built-for-devs/artemis-agent/releases), and pinning needs a tag that includes this section.
+Replace `vX.Y.Z` with a tag from the [releases page](https://github.com/built-for-devs/artemis-agent/releases). Pin a tag: `#main` follows the default branch and changes under you.
 
 `artemis.config.ts` imports from the package:
 
@@ -492,7 +525,7 @@ Running inside this checkout is unchanged: jobs come from `jobs/` (or `dist/jobs
 
 ## Gateway
 
-`src/gateway/` is the only module that imports a provider SDK: `@anthropic-ai/sdk`, `openai` (also used for OpenRouter through its OpenAI-compatible base URL) and `@google/genai`. `complete({ tier, system, messages, tools })` picks the model from config. It refuses a call once the run's spend reaches `perJobUsd`, or the day's spend (Quiver's `spend("day")` plus this run) reaches `perDayUsd`, and a call that crosses either cap fails the job and raises a decision. Every call is priced from `src/gateway/prices.ts` (or `models.prices`) and traced with tokens, cost, model and duration. The reviewer is a fresh call that sees only the output and the rubric, on a second provider when the workspace has two keys.
+`src/gateway/` is the only module that imports a provider SDK: `@anthropic-ai/sdk`, `openai` (also used for OpenRouter through its OpenAI-compatible base URL) and `@google/genai`. `complete({ tier, system, messages, tools })` picks the model from config. It refuses a call once the run's spend reaches `perJobUsd`, or the day's spend (Quiver's `spend("day")` plus this run) reaches `perDayUsd`, and a call that crosses either cap fails the job and raises a decision. Every call is priced from `src/gateway/prices.ts` (or `models.prices`) and traced with tokens, cost, model and duration. The reviewer is a fresh call that sees only the output and the rubric. **Adding a second provider's key moves reviews to that provider**, so that provider is billed for reviews and sees the drafts; `doctor` prints a line saying who reviews. Set `models.review` to pick the reviewer yourself.
 
 ## Treg data adapter
 
@@ -607,7 +640,7 @@ Before each outbound action, the agent calls the named tool on your Swytchcode M
 
 ## Troubleshooting
 
-Start with `node dist/src/cli.js doctor`. Every `FAIL` line names the service and the check.
+Start with `npx artemis doctor` (`npm run doctor` in a gtm-stack repo). Every `WARN` and `FAIL` line names the service, what's wrong and what to do. Only `FAIL` lines stop a job.
 
 | Symptom | Cause and fix |
 |---|---|
@@ -616,16 +649,24 @@ Start with `node dist/src/cli.js doctor`. Every `FAIL` line names the service an
 | `No artemis.config.ts found` | Run from the checkout or the client repo, or pass `--config` or `ARTEMIS_CONFIG`. |
 | `... is TypeScript, and Node.js ... does not strip types` | A TypeScript job or config file needs Node.js 22.18.0 or later. Upgrade Node, or on 22.15 to 22.17 set `NODE_OPTIONS=--experimental-strip-types`. |
 | `no jobs folder at ...` | Create `jobs/` in the working directory, or set `jobsDir` or `ARTEMIS_JOBS_DIR`. |
-| `FAIL quiver reachable with the agent key: auth quiver` (401) | The key is wrong, revoked or not an MCP key. Create an agent key in **Settings → API tokens** and check `QUIVER_MCP_URL` ends in `/api/mcp`. |
-| `FAIL quiver Part 1 tools listed: missing: ...` | The Quiver deployment is older than the runner. Upgrade it; Hosted Quiver serves every tool. |
-| `FAIL quiver context write tools hidden from the agent` | The key acts as a member, not the agent. Use an agent key, not a personal key or a legacy workspace key. |
+| `FAIL quiver key: Can't reach Quiver with the agent key: auth quiver` (401) | The key is wrong, revoked or not an MCP key. Create an Agent MCP key in **Settings → API tokens** and check `QUIVER_MCP_URL` ends in `/api/mcp`. |
+| `FAIL quiver key: This is a personal key.` | The key acts as a person, so the agent could answer its own decisions. A workspace admin creates an **Agent MCP key** in **Settings → API tokens**. |
+| `FAIL quiver tools the jobs need: ...` | The line names the job and the tool. `saves memories (quiver.memory)`: Agent MCP keys can't save memories, so remove `quiver.memory` from that job's tools. Anything else: the Quiver deployment is older than the runner; upgrade it. |
+| `FAIL <provider> model key: <Provider> rejected the key` | The provider refused the key (401 or 403). Create a new key and set it. A `WARN` here means doctor couldn't reach the provider; run it again later. |
+| `WARN context job audiences: ...` | The job names an audience the workspace doesn't have. It still runs, without that audience (or with your ICP definition when the workspace has no audiences). Add the audience in Quiver → Context, or change the job's `audience`. |
+| `WARN context sections the jobs read: ...` | A section the job's skill reads is empty. The job runs, but its output is thinner. Fill it in under Quiver → Context. |
+| `FAIL vercel job timeouts: ...` | A hosted job's `timeoutSec` is longer than the Vercel plan's function limit (300 s on Hobby, 800 s on Pro and Enterprise). Lower it, or set `vercel.plan` (`ARTEMIS_VERCEL_PLAN`) to the plan the team is on. |
+| `WARN` or `FAIL vercel CRON_SECRET: ...` | `FAIL`: it's empty or a placeholder such as `undefined`. `WARN`: shorter than 32 characters, or not set where doctor runs. Make one with `openssl rand -hex 32` and set it in the Vercel project. |
+| `WARN host launchctl found` or `crontab found` | Only needed for local schedules. On Vercel, set `ARTEMIS_HOST=vercel` and the check goes away. |
+| `POST /api/hooks/deploy` answers `503` | The deploy hook is off: no deploy hook secret is set. Set `DEPLOY_HOOK_SECRET` (16+ characters). A `401` means the webhook's signature doesn't match that secret. |
+| A Vercel test call answers `already_ran_today` | The job already ran today, so Vercel is working. To run it again, call `/api/cron/<job>?force=1` with `Authorization: Bearer $CRON_SECRET`. |
 | `FAIL skills skill tools listed` or a run fails with "Quiver doesn't serve Artemis skills" | The deployment doesn't serve `list_skills` and `get_skill`. Upgrade Quiver, or set `ARTEMIS_SKILLS_DIR` to a catalog checkout. |
 | `FAIL skills job skills in Quiver: missing: ...` | The catalog Quiver pins has no skill of that name. Upgrade Quiver, or remove or rename the job in `jobs/`. |
-| `FAIL <provider> ... model priced` | The model has no entry in `src/gateway/prices.ts`. Add one under `models.prices`, in USD per million tokens. |
+| `FAIL <provider> ... model: No price for ...` | The model has no entry in `src/gateway/prices.ts`. Add one under `models.prices`, in USD per million tokens. |
 | A job is paused with `failed: auth <service>` | A 401 or 403 from that service. Fix the key, then run `doctor`; it resumes the job once the service passes. |
 | A run is refused as `already_ran_today`, `locked` or `paused` | See [Start](#what-a-run-looks-like). `--force` overrides only `already_ran_today`. |
 | A run fails with `spend cap reached` | The run or the day reached `models.spend.perJobUsd` or `perDayUsd`. Raise the cap or wait for the next day. |
-| A scheduled job never runs | Check `schedule install --dry-run` lists it. On Vercel Hobby and Netlify, `hosted: false` jobs and, on Hobby, jobs that run more than once a day are left out; see [Hosts](#hosts). Local logs from launchd or cron are under `runs/`. |
+| A scheduled job never runs | Check `npx artemis schedule install --dry-run` lists it. On Vercel and Netlify, `hosted: false` jobs are left out, and on Vercel Hobby so are jobs that run more often than every 15 minutes; see [Hosts](#hosts). Local logs from launchd or cron are under `runs/`. |
 
 Still stuck? Open an [issue](https://github.com/built-for-devs/artemis-agent/issues) with the `doctor` output, the run's `failed_step` and error, and your host. Issues are public: keys are redacted from logs, but workspace content is not, so don't paste a run log written with `logs.content: true`. Report security issues privately, as [SECURITY.md](SECURITY.md) says.
 

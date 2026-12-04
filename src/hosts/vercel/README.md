@@ -1,41 +1,94 @@
 # Vercel host
 
-Jobs run as Vercel Functions triggered by Vercel cron jobs. The deploy webhook is a function too.
+Jobs run as Vercel Functions, started by [Vercel Schedules](https://vercel.com/docs/schedules). The deploy webhook is a function too.
 
-## Limits
+Using a gtm-stack repo? Follow its RUNBOOK (`npm run schedule:vercel` runs the install below). The commands here use `npx artemis <command>`; in a clone of this repo, run `npm run build` first.
 
-- **Hobby:** cron jobs run once per day, and Vercel may invoke them anywhere inside the scheduled hour. Functions run at most 300 seconds.
-- **Pro:** cron jobs can run once per minute and are invoked inside the scheduled minute. Functions run up to 800 seconds.
+## Plans and limits
 
-Source: https://vercel.com/docs/cron-jobs/manage-cron-jobs and https://vercel.com/docs/functions/limitations#max-duration.
+Set `vercel: { plan: "hobby" | "pro" | "enterprise" }` in `artemis.config.ts` (`ARTEMIS_VERCEL_PLAN` in a gtm-stack repo).
 
-Set `vercel: { plan: "hobby" | "pro" }` in `artemis.config.ts`. On Hobby, `schedule install` leaves out jobs that run more than once a day and runs carry-out daily at 08:00 (config timezone). Jobs with `hosted: false` (`ai-visibility`, `agent-readiness`, the `change-pipeline` poll) stay off Vercel; run them on local or Railway, or move the team to a host without a function ceiling.
+| Plan | Function limit (`maxDuration`) | Most frequent schedule |
+|---|---|---|
+| Hobby (default) | 300 seconds | every 15 minutes, with up to 15 minutes of jitter |
+| Pro | 800 seconds | every minute |
+| Enterprise | 800 seconds (the agent uses Pro's limits) | every minute |
+
+Source: https://vercel.com/docs/schedules and https://vercel.com/docs/functions/limitations#max-duration.
+
+On Hobby, `schedule install` leaves out jobs that run more often than every 15 minutes, and runs carry-out at most every 15 minutes. A hosted job whose `timeoutSec` is longer than the plan's function limit is cut off mid-run: `schedule install` notes it, and `doctor` fails it. Jobs with `hosted: false` (`ai-visibility`, `agent-readiness`, the `change-pipeline` poll) stay off Vercel; run them on local or Railway, or move the team to a host without a function ceiling.
 
 ## Install
 
 ```sh
-npm install
-npm run build
-node dist/src/cli.js schedule install --dry-run
-node dist/src/cli.js schedule install
+npx artemis schedule install --dry-run
+npx artemis schedule install
 ```
 
 This writes:
 
-- `vercel.json`: one `crons` entry per hosted job plus carry-out, each `{ "path": "/api/cron/<job>", "schedule": "<cron in UTC>" }`; `buildCommand: "npm run build"`; and `functions["api/**/*.js"]` with `maxDuration` (300 or 800) and `includeFiles` for `dist/` (skills load from Quiver). Other keys and crons already in the file are kept.
-- `api/cron/[job].js` and `api/hooks/deploy.js`, which re-export the handlers in `dist/src/hosts/vercel/handler.js`.
+- `vercel.json`:
+  - `schedules`: one entry per hosted job plus carry-out, named `artemis-<job>`. Each runs in the config's `timezone`, so daylight saving needs no reinstall:
 
-In a client repo that installs the agent as a package, `npx artemis schedule install` writes function files that re-export `artemis-agent/hosts/vercel`, sets `includeFiles` to the config file, the jobs folder and `node_modules/artemis-agent`, and adds no `buildCommand`. See [Use as a dependency](../../../README.md#use-as-a-dependency).
+    ```json
+    "artemis-daily-review": { "schedule": "30 7 * * *", "timezone": "America/Chicago", "path": "/api/cron/daily-review", "requestMethod": "GET" }
+    ```
 
-Vercel cron expressions are UTC. Install converts each schedule from the config timezone using the offset in force that day; re-run it when daylight saving changes the offset.
+  - `functions["api/**/*.js"]`: `maxDuration` for the plan, and `includeFiles` for what the functions load at runtime.
+  - In this repo's own checkout, `buildCommand: "npm run build"` and `includeFiles` for `dist/` (skills load from Quiver).
+  - Other keys, other schedules and other `crons` already in the file are kept.
+- `api/cron/[job].js` and `api/hooks/deploy.js`, which re-export the handlers.
+
+In a client repo that installs the agent as a package, the function files re-export `artemis-agent/hosts/vercel`, `includeFiles` lists the config file, the jobs folder and `node_modules/artemis-agent`, and no `buildCommand` is added. See [Use as a dependency](../../../README.md#use-as-a-dependency).
+
+Re-run install when jobs, the plan or the timezone change. Installing again never schedules a job twice.
+
+### From Cron Jobs to Schedules
+
+Earlier versions wrote legacy `crons` entries in UTC. Install now converts the `crons` entries it wrote (paths under `/api/cron/`) to `schedules`, in the same change, so no job runs twice. Crons you added yourself are kept.
+
+Each schedule targets the job's route (a `path` target) with `GET`, not a private function. The one route serves every job, and Vercel sends `CRON_SECRET` to path targets as a Bearer token, which the handler checks. That also lets you call a job by hand (below).
+
+Remove what install wrote, and nothing else:
+
+```sh
+npx artemis schedule install --uninstall
+```
 
 ## Environment
 
-Set in the Vercel project: `CRON_SECRET` (Vercel sends it as `Authorization: Bearer <CRON_SECRET>` on every cron call and the handler rejects calls without it), `QUIVER_MCP_URL`, `QUIVER_AGENT_KEY`, `ANTHROPIC_API_KEY`, `ARTEMIS_HOST=vercel`, and any connector keys. Without a committed `artemis.config.ts`, the build compiles `artemis.config.example.ts`, which reads everything from the environment.
+Set in the Vercel project:
+
+- `CRON_SECRET`: Vercel sends it as `Authorization: Bearer <CRON_SECRET>` on every scheduled call, and the handler rejects calls without it. Use 32 or more random characters: `openssl rand -hex 32`. `doctor` fails an empty value or a placeholder such as `undefined`, and warns on a short one.
+- `QUIVER_MCP_URL`, `QUIVER_AGENT_KEY`, the model key (`ANTHROPIC_API_KEY` by default), `ARTEMIS_HOST=vercel`, `ARTEMIS_TIMEZONE`, and any connector keys.
+
+Without a committed `artemis.config.ts`, the build in this repo's checkout compiles `artemis.config.example.ts`, which reads everything from the environment.
+
+## Run a job by hand
+
+Click **Run Schedule** in the project's **Schedules** page, or call the route with the secret:
+
+```sh
+curl -H "Authorization: Bearer $CRON_SECRET" https://<your-app>.vercel.app/api/cron/daily-review
+```
+
+A job that already ran today answers `{"status":"refused","reason":"already_ran_today"}`. That means Vercel is working. To run it again the same day, add `?force=1`:
+
+```sh
+curl -H "Authorization: Bearer $CRON_SECRET" "https://<your-app>.vercel.app/api/cron/daily-review?force=1"
+```
+
+`?force=1` works only on a call that carries the secret, and never overrides a run that is still going (a live lock). `carryout` is never limited to once a day.
 
 ## Webhook
 
 Point a GitHub webhook (content type `application/json`, events: pushes, pull requests, deployment statuses) at `https://<your-app>.vercel.app/api/hooks/deploy` with the secret from `DEPLOY_HOOK_SECRET`.
+
+| Answer | Meaning |
+|---|---|
+| `202` | Accepted; `change-pipeline` runs after the response. |
+| `503` | The hook is off: no deploy hook secret is set. Set `DEPLOY_HOOK_SECRET` (16+ characters). |
+| `401` | The signature is missing or doesn't match the secret. |
 
 ## Logs
 
