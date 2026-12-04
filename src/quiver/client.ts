@@ -337,6 +337,14 @@ export class QuiverClient {
   // ---- Decisions -------------------------------------------------------------
 
   async createDecision(d: NewDecision): Promise<string> {
+    return (await this.raiseDecision(d)).id;
+  }
+
+  /**
+   * create_decision, saying whether it made a new decision. With an idempotency_key Quiver
+   * returns the decision already raised under that key (created: false), whatever its status.
+   */
+  async raiseDecision(d: NewDecision): Promise<{ id: string; created: boolean }> {
     // Quiver Hosted's create_decision names the raising skill `skill` and takes
     // pick_one options as { key, label }.
     const { created_by, options, ...rest } = d;
@@ -345,7 +353,12 @@ export class QuiverClient {
     const raw = (await this.call("create_decision", args)) as Record<string, unknown> | null;
     const id = (raw?.["id"] ?? (raw?.["decision"] as Record<string, unknown> | undefined)?.["id"]) as string | undefined;
     if (!id) throw this.malformed("create_decision", `no id in response: ${JSON.stringify(raw)}`);
-    return id;
+    return { id, created: raw?.["created"] !== false };
+  }
+
+  /** Adds a comment to a decision. From an agent key it is only a comment; from a person's key it answers a pending decision. */
+  async commentDecision(id: string, body: string): Promise<void> {
+    await this.call("comment_decision", { id, body });
   }
 
   async listDecisions(filter: { status?: Decision["status"]; since?: string } = {}): Promise<Decision[]> {

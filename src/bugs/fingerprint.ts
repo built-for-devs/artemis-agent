@@ -31,18 +31,29 @@ export function normalizeError(error: string): string {
     .slice(0, MAX_NORMALIZED);
 }
 
+/** How many of the package's own stack frames (from the top) identify a bug. */
+export const FINGERPRINT_FRAMES = 3;
+
 export interface FingerprintInput {
   area: BugArea;
   kind: BugKind;
   tool?: string | undefined;
-  /** The skill, or the job when there is no skill. */
-  subject?: string | undefined;
+  /** The error's type (class name), when known. */
+  errorType?: string | undefined;
+  /** The error's code or HTTP status, when there is one. */
+  code?: string | undefined;
+  /** The package's own stack frames, top first; only the first few count. */
+  frames?: readonly string[] | undefined;
   /** The redacted error; normalized here. */
   error: string;
 }
 
-/** `<area>:<kind>:<16 hex>`, which fits report_bug's [a-z0-9:_-]{8,128}. */
+/**
+ * `<area>:<kind>:<16 hex>`, which fits report_bug's [a-z0-9:_-]{8,128}. The skill and job are
+ * not part of it: the same agent bug hit by several jobs is one bug, raised as one decision.
+ */
 export function fingerprintOf(input: FingerprintInput): string {
-  const key = [input.area, input.kind, input.tool ?? "", input.subject ?? "", normalizeError(input.error)].join("\n");
+  const frames = (input.frames ?? []).slice(0, FINGERPRINT_FRAMES).join("|");
+  const key = [input.area, input.kind, input.tool ?? "", input.errorType ?? "", input.code ?? "", frames, normalizeError(input.error)].join("\n");
   return `${input.area}:${input.kind}:${createHash("sha256").update(key).digest("hex").slice(0, 16)}`;
 }

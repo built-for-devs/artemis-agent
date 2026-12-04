@@ -24,14 +24,14 @@ import { AGENT_VERSION, BugReportResultSchema, BugReportSchema, CATALOG_VERSION,
 import { newIssueUrl } from "./fallback.ts";
 import { fingerprintOf, normalizeError } from "./fingerprint.ts";
 import { createRedaction, domainsFrom, MAX_REDACT_INPUT, namesFrom, namesFromContext, type Redaction, type RedactionInput } from "./redact.ts";
-import { defaultBugStore, reserve, settle, type BugStore } from "./store.ts";
+import { decisionFor, defaultBugStore, reserve, settle, type BugStore } from "./store.ts";
 
 export const REPORT_QUESTION = "Report this bug to Built for Devs?";
 
 /** Said on an ask decision whose report carries structured fields only. */
 export const WITHHELD_NOTE = "The full error message was withheld because it may contain private data. This report has only the structured fields: error type and code, tool, skill, job, the agent's own stack frames, versions and fingerprint.";
 
-export type BugOutcomeKind = "filed" | "duplicate" | "disabled" | "asked" | "drafted" | "blocked" | "seen_recently" | "capped" | "store_busy";
+export type BugOutcomeKind = "filed" | "duplicate" | "disabled" | "asked" | "linked" | "drafted" | "blocked" | "seen_recently" | "capped" | "store_busy";
 
 export interface BugOutcome {
   fingerprint: string;
@@ -112,9 +112,35 @@ export function scanText(report: BugReport): string {
   return strings.join("\n");
 }
 
+/** The line naming the job that raised a bug decision; later jobs are added as comments. */
+const JOBS_LINE = "Jobs affected:";
+const ALSO_SEEN = "Also seen in job";
+
 /** The report as a decision summary: everything a yes would send, and nothing else. */
 export function reportSummary(report: BugReport, note?: string): string {
-  return ["A yes sends this report to Built for Devs through Quiver's report_bug. Nothing else is sent.", ...(note ? ["", note] : []), "", "```json", JSON.stringify(report, null, 2), "```"].join("\n");
+  const job = report.job ?? report.skill;
+  return [
+    "A yes sends this report to Built for Devs through Quiver's report_bug. Nothing else is sent.",
+    ...(job ? ["", `${JOBS_LINE} ${job}. Other jobs that hit the same bug are added as comments.`] : []),
+    ...(note ? ["", note] : []),
+    "",
+    "```json",
+    JSON.stringify(report, null, 2),
+    "```",
+  ].join("\n");
+}
+
+/** The jobs a bug decision already names: in its summary, and in the agent's comments. */
+export function affectedJobs(decision: Record<string, unknown>): string[] {
+  const jobs: string[] = [];
+  const first = new RegExp(`^${JOBS_LINE} (.+?)\\. `, "m").exec(String(decision["summary"] ?? ""));
+  if (first) jobs.push(first[1]!);
+  const comments = Array.isArray(decision["comments"]) ? (decision["comments"] as { body?: unknown }[]) : [];
+  for (const c of comments) {
+    const m = new RegExp(`^${ALSO_SEEN} (.+?)\\.$`).exec(String(c?.body ?? "").trim());
+    if (m) jobs.push(m[1]!);
+  }
+  return jobs;
 }
 
 /** The versions the agent knows, each kept only when it matches its format. */
@@ -263,13 +289,19 @@ export class BugReporter {
       this.log("bug.store_failed", { fingerprint, error: errorMessage(err) }, "warn");
       return { fingerprint, outcome: "store_busy" };
     }
+    const held = withheld ? { withheld: true, rule: withheld } : {};
+    if (gate === "seen_recently" && this.mode === "ask" && served && this.opts.quiver) {
+      // Reported in the last 7 days: a job that hits the same bug joins that decision, with no new report.
+      const decisionId = this.recentDecision(fingerprint);
+      if (decisionId) return { ...(await this.link(decisionId, report)), ...held };
+    }
     if (gate !== "ok") {
       this.log("bug.skipped", { fingerprint, reason: gate });
       return { fingerprint, outcome: gate };
     }
-    const outcome = { ...(await this.dispatch(report, served, namesStripped, withheld)), ...(withheld ? { withheld: true, rule: withheld } : {}) };
+    const outcome: BugOutcome = { ...(await this.dispatch(report, served, namesStripped, withheld)), ...held };
     try {
-      settle(this.store, fingerprint, outcome.outcome);
+      settle(this.store, fingerprint, outcome.outcome, outcome.decisionId);
     } catch (err) {
       this.log("bug.store_failed", { fingerprint, error: errorMessage(err) }, "warn");
     }
@@ -307,7 +339,7 @@ export class BugReporter {
     if (served && quiver) {
       try {
         if (this.mode === "ask") {
-          const decisionId = await quiver.createDecision({
+          const { id: decisionId, created } = await quiver.raiseDecision({
             type: "yes_no",
             question: REPORT_QUESTION,
             summary: reportSummary(report, withheld ? WITHHELD_NOTE : undefined),
@@ -319,6 +351,8 @@ export class BugReporter {
             idempotency_key: `bug:${fingerprint}`,
             created_by: REPORT_BUG_SKILL,
           });
+          // Quiver already holds a decision under this key: another job raised this bug first.
+          if (!created) return await this.link(decisionId, report);
           this.log("bug.report", { outcome: "asked", report, decision_id: decisionId });
           return { fingerprint, outcome: "asked", decisionId };
         }
@@ -330,6 +364,47 @@ export class BugReporter {
       }
     }
     return { fingerprint, outcome: "drafted", issueUrl: this.draft(report, namesStripped) };
+  }
+
+  /** The decision a recent report of this fingerprint raised, from the local store. */
+  private recentDecision(fingerprint: string): string | undefined {
+    try {
+      return decisionFor(this.store.read(), fingerprint);
+    } catch (err) {
+      this.log("bug.store_failed", { fingerprint, error: errorMessage(err) }, "warn");
+      return undefined;
+    }
+  }
+
+  /**
+   * Adds this run's job to the open decision another job raised for the same bug, as a comment
+   * naming it, once per job. Only with an agent key: from a person's key, Quiver takes a comment
+   * on a pending decision as their answer, which would approve the report.
+   */
+  private async link(decisionId: string, report: BugReport): Promise<BugOutcome> {
+    const fingerprint = report.fingerprint;
+    const quiver = this.opts.quiver!;
+    const job = report.job ?? report.skill;
+    try {
+      const decision = await quiver.getDecision(decisionId);
+      const named = job !== undefined && affectedJobs(decision).includes(job);
+      if (decision.status === "pending" && job && !named && (await this.agentKey())) {
+        await quiver.commentDecision(decisionId, `${ALSO_SEEN} ${job}.`);
+        this.log("bug.linked", { fingerprint, decision_id: decisionId, job });
+      } else {
+        this.log("bug.linked", { fingerprint, decision_id: decisionId, job: job ?? null, commented: false });
+      }
+      return { fingerprint, outcome: "linked", decisionId };
+    } catch (err) {
+      this.log("bug.link_failed", { fingerprint, decision_id: decisionId, error: errorMessage(err) }, "warn");
+      return { fingerprint, outcome: "seen_recently", decisionId };
+    }
+  }
+
+  /** True for an agent key: Quiver hides answer_decision from agent keys only. */
+  private async agentKey(): Promise<boolean> {
+    const names = await this.opts.quiver!.serverToolNames().catch(() => null);
+    return names !== null && !names.includes("answer_decision");
   }
 
   /** Writes the report to the run log and prints the prefilled issue link. */
@@ -367,7 +442,8 @@ export class BugReporter {
     };
     const report = this.redactReport(raw, redaction);
     // The fingerprint reads the first line only, so ask and auto agree on it.
-    const fingerprint = fingerprintOf({ area: report.area, kind: report.kind, tool: report.tool, subject: report.skill ?? report.job, error: line });
+    // Not the skill or job: the same agent bug in several jobs is one report and one decision.
+    const fingerprint = fingerprintOf({ area: report.area, kind: report.kind, tool: report.tool, errorType: draft.errorType, code: draft.code, frames: draft.frames, error: line });
     return BugReportSchema.parse({ ...report, fingerprint });
   }
 

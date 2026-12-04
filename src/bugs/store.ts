@@ -20,6 +20,8 @@ export interface BugRecord {
   /** ISO time the report was reserved, filed, asked about or drafted. */
   at: string;
   outcome: string;
+  /** The ask decision raised for it, so later runs that hit the same bug can link to it. */
+  decisionId?: string;
 }
 
 export interface BugStore {
@@ -200,7 +202,12 @@ export function reserve(store: BugStore, fingerprint: string, now: Date, maxPerD
   return gate;
 }
 
-/** Records how a reserved report ended. */
-export function settle(store: BugStore, fingerprint: string, outcome: string): void {
-  store.update((records) => records.map((r) => (r.fingerprint === fingerprint && r.outcome === "sending" ? { ...r, outcome } : r)));
+/** Records how a reserved report ended, and the decision it raised. */
+export function settle(store: BugStore, fingerprint: string, outcome: string, decisionId?: string): void {
+  store.update((records) => records.map((r) => (r.fingerprint === fingerprint && r.outcome === "sending" ? { ...r, outcome, ...(decisionId ? { decisionId } : {}) } : r)));
+}
+
+/** The decision a recent report of this fingerprint raised, if any. */
+export function decisionFor(records: readonly BugRecord[], fingerprint: string): string | undefined {
+  return [...records].reverse().find((r) => r.fingerprint === fingerprint && r.decisionId)?.decisionId;
 }
