@@ -36,6 +36,8 @@ export interface CompletionRequest {
    * OpenAI and Google cache on their own and ignore this.
    */
   cache?: boolean;
+  /** Aborts the provider's request: set by the gateway when the run has a deadline, never by callers. */
+  signal?: AbortSignal;
 }
 
 export interface ToolCall {

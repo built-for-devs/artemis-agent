@@ -83,7 +83,7 @@ export class AnthropicAdapter implements ProviderAdapter {
     const params = toAnthropicParams(model, req);
     let res: Anthropic.Message;
     try {
-      res = (await this.client.messages.create({ ...params, stream: false })) as Anthropic.Message;
+      res = (await this.client.messages.create({ ...params, stream: false }, req.signal ? { signal: req.signal } : undefined)) as Anthropic.Message;
     } catch (err) {
       throw toServiceError("anthropic", err);
     }

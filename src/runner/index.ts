@@ -1,11 +1,11 @@
 // Job execution: the six steps of the spec's Runner, with lock and crash recovery and
 // auth-failure handling. Quiver holds run state; the agent holds nothing between runs.
-import { hostFunctionLimitSec } from "../hosts/function-limit.ts";
+import { hostFunctionLimit } from "../hosts/function-limit.ts";
 import { flushBeforeFinish, type FlushedBugs } from "../bugs/flush.ts";
 import { BugReporter, type BugOverrides } from "../bugs/reporter.ts";
 import { secretsOf, type ArtemisConfig } from "../config.ts";
 import type { FetchLike } from "../connectors/http.ts";
-import { AuthError, errorMessage, QuiverUnreachableError, SKILLS_UNAVAILABLE, SkillLoadError, SkillsUnavailableError, SpendCapError, SpendUnavailableError } from "../errors.ts";
+import { AuthError, errorMessage, HostDeadlineError, QuiverUnreachableError, SKILLS_UNAVAILABLE, SkillLoadError, SkillsUnavailableError, SpendCapError, SpendUnavailableError } from "../errors.ts";
 import { Gateway, type AdapterFactory, type UsageEntry } from "../gateway/index.ts";
 import { createRedactor } from "../gateway/redact.ts";
 import type { JobDefinition, PreResult } from "../job.ts";
@@ -16,6 +16,7 @@ import { loadSkill, skillSourceFor, type Skill, type SkillSource } from "../skil
 import { startTelemetry, type Telemetry } from "../telemetry/index.ts";
 import type { Sleep } from "../util/backoff.ts";
 import type { LogSink } from "../telemetry/logger.ts";
+import { RunDeadline } from "./deadline.ts";
 import { raiseFailureDecision, stepLabel, shortError, type FailureReplay } from "./failure.ts";
 import { buildFinding, withHeldBackNote, type Finding, type Produced } from "./finding.ts";
 import { RunLedger } from "./produced.ts";
@@ -172,7 +173,11 @@ export async function runJob(req: RunRequest, deps: RunDeps): Promise<RunOutcome
   const runDeadline = now().getTime() + (job.timeoutSec + LOCK_GRACE_SEC) * 1000;
   // The run's end must fit in its timeout, and in the host's function limit where the host
   // stops the function outright (Vercel, Netlify): the lock's five extra minutes do not help there.
-  deadlineAt = startedAt + Math.min(job.timeoutSec, hostFunctionLimitSec(config) ?? Number.POSITIVE_INFINITY) * 1000;
+  const host = hostFunctionLimit(config);
+  deadlineAt = startedAt + Math.min(job.timeoutSec, host?.sec ?? Number.POSITIVE_INFINITY) * 1000;
+  // The run's one deadline for its work: counted from when the invocation started, and kept the
+  // host's reserve short of the limit, so the end (bug flush, run_finished) still fits.
+  const deadline = new RunDeadline({ startedAt, timeoutSec: job.timeoutSec, ...(host ? { host } : {}), now: () => now().getTime() });
   waitGuard = (ms) => now().getTime() + ms < runDeadline;
   quiver.setWaitGuard(waitGuard);
   tel.log.event("run.started", { job: job.name, skill: job.skill, audience: audience ?? null, catalog_version: skill.catalogVersion, run_from: runFromOf(skill) });
@@ -193,6 +198,7 @@ export async function runJob(req: RunRequest, deps: RunDeps): Promise<RunOutcome
     daySpentUsd: daySpent,
     telemetry: tel,
     deadline: runDeadline,
+    ...(deadline.hostLimited ? { callLimit: deadline } : {}),
     now: () => now().getTime(),
     ...(deps.sleep ? { sleep: deps.sleep } : {}),
     ...(deps.adapterFactory ? { adapterFactory: deps.adapterFactory } : {}),
@@ -207,14 +213,14 @@ export async function runJob(req: RunRequest, deps: RunDeps): Promise<RunOutcome
     const { error, decisionId } = await handleFailure({ quiver, tel, job, runId, stepName, err, now: now(), replay });
     const usage = gateway?.usage ?? [];
     const decisionIds = [...(decisionId ? [decisionId] : []), ...bugOut.asked];
-    const failed = failedFinding({ ledger, stepName, error, decisionId, costUsd: gateway?.costUsd ?? 0, usage });
+    const original = err instanceof StepError ? err.original : err;
+    const failed = failedFinding({ ledger, stepName, error, decisionId, costUsd: gateway?.costUsd ?? 0, usage, ranOutOfTime: original instanceof HostDeadlineError });
     const finding = withHeldBackNote({ ...failed, produced: [...failed.produced, ...decisionsOf(bugOut.asked)] }, bugOut.held);
     await deliver(finding, "failed");
     await quiver
       .runFinished({ runId, status: "failed", costUsd: finding.cost_usd, summary: finding, failedStep: stepName, error, decisionsCreated: decisionIds.length, usage })
       .catch((e: unknown) => tel.log.event("run_finished.failed", { error: errorMessage(e) }, "error"));
     await end("failed", { "artemis.failed_step": stepName });
-    const original = err instanceof StepError ? err.original : err;
     return { status: "failed", runId, reason: error, finding, decisionIds, costUsd: finding.cost_usd, usage, ...(original instanceof SpendCapError ? { spendCap: true } : {}) };
   }
 
@@ -248,6 +254,7 @@ export async function runJob(req: RunRequest, deps: RunDeps): Promise<RunOutcome
         facts,
         inputs: req.inputs ?? {},
         timeoutSec: job.timeoutSec,
+        deadline,
       },
       { config, quiver, gateway: gw, telemetry: tel, now, skills, ledger, ...(deps.fetch ? { fetch: deps.fetch } : {}) },
     );
@@ -287,7 +294,7 @@ export async function runJob(req: RunRequest, deps: RunDeps): Promise<RunOutcome
  * A failed run's finding: everything it saved before the failure (drafts, decisions), then its
  * failure decision. A saved draft gets a note, so nobody takes it for a finished result.
  */
-export function failedFinding(p: { ledger: RunLedger; stepName: string; error: string; decisionId: string | null; costUsd: number; usage: UsageEntry[] }): Finding {
+export function failedFinding(p: { ledger: RunLedger; stepName: string; error: string; decisionId: string | null; costUsd: number; usage: UsageEntry[]; ranOutOfTime?: boolean }): Finding {
   const saved = p.ledger.list();
   const label = `the ${stepLabel(p.stepName)} step`;
   for (const d of p.ledger.drafts()) {
@@ -297,7 +304,8 @@ export function failedFinding(p: { ledger: RunLedger; stepName: string; error: s
   const produced = [...saved, ...(p.decisionId && !saved.some((x) => x.id === p.decisionId) ? [{ kind: "decision" as const, id: p.decisionId }] : [])];
   return buildFinding({
     headline: saved.length > 0 ? `${saved.length} saved, then failed at ${label}` : "0 outputs",
-    line: `Failed at ${label}: ${shortError(p.error)}.`,
+    // A run that ran out of time already says where, in the sentence it stopped with.
+    line: p.ranOutOfTime ? shortError(p.error) : `Failed at ${label}: ${shortError(p.error)}.`,
     noted: p.ledger.notes(),
     produced,
     costUsd: p.costUsd,

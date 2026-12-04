@@ -185,8 +185,10 @@ describe("doctor: host, CRON_SECRET and timeouts", () => {
   it("fails a hosted job whose timeout is over the plan's function limit, naming job and plan", async () => {
     const hobby = await run(makeConfig({ host: "vercel" }), STOCK, { env: { CRON_SECRET: SECRET } });
     const over = by(hobby, "job timeouts");
-    expect(over.map((c) => c.detail.split(" ")[0])).toEqual(["daily-review", "context-health", "social-pipeline", "weekly-report"]);
+    expect(over.filter((c) => c.level === "fail").map((c) => c.detail.split(" ")[0])).toEqual(["daily-review", "context-health", "social-pipeline", "weekly-report"]);
     expect(over[0]).toMatchObject({ level: "fail", detail: expect.stringContaining("Vercel Hobby stops functions at 300 s") });
+    // os-health's 300 s is the plan's limit exactly: it fits, but with no room for the agent to finish cleanly.
+    expect(over.filter((c) => c.level === "warn").map((c) => c.detail.split(" ")[0])).toEqual(["os-health"]);
     const pro = await run(makeConfig({ host: "vercel", vercel: { plan: "enterprise" } }), [...STOCK, stock("long", { timeoutSec: 900 }), stock("local-only", { timeoutSec: 1800, hosted: false })], { env: { CRON_SECRET: SECRET } });
     expect(by(pro, "job timeouts")).toEqual([expect.objectContaining({ level: "fail", detail: expect.stringMatching(/^long may run 900 s, but Vercel Enterprise stops functions at 800 s/) })]);
     const local = await run(makeConfig(), STOCK);

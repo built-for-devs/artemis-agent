@@ -20,6 +20,12 @@ export interface LoopOptions {
   tier?: Tier;
   maxTurns?: number;
   deadline?: number;
+  /**
+   * The error for a loop that ran out of time, when the host stops the function outright (it
+   * also stops the loop between tool calls, so a long turn cannot run past the deadline).
+   * Omitted: the loop checks the deadline at the start of a turn, as it always did.
+   */
+  onTimeout?: (turns: number) => Error;
   now?: () => number;
 }
 
@@ -28,8 +34,10 @@ export async function agentLoop(opts: LoopOptions): Promise<LoopResult> {
   const now = opts.now ?? Date.now;
   const messages: Message[] = [{ role: "user", content: [{ type: "text", text: opts.user }] }];
   const toolCalls: string[] = [];
+  const pastDeadline = (): boolean => opts.deadline !== undefined && opts.deadline > 0 && now() > opts.deadline;
+  const timedOut = (turns: number): Error => opts.onTimeout?.(turns) ?? new TimeoutError(`job timeout reached after ${turns} turns`);
   for (let turn = 1; turn <= maxTurns; turn += 1) {
-    if (opts.deadline && now() > opts.deadline) throw new TimeoutError(`job timeout reached after ${turn - 1} turns`);
+    if (pastDeadline()) throw timedOut(turn - 1);
     const res = await opts.gateway.complete({
       tier: opts.tier ?? "draft",
       purpose: "agent-loop",
@@ -55,6 +63,8 @@ export async function agentLoop(opts: LoopOptions): Promise<LoopResult> {
     }
     const results: Part[] = [];
     for (const call of res.toolCalls) {
+      // Finishing is quick and keeps the work, so it is never held back; anything else waits for no one.
+      if (opts.onTimeout && call.name !== "finish" && pastDeadline()) throw timedOut(turn);
       toolCalls.push(call.name);
       const r = await opts.registry.execute(call);
       results.push({ type: "tool_result", id: call.id, name: call.name, output: r.output, isError: r.isError });

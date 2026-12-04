@@ -159,7 +159,7 @@ A job runs a skill and leaves its results in Quiver. Anything that would leave t
 1. **Start.** The agent calls `get_skill(name, audience, host: "runner", job, timeout_sec, schedule, force)`. Quiver returns the skill and opens the run under the job's name, and the agent uses the `run_id` it returns. Quiver refuses the run (`run_id: null`, `refused: { reason }`) if the job already finished a run that day and its schedule is daily or weekly (`--force` or `FORCE=1` overrides this), if another run holds an unexpired lock (never overridden), or if the job is paused. A run whose lock expired is marked failed and returned in `expired_run_ids`; the agent opens one decision for each. When `get_skill` opens no run and refuses nothing (a local catalog, below), the agent calls `run_started` with the same arguments. A Quiver that doesn't list or know `get_skill` fails the run with one `answer` decision, "Quiver doesn't serve Artemis skills: upgrade Quiver or set ARTEMIS_SKILLS_DIR", and pauses the job until `doctor` sees the skill tools. If loading fails after `get_skill` opened a run, that run is closed as failed at `start`.
 2. **Load.** It reads only what the skill declares: the context fields in `artemis-reads`, the lists in `artemis-pulls` and the audience entry. The rubric came with `get_skill`. When the payload was too large for one tool result, `get_skill` lists the rubric and example as MCP resources and the agent reads them.
 3. **Prompt.** It builds the prompt from the agent rules, then what `get_skill` returned: the conventions, the skill, its template, the rubric, the example and the adapter for each category the workspace's integrations config names. Then the context, the `pre()` facts and the inputs. Reference files the skill cites are listed as resources the model reads with `read_skill_resource`.
-4. **Work.** It runs the agent loop through the gateway with the job's tools, within `timeoutSec`.
+4. **Work.** It runs the agent loop through the gateway with the job's tools, within `timeoutSec`. On Vercel and Netlify the deadline is counted from when the invocation started, and stops short of the host's limit (see [Host time limits](#host-time-limits)).
 5. **Score and decide.** It scores the output, redrafts once if the score is low, runs an independent review, and creates decisions with `create_decision`. Each decision carries the idempotency key `<run_id>:<artifact_id>:<n>`.
 6. **Finish.** It calls `run_finished` with the status, cost, finding and `usage` (one entry per provider, model and tier; Quivers that don't store it ignore it).
 
@@ -335,7 +335,19 @@ export default defineJob({
 });
 ```
 
-Schedules are `weekly <0-7> HH:MM` (1 is Monday, 0 and 7 are Sunday), `daily HH:MM`, `every <n>m` (n divides 60) and `every <n>h` (n divides 24). `hosted: false` keeps a long job off Vercel and Netlify. `pre()` returns facts for the prompt. It may return `skip` (the run ends as `<skill>: nothing new`) and `markSeen` (dedupe keys, written to Quiver only after the run succeeds).
+Schedules are `weekly <0-7> HH:MM` (1 is Monday, 0 and 7 are Sunday), `daily HH:MM`, `every <n>m` (n divides 60) and `every <n>h` (n divides 24). `hosted: false` keeps a long job off Vercel and Netlify. `timeoutSec` is how long the run may work, counted from when the invocation started (setup included). On a host that stops functions outright, keep it below the plan's limit: see [Host time limits](#host-time-limits). `pre()` returns facts for the prompt. It may return `skip` (the run ends as `<skill>: nothing new`) and `markSeen` (dedupe keys, written to Quiver only after the run succeeds).
+
+#### Host time limits
+
+Vercel (Hobby 300 s, Pro and Enterprise 800 s) and Netlify (900 s) kill a function at its limit, with no chance to report back. So on those hosts a run's deadline is the earlier of `timeoutSec` and the host's limit less 40 s, counted from the start of the invocation. The agent reserves those 40 s to finish cleanly: report bugs, call `run_finished` and save what it has. Set `timeoutSec` at least 40 s below the plan's limit (260 on Hobby, 760 on Pro and Enterprise, 860 on Netlify). `doctor` warns above that and fails above the limit itself.
+
+When time runs short the run ends itself instead of being killed:
+
+- Before each model call the loop checks the time left, and a call still running at the deadline is aborted.
+- A redraft is skipped when there isn't time for one (it needs about as long as the first draft and its score took), and the review is skipped when there isn't time for it. The run finishes with the best draft, and says what it skipped in its noted lines.
+- A run that runs out of time before it has a draft ends as failed, with `Stopped at <step>: the job ran out of time (Vercel Hobby allows 300 s). Raise the plan or lower the work.`, and `run_finished` is called, so Quiver does not keep it "running" and a forced rerun is not refused as `locked`.
+
+Local and Railway have no host limit, so none of this applies there: the run is held only to `timeoutSec`.
 
 Tool scopes a job can request:
 
@@ -734,7 +746,8 @@ Start with `npx artemis doctor` (`npm run doctor` in a gtm-stack repo). Every `W
 | `FAIL treg path ...: Treg rejected the token` | A loaded job reads paid data through Treg, and Treg refused `TREG_TOKEN`. Create a new token. |
 | `WARN context job audiences: ...` | The job names an audience the workspace doesn't have. It still runs, without that audience (or with your ICP definition when the workspace has no audiences). Add the audience in Quiver → Context, or change the job's `audience`. |
 | `WARN context sections the jobs read: ...` | A section the job's skill reads is empty. The job runs, but its output is thinner. Fill it in under Quiver → Context. |
-| `FAIL vercel job timeouts: ...` | A hosted job's `timeoutSec` is longer than the Vercel plan's function limit (300 s on Hobby, 800 s on Pro and Enterprise). Lower it, or set `vercel.plan` (`ARTEMIS_VERCEL_PLAN`) to the plan the team is on. |
+| `FAIL vercel job timeouts: ...` | A hosted job's `timeoutSec` is longer than the host's function limit (Vercel: 300 s on Hobby, 800 s on Pro and Enterprise; Netlify: 900 s). Lower it, or set `vercel.plan` (`ARTEMIS_VERCEL_PLAN`) to the plan the team is on. |
+| `WARN vercel job timeouts: ...` | A hosted job's `timeoutSec` is inside the limit but within 40 s of it. The agent keeps 40 s to finish cleanly, so a slow run stops early with a note. Set `timeoutSec` to the limit less 40 s or lower. |
 | `WARN` or `FAIL vercel CRON_SECRET: ...` | `FAIL`: it's empty or a placeholder such as `undefined`. `WARN`: shorter than 32 characters, or not set where doctor runs. Make one with `openssl rand -hex 32` and set it in the Vercel project. |
 | `WARN host launchctl found` or `crontab found` | Only needed for local schedules. On Vercel, set `ARTEMIS_HOST=vercel` and the check goes away. |
 | `POST /api/hooks/deploy` answers `503` | The deploy hook is off: no deploy hook secret is set. Set `DEPLOY_HOOK_SECRET` (16+ characters). A `401` means the webhook's signature doesn't match that secret. |

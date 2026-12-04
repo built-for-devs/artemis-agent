@@ -62,7 +62,7 @@ export class OpenAIAdapter implements ProviderAdapter {
     };
     let res: OpenAI.Chat.ChatCompletion;
     try {
-      res = await this.client.chat.completions.create(params);
+      res = await this.client.chat.completions.create(params, req.signal ? { signal: req.signal } : undefined);
     } catch (err) {
       throw toServiceError(this.service, err);
     }

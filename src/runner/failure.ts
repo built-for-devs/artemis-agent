@@ -3,7 +3,7 @@
 // several jobs on one day shares one decision: the first raises it and the rest comment on it.
 import { createHash } from "node:crypto";
 import { normalizeError } from "../bugs/fingerprint.ts";
-import { ConfigError, errorMessage, QuiverToolError, RateLimitError, SpendUnavailableError, TimeoutError } from "../errors.ts";
+import { ConfigError, errorMessage, HostDeadlineError, QuiverToolError, RateLimitError, SpendUnavailableError, TimeoutError } from "../errors.ts";
 import type { JobDefinition } from "../job.ts";
 import type { QuiverClient } from "../quiver/client.ts";
 import type { RunLog } from "../telemetry/logger.ts";
@@ -54,6 +54,7 @@ const PROGRAMMING_ERRORS = ["TypeError", "ReferenceError", "RangeError", "Syntax
 export function failureSummary(stepName: string, err: unknown): string {
   const label = stepLabel(stepName);
   const step = `The ${label} step failed.`;
+  if (err instanceof HostDeadlineError) return `The run stopped at the ${label} step so it could finish cleanly before its time ran out. ${err.message.replace(/^Stopped at [^:]+: /, "").replace(/^./, (c) => c.toUpperCase())}`;
   if (err instanceof TimeoutError) return `The run ran out of time at the ${label} step. A retry often works; if it keeps happening, raise the job's timeout.`;
   if (err instanceof RateLimitError || err instanceof RateLimitStop) {
     const who = err.service === "quiver" ? "Quiver" : `The model provider (${err.service})`;

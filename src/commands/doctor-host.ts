@@ -1,9 +1,10 @@
 // doctor's host checks: local scheduler tooling (local host only), CRON_SECRET strength, and
-// hosted job timeouts against the Vercel plan's function limit.
+// hosted job timeouts against the host's function limit.
 import { carryoutEveryMinutes, carryoutTimeoutSec, LOCK_GRACE_SEC } from "../carryout/interval.ts";
 import type { ArtemisConfig } from "../config.ts";
 import { isPlaceholderSecret } from "../hosts/vercel/cron-secret.ts";
-import { PLAN_NAMES, vercelFunctionLimitSec } from "../hosts/vercel/limits.ts";
+import { HOST_RESERVE_SEC, hostFunctionLimit } from "../hosts/function-limit.ts";
+import { PLAN_NAMES } from "../hosts/vercel/limits.ts";
 import type { JobDefinition } from "../job.ts";
 import type { CheckSink } from "./doctor-checks.ts";
 
@@ -51,21 +52,34 @@ export function checkCronSecret(add: CheckSink, config: ArtemisConfig, env: Node
   add("vercel", "CRON_SECRET", "ok", `set (${value.length} chars)`);
 }
 
-/** On Vercel, a hosted job whose timeout is longer than the plan's function limit is cut off mid-run. */
+/**
+ * Where the host stops a function outright (Vercel, Netlify), a hosted job's timeout against that
+ * limit. Above the limit the platform cuts the run off (fail). Between the limit less the
+ * agent's reserve and the limit, the agent stops the run itself, early and with a note (warn).
+ */
 export function checkHostedTimeouts(add: CheckSink, config: ArtemisConfig, jobs: readonly JobDefinition[]): void {
-  if (config.host !== "vercel") return;
-  const limit = vercelFunctionLimitSec(config.vercel.plan);
-  const plan = PLAN_NAMES[config.vercel.plan];
-  const over = jobs.filter((j) => j.hosted && j.timeoutSec > limit);
-  for (const job of over) {
-    add(
-      "vercel",
-      "job timeouts",
-      "fail",
-      `${job.name} may run ${job.timeoutSec} s, but Vercel ${plan} stops functions at ${limit} s, so a long run is cut off. Set the job's timeoutSec to ${limit} or less${config.vercel.plan === "hobby" ? ", or set ARTEMIS_VERCEL_PLAN=pro if the team is on Pro or Enterprise" : ""}.`,
-    );
+  const host = hostFunctionLimit(config);
+  if (!host) return;
+  const section = config.host;
+  const safe = host.sec - HOST_RESERVE_SEC;
+  const hobby = config.host === "vercel" && config.vercel.plan === "hobby";
+  const proHint = hobby ? ", or set ARTEMIS_VERCEL_PLAN=pro if the team is on Pro or Enterprise" : "";
+  let flagged = 0;
+  for (const job of jobs.filter((j) => j.hosted)) {
+    if (job.timeoutSec > host.sec) {
+      flagged += 1;
+      add(section, "job timeouts", "fail", `${job.name} may run ${job.timeoutSec} s, but ${host.label} stops functions at ${host.sec} s, so a long run is cut off. Set the job's timeoutSec to ${safe} or less${proHint}.`);
+    } else if (job.timeoutSec > safe) {
+      flagged += 1;
+      add(
+        section,
+        "job timeouts",
+        "warn",
+        `${job.name} may run ${job.timeoutSec} s, but ${host.label} stops functions at ${host.sec} s and the agent keeps ${HOST_RESERVE_SEC} s to finish cleanly. A slow run will stop early with a note instead of finishing its work. Set the job's timeoutSec to ${safe} or less${proHint}.`,
+      );
+    }
   }
-  if (over.length === 0) add("vercel", "job timeouts", "ok", `every hosted job fits Vercel ${plan}'s ${limit} s limit`);
+  if (flagged === 0) add(section, "job timeouts", "ok", `every hosted job finishes inside ${host.label}'s ${host.sec} s limit, with ${HOST_RESERVE_SEC} s to spare`);
 }
 
 /** Carry-out's interval against its lock: the lock must be gone before the next cycle starts. */
