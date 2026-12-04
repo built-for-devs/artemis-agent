@@ -196,11 +196,12 @@ describe("railway host and install dispatch", () => {
       "daily-review",
       "listening",
       "os-health",
+      "product-sync",
       "social-pipeline",
       "weekly-report",
     ]);
     expect(shipped.get("change-pipeline")!.webhook).toBe("deploy");
-    expect(scheduledEntries(makeConfig(), shipped.values()).length).toBe(12);
+    expect(scheduledEntries(makeConfig(), shipped.values()).length).toBe(13);
   });
 
   it("rejects invalid job files", () => {
