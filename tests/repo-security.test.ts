@@ -5,6 +5,7 @@ import { READ_MAX_BYTES } from "../src/connectors/github.ts";
 import { refusedPathReason, UNTRUSTED_NOTE } from "../src/connectors/repo-read.ts";
 import { createRepoRedactor, redactPem } from "../src/connectors/repo-redact.ts";
 import type { PageTransport, Resolver } from "../src/runner/safe-fetch.ts";
+import { defineJob } from "../src/job.ts";
 import { buildRegistry } from "../src/runner/tools.ts";
 import { loadSkill } from "../src/skills/loader.ts";
 import { fakeQuiver, LOCAL, makeConfig } from "./helpers.ts";
@@ -28,10 +29,10 @@ function github(routes: Route[]) {
   return { fetch, urls };
 }
 
-async function registry(opts: { fetch?: (input: string) => Promise<Response>; scopes?: string[]; sites?: string[]; transport?: PageTransport } = {}) {
+async function registry(opts: { fetch?: (input: string) => Promise<Response>; scopes?: string[]; sites?: string[]; transport?: PageTransport; treg?: boolean } = {}) {
   const { client } = await fakeQuiver();
   const skill = await loadSkill(LOCAL, "demo-report");
-  const config = makeConfig({ connectors: { github: TOKEN }, product: { repos: ["acme/product"], sites: opts.sites ?? [] } });
+  const config = makeConfig({ connectors: { github: TOKEN }, product: { repos: ["acme/product"], sites: opts.sites ?? [] }, ...(opts.treg ? { treg: { token: "treg_token_123456" } } : {}) });
   const publicDns: Resolver = async () => [{ address: "93.184.216.34", family: 4 }];
   return buildRegistry({
     scopes: opts.scopes ?? ["repo.read"],
@@ -225,5 +226,97 @@ describe("GitHub responses and refs", () => {
     expect(out.ref).toBe("release/1.0");
     expect(out.entries.map((e) => e.path)).toEqual(["a.md"]);
     expect(urls[0]).toBe("https://api.github.com/repos/acme/product/commits?sha=release%2F1.0&per_page=1");
+  });
+});
+
+describe("security re-check", () => {
+  const ok: PageTransport = async () => ({ status: 200, headers: {}, body: (async function* () { yield new TextEncoder().encode("hi"); })() });
+
+  it("refuses treg_call in a run that can read repos, and leaves it alone otherwise", async () => {
+    const repoRun = await registry({ scopes: ["repo.read", "treg.read"], treg: true });
+    const res = await repoRun.execute(call("treg_call", { path: "dataforseo/x" }));
+    expect(res.isError).toBe(true);
+    expect(res.output).toMatch(/can read your repos/);
+    const plain = await registry({ scopes: ["treg.read"], treg: true });
+    expect(plain.names()).toContain("treg_call");
+  });
+
+  it("rejects a job that combines repo.read with a scope that sends text to a third party", () => {
+    for (const scope of ["treg.read", "analytics.read", "searchConsole.read", "social.read", "listening.read", "enrichment.read"]) {
+      expect(() => defineJob({ name: "x", skill: "x", schedule: "daily 07:00", tools: ["repo.read", scope], timeoutSec: 60, hosted: true }), scope).toThrow(/repo\.read.*can't be combined/);
+    }
+    expect(() => defineJob({ name: "x", skill: "x", schedule: "daily 07:00", tools: ["repo.read", "browser.read", "quiver.read", "quiver.propose"], timeoutSec: 60, hosted: true })).not.toThrow();
+  });
+
+  it("caps the URL path, the whole URL and the number of page fetches in a repo run", async () => {
+    const reg = await registry({ scopes: ["repo.read", "browser.read"], sites: ["acme.dev"], transport: ok });
+    expect((await reg.execute(call("fetch_page", { url: `https://acme.dev/${"p".repeat(210)}` }))).output).toMatch(/path is longer than 200/);
+    expect((await reg.execute(call("fetch_page", { url: `https://${"a".repeat(60)}.${"b".repeat(60)}.acme.dev/${"p".repeat(190)}?q=1` }))).output).toMatch(/URL is longer than 300/);
+    const counted = await registry({ scopes: ["repo.read", "browser.read"], sites: ["acme.dev"], transport: ok });
+    let fetched = 0;
+    for (let i = 0; i < 25; i++) if (!(await counted.execute(call("fetch_page", { url: `https://acme.dev/${i}` }))).isError) fetched += 1;
+    expect(fetched).toBe(20);
+    expect((await counted.execute(call("fetch_page", { url: "https://acme.dev/" }))).output).toMatch(/20 page fetches/);
+    const open = await registry({ scopes: ["browser.read"], transport: ok });
+    expect((await open.execute(call("fetch_page", { url: `https://anywhere.example/${"p".repeat(400)}` }))).isError).toBe(false);
+  });
+
+  it("keeps product facts that only look like secret settings", () => {
+    for (const text of [
+      "max_tokens: 4096",
+      "MAX_TOKENS=4096",
+      "tokens: 100000",
+      "token_limit: 8192",
+      "token_endpoint: https://auth.acme.dev/oauth/token",
+      "tokenizer: cl100k_base",
+      "Passwords: bcrypt",
+      "credentials: include",
+      "credentials: 'same-origin'",
+      "Secrets: manager",
+      "accessKey: sample",
+      "callback_url_token: https://acme.dev/cb",
+    ]) {
+      expect(red(text), text).toBe(text);
+    }
+  });
+
+  it("still redacts every earlier secret case", () => {
+    const secrets: [string, string][] = [
+      ["API_KEY=abcd1234xyz", "abcd1234xyz"],
+      ["export API_KEY=abcd1234xyz", "abcd1234xyz"],
+      ["PASSWORD=hunter22", "hunter22"],
+      ["TOKEN=abcd1234", "abcd1234"],
+      ["SECRET=abcd1234", "abcd1234"],
+      ["api_key=abcd1234xyz", "abcd1234xyz"],
+      ['"API_KEY": "val12345abc"', "val12345abc"],
+      ["'db_password': 'p4ssw0rdvalue'", "p4ssw0rdvalue"],
+      ['const apiKey = "val12345abc";', "val12345abc"],
+      ["clientSecret: s3cr3tvalue", "s3cr3tvalue"],
+      ["aws_secret_access_key = wJalrXUtnFEMIK7MDENG", "wJalrXUtnFEMIK7MDENG"],
+      ["aws_secret_access_key = wJalrXUtnFEMIKMDENGbPxRfiCY", "wJalrXUtnFEMIKMDENGbPxRfiCY"],
+      ["use glpat-abcdefghij1234567890 here", "glpat-abcdefghij1234567890"],
+      ["Authorization: token abcdef1234567890", "abcdef1234567890"],
+      ["Authorization: Basic dXNlcjpwYXNzd29yZA==", "dXNlcjpwYXNzd29yZA=="],
+      ['"authorization": "Bearer abcdefghij123"', "abcdefghij123"],
+      ["postgres://admin:hunter2pass@db.acme.dev/app", "hunter2pass"],
+      ["token: ghp_abcdefghijklmnopqrstuvwxyz0123", "ghp_abcdefghij"],
+    ];
+    for (const [text, secret] of secrets) expect(red(text), text).not.toContain(secret);
+  });
+
+  it("redacts long runs of secret-word names in linear time", () => {
+    for (const unit of ["token-", "token_", "a.token.", "\"token\"", "API_KEY_", "password-x "]) {
+      const text = unit.repeat(Math.ceil((1024 * 1024) / unit.length));
+      const started = performance.now();
+      redact(text);
+      expect(performance.now() - started, unit).toBeLessThan(1_500);
+    }
+  });
+
+  it("rejects public suffixes and shared hosts as sites", () => {
+    for (const site of ["vercel.app", "github.io", "netlify.app", "pages.dev", "co.uk", "com.au", "herokuapp.com", "workers.dev"]) {
+      expect(() => makeConfig({ product: { sites: [site] } }), site).toThrow(/shared host or a public suffix/);
+    }
+    expect(makeConfig({ product: { sites: ["acme.vercel.app", "acme.co.uk"] } }).product.sites).toEqual(["acme.vercel.app", "acme.co.uk"]);
   });
 });

@@ -17,7 +17,8 @@ import type { QuiverClient } from "../quiver/client.ts";
 import { QUIVER_SCOPES, quiverToolsForScopes, READ_TOOLS } from "../quiver/tools.ts";
 import type { Skill, SkillSource } from "../skills/loader.ts";
 import type { RunLog } from "../telemetry/logger.ts";
-import { REPO_RUN_MAX_USER_AGENT, repoRunUrlCheck } from "./page-policy.ts";
+import { REPO_RUN_MAX_PAGE_FETCHES, REPO_RUN_MAX_USER_AGENT, repoRunUrlCheck } from "./page-policy.ts";
+import { TREG_SCOPES } from "../scope-rules.ts";
 import type { RunLedger } from "./produced.ts";
 import { safeFetch, type SafeFetchDeps } from "./safe-fetch.ts";
 
@@ -188,8 +189,7 @@ export interface RegistryOptions {
   produced?: RunLedger;
 }
 
-/** Scopes that route through Treg (analytics, search console, social and paid data). */
-export const TREG_SCOPES: readonly string[] = ["treg.read", "analytics.read", "searchConsole.read", "social.read", "listening.read", "enrichment.read"];
+export { TREG_SCOPES } from "../scope-rules.ts";
 
 /**
  * The Quiver tools the model may call: the job's scopes grant them, and the skill's
@@ -267,6 +267,10 @@ export async function buildRegistry(opts: RegistryOptions): Promise<ToolRegistry
         },
       },
       async (input) => {
+        // Repo text must not leave through a third party (scope-rules.ts); jobs that mix the two are refused at load.
+        if (opts.scopes.includes("repo.read")) {
+          throw new Error("treg_call is off in this run: the job can read your repos, and repo text must not be sent to outside services.");
+        }
         // A paid call: refuse it at the cap, cap its price at the room left, and count what it cost.
         opts.spend?.checkCaps();
         const ceiling = Math.min(TREG_DEFAULT_MAX_COST_USD, opts.spend?.remainingUsd() ?? TREG_DEFAULT_MAX_COST_USD);
@@ -323,6 +327,7 @@ export async function buildRegistry(opts: RegistryOptions): Promise<ToolRegistry
     // A run that can read repos fetches only the client's own sites (see page-policy.ts).
     const repoRun = opts.scopes.includes("repo.read");
     const pageDeps: SafeFetchDeps = repoRun ? { ...(opts.page ?? {}), allowUrl: repoRunUrlCheck(opts.config.product.sites) } : (opts.page ?? {});
+    let pageFetches = 0;
     reg.add(
       {
         name: "fetch_page",
@@ -332,6 +337,12 @@ export async function buildRegistry(opts: RegistryOptions): Promise<ToolRegistry
       async (input) => {
         const agent = input["user_agent"] ? String(input["user_agent"]) : undefined;
         if (repoRun && agent && agent.length > REPO_RUN_MAX_USER_AGENT) throw new Error(`user_agent is longer than ${REPO_RUN_MAX_USER_AGENT} characters.`);
+        if (repoRun) {
+          if (pageFetches >= REPO_RUN_MAX_PAGE_FETCHES) {
+            throw new Error(`This run already made ${REPO_RUN_MAX_PAGE_FETCHES} page fetches, the most a job that can read your repos may make.`);
+          }
+          pageFetches += 1;
+        }
         return fetchPage(String(input["url"]), agent, pageDeps);
       },
     );
