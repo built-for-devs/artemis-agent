@@ -1,5 +1,6 @@
 // Wiring shared by the CLI and every host entry point: connect to Quiver, run a job,
 // run a carry-out cycle, handle the deploy webhook.
+import { flushBeforeFinish } from "./bugs/flush.ts";
 import { BugReporter, type BugOverrides } from "./bugs/reporter.ts";
 import { runCarryout, type CarryoutSummary } from "./carryout/index.ts";
 import { realSleep, type Sleep } from "./carryout/backoff.ts";
@@ -14,7 +15,7 @@ import type { JobDefinition } from "./job.ts";
 import { jobsDirFor, loadJobs } from "./jobs.ts";
 import { formatRunNotification, postWebhook } from "./notify/index.ts";
 import { QuiverClient } from "./quiver/client.ts";
-import { buildFinding } from "./runner/finding.ts";
+import { buildFinding, withHeldBackNote, type Finding } from "./runner/finding.ts";
 import { closeFailedLoad, raiseExpiredRuns, runJob, type RunOutcome } from "./runner/index.ts";
 import { runSkill } from "./runner/skill.ts";
 import { loadSkill, skillSourceFor, type Skill, type SkillSource } from "./skills/loader.ts";
@@ -121,6 +122,16 @@ export async function runCarryoutCycle(config: ArtemisConfig, deps: RuntimeDeps 
     await bugs.flush();
     await tel.end(status);
   };
+  let waitGuard: (ms: number) => boolean = () => true;
+  /**
+   * Sends the cycle's bug reports before its final write (no 429 wait, a fixed budget), and
+   * returns the finding with the held-back line and any new bug decision added.
+   */
+  const withBugs = async (finding: Finding): Promise<{ finding: Finding; asked: number }> => {
+    const out = await flushBeforeFinish({ bugs, quiver, waitGuard, log: tel.log, ...(deps.bugs?.flushBudgetMs !== undefined ? { budgetMs: deps.bugs.flushBudgetMs } : {}) });
+    const produced = [...finding.produced, ...out.asked.map((id) => ({ kind: "decision" as const, id }))];
+    return { finding: withHeldBackNote({ ...finding, produced }, out.held), asked: out.asked.length };
+  };
   try {
     const timeoutSec = carryoutTimeoutSec(config);
     const startedAt = now().getTime();
@@ -132,7 +143,8 @@ export async function runCarryoutCycle(config: ArtemisConfig, deps: RuntimeDeps 
     }
     tel.setRunId(started.runId);
     const deadline = startedAt + timeoutSec * 1000;
-    quiver.setWaitGuard((ms) => now().getTime() + ms < deadline);
+    waitGuard = (ms) => now().getTime() + ms < deadline;
+    quiver.setWaitGuard(waitGuard);
     let daySpent: number;
     try {
       // Fail closed: without today's spend the day cap cannot be enforced.
@@ -150,8 +162,8 @@ export async function runCarryoutCycle(config: ArtemisConfig, deps: RuntimeDeps 
           action: { skill: ACK_SKILL, params: {} },
         })
         .catch(() => null);
-      const finding = buildFinding({ headline: "0 carried out", line: `Carry-out failed: ${error}.`, costUsd: 0, failedStep: "start", produced: decisionId ? [{ kind: "decision", id: decisionId }] : [] });
-      await quiver.runFinished({ runId: started.runId, status: "failed", costUsd: 0, summary: finding, failedStep: "start", error, decisionsCreated: decisionId ? 1 : 0 }).catch(() => undefined);
+      const { finding, asked } = await withBugs(buildFinding({ headline: "0 carried out", line: `Carry-out failed: ${error}.`, costUsd: 0, failedStep: "start", produced: decisionId ? [{ kind: "decision", id: decisionId }] : [] }));
+      await quiver.runFinished({ runId: started.runId, status: "failed", costUsd: 0, summary: finding, failedStep: "start", error, decisionsCreated: (decisionId ? 1 : 0) + asked }).catch(() => undefined);
       await end("failed");
       return { status: "failed", reason: error };
     }
@@ -231,25 +243,25 @@ export async function runCarryoutCycle(config: ArtemisConfig, deps: RuntimeDeps 
           }
         },
       });
-      const finding = buildFinding({
+      const { finding, asked } = await withBugs(buildFinding({
         headline: `${summary.done.length} of ${summary.done.length + summary.failed.length + summary.deferred.length + summary.left.length} carried out`,
         line: `${summary.declined.length} declined, ${summary.deferred.length + summary.left.length} left answered for the next cycle, ${summary.failed.length} failed${summary.stopped ? `; stopped: ${summary.stopped}` : ""}.`,
         produced: summary.newDecisions.map((id) => ({ kind: "decision" as const, id })),
         costUsd: gateway.costUsd,
-      });
+      }));
       if (summary.failed.length > 0) {
         const ok = await postWebhook(config.notify.webhook, formatRunNotification(CARRYOUT_JOB, "done", finding), deps.fetch, config.http.timeoutMs);
         if (ok) finding.delivered.push("webhook");
       }
-      await quiver.runFinished({ runId: started.runId, status: "done", costUsd: gateway.costUsd, summary: finding, decisionsCreated: summary.newDecisions.length });
+      await quiver.runFinished({ runId: started.runId, status: "done", costUsd: gateway.costUsd, summary: finding, decisionsCreated: summary.newDecisions.length + asked });
       await end("done");
       return { status: "done", summary };
     } catch (err) {
       bugs.capture({ source: "run_failed", step: "carryout", error: err, job: CARRYOUT_JOB });
       const error = errorMessage(err);
-      const finding = buildFinding({ headline: "0 carried out", line: `Carry-out failed: ${error}.`, costUsd: gateway.costUsd, failedStep: "carryout" });
+      const { finding, asked } = await withBugs(buildFinding({ headline: "0 carried out", line: `Carry-out failed: ${error}.`, costUsd: gateway.costUsd, failedStep: "carryout" }));
       await quiver
-        .runFinished({ runId: started.runId, status: "failed", costUsd: gateway.costUsd, summary: finding, failedStep: "carryout", error })
+        .runFinished({ runId: started.runId, status: "failed", costUsd: gateway.costUsd, summary: finding, failedStep: "carryout", error, decisionsCreated: asked })
         .catch(() => undefined);
       await end("failed");
       return { status: "failed", reason: error };

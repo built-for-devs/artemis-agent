@@ -15,6 +15,8 @@ import type { FakeQuiver } from "../src/eval/fake-quiver.ts";
 import { defineJob } from "../src/job.ts";
 import type { Decision } from "../src/quiver/client.ts";
 import { runJob } from "../src/runner/index.ts";
+import { HELD_BACK_METRIC, type Finding } from "../src/runner/finding.ts";
+import { runCarryoutCycle } from "../src/runtime.ts";
 import { MemorySink, RunLog } from "../src/telemetry/logger.ts";
 import { extractJson } from "../src/util/json.ts";
 import { factoryFor, fakeQuiver, finish, fixedNow, makeConfig, ROOT, ScriptedAdapter, toolCall } from "./helpers.ts";
@@ -156,9 +158,54 @@ describe("reporting that runs past its budget", () => {
       },
     ]);
     const sink = new MemorySink();
-    const out = await runJob({ job }, { config: makeConfig({ bugReports: { mode: "ask" } }), quiver: client, adapterFactory: factoryFor(crashing), sink, now: fixedNow(), env: {}, bugFlushBudgetMs: 50, bugs: { store: new MemoryBugStore(), print: () => undefined } });
+    const out = await runJob({ job }, { config: makeConfig({ bugReports: { mode: "ask" } }), quiver: client, adapterFactory: factoryFor(crashing), sink, now: fixedNow(), env: {}, bugs: { store: new MemoryBugStore(), print: () => undefined, flushBudgetMs: 50 } });
     expect(out.status).toBe("failed");
     expect(fake.runs.find((r) => r.id === out.runId)?.status).toBe("failed");
     expect(sink.records().find((r) => r["event"] === "bug.flush_slow")).toMatchObject({ budget_ms: 50 });
+  });
+});
+
+describe("bug reports in a carry-out cycle", () => {
+  const report = { title: "save_artifact returned an unexpected error", area: "quiver", kind: "tool_error", tool: "save_artifact", error: "Internal error", fingerprint: "quiver:tool_error:0123456789abcdef" };
+  const JWT = "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0In0.c2lnbmF0dXJl";
+
+  async function approvedCycle(opts: { flushBudgetMs?: number; sleep?: () => Promise<void> } = {}) {
+    const sleep = opts.sleep ?? (async () => undefined);
+    const { fake, client } = await fakeQuiver({ sleep });
+    serveReportBug(fake);
+    fake.decisions.push({ id: "dec_bug", type: "yes_no", question: REPORT_QUESTION, status: "answered", answer: { choice: "yes" }, answered_at: "2026-11-27T09:00:00.000Z", action: { skill: REPORT_BUG_SKILL, params: { report } } });
+    // Closing the decision hits a server fault that echoes a token: a bug, whose message must be held back.
+    fake.transient.set("complete_decision", { message: `Internal server error near ${JWT}`, times: 1 });
+    const sink = new MemorySink();
+    const res = await runCarryoutCycle(makeConfig({ bugReports: { mode: "ask" } }), { quiver: client, jobs: new Map(), now: fixedNow(), sink, env: {}, sleep, bugs: { store: new MemoryBugStore(), print: () => undefined, ...(opts.flushBudgetMs !== undefined ? { flushBudgetMs: opts.flushBudgetMs } : {}) } });
+    const run = fake.runs.find((r) => r.job === "carryout")!;
+    return { fake, res, run, sink };
+  }
+
+  it("are sent before the cycle's final write, so its finding has the held-back line and the bug decision", async () => {
+    const { fake, run } = await approvedCycle();
+    const summary = run.summary as Finding;
+    expect(summary.noted).toEqual([expect.objectContaining({ metric: HELD_BACK_METRIC, value: 1 })]);
+    const bug = fake.decisions.find((d) => d.id !== "dec_bug" && d["question"] === REPORT_QUESTION)!;
+    expect(bug).toBeDefined();
+    expect(JSON.stringify(bug)).not.toContain("eyJ");
+    expect(summary.produced).toContainEqual({ kind: "decision", id: bug.id });
+  });
+
+  it("never wait out a 429 before the cycle's final write", async () => {
+    // Quiver's 429 waits; carry-out's own retries (closing a decision) use the cycle's sleep.
+    const sleep = vi.fn(async () => undefined);
+    const { fake, client } = await fakeQuiver({ sleep });
+    serveReportBug(fake);
+    fake.decisions.push({ id: "dec_bug", type: "yes_no", question: REPORT_QUESTION, status: "answered", answer: { choice: "yes" }, answered_at: "2026-11-27T09:00:00.000Z", action: { skill: REPORT_BUG_SKILL, params: { report } } });
+    fake.transient.set("complete_decision", { message: "Internal server error: null value in column org_id", times: 1 });
+    // The cycle reads the context once to send the approved report; reporting's own read is rate limited.
+    const original = fake.tools["get_context"]!;
+    let reads = 0;
+    fake.tools["get_context"] = { ...original, handler: (a) => (++reads > 1 ? Promise.reject(new Error("429 Too Many Requests")) : original.handler(a)) };
+    await runCarryoutCycle(makeConfig({ bugReports: { mode: "ask" } }), { quiver: client, jobs: new Map(), now: fixedNow(), sink: new MemorySink(), env: {}, sleep: async () => undefined, bugs: { store: new MemoryBugStore(), print: () => undefined } });
+    expect(reads).toBeGreaterThan(1);
+    expect(sleep).not.toHaveBeenCalled();
+    expect(fake.runs.find((r) => r.job === "carryout")?.status).toBe("done");
   });
 });

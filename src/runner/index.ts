@@ -1,6 +1,7 @@
 // Job execution: the six steps of the spec's Runner, with lock and crash recovery and
 // auth-failure handling. Quiver holds run state; the agent holds nothing between runs.
-import { BugReporter, heldBack, type BugOverrides } from "../bugs/reporter.ts";
+import { flushBeforeFinish, type FlushedBugs } from "../bugs/flush.ts";
+import { BugReporter, type BugOverrides } from "../bugs/reporter.ts";
 import { secretsOf, type ArtemisConfig } from "../config.ts";
 import type { FetchLike } from "../connectors/http.ts";
 import { AuthError, errorMessage, QuiverUnreachableError, SKILLS_UNAVAILABLE, SkillLoadError, SkillsUnavailableError, SpendCapError, SpendUnavailableError } from "../errors.ts";
@@ -31,25 +32,11 @@ export interface RunDeps {
   sleep?: Sleep;
   /** Bug report store, output and home folder (tests). */
   bugs?: BugOverrides;
-  /** Overrides BUG_FLUSH_BUDGET_MS (tests). */
-  bugFlushBudgetMs?: number;
 }
 
 /** Quiver's lock runs five minutes past a run's timeout. */
 const LOCK_GRACE_SEC = 300;
-/**
- * The most time bug reporting may take before a run's final write. Reporting is optional, the
- * final write is not: a hosted invocation can end well before the job's lock does.
- */
-export const BUG_FLUSH_BUDGET_MS = 15_000;
 
-/** What reporting the run's bugs gave the finding. */
-interface FlushedBugs {
-  /** Reports the privacy check held back, in full or their message. */
-  held: number;
-  /** New "Report this bug" decisions this run raised. */
-  asked: string[];
-}
 
 export interface RunRequest {
   job: JobDefinition;
@@ -128,27 +115,9 @@ export async function runJob(req: RunRequest, deps: RunDeps): Promise<RunOutcome
   const unwatch = bugs.watch(quiver, { job: job.name, skill: job.skill });
   // Quiver calls may wait out a 429 while this says so; set to the run's deadline once it starts.
   let waitGuard: (ms: number) => boolean = () => true;
-  /**
-   * Reports what the run captured so far, before the run's final write. It takes no 429 wait
-   * and has BUG_FLUSH_BUDGET_MS at most; past that the run finishes without waiting for it.
-   */
-  const flushBudget = deps.bugFlushBudgetMs ?? BUG_FLUSH_BUDGET_MS;
-  const flushBugs = async (): Promise<FlushedBugs> => {
-    quiver.setWaitGuard(() => false);
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    const budget = new Promise<null>((resolve) => {
-      timer = setTimeout(() => resolve(null), flushBudget);
-      timer.unref?.();
-    });
-    const outcomes = await Promise.race([bugs.flush(), budget]);
-    clearTimeout(timer);
-    quiver.setWaitGuard(waitGuard);
-    if (outcomes === null) {
-      tel.log.event("bug.flush_slow", { budget_ms: flushBudget }, "warn");
-      return { held: 0, asked: [] };
-    }
-    return { held: outcomes.filter(heldBack).length, asked: outcomes.flatMap((o) => (o.outcome === "asked" && o.decisionId ? [o.decisionId] : [])) };
-  };
+  /** Reports what the run captured so far, before the run's final write (see flushBeforeFinish). */
+  const flushBugs = (): Promise<FlushedBugs> =>
+    flushBeforeFinish({ bugs, quiver, waitGuard, log: tel.log, ...(deps.bugs?.flushBudgetMs !== undefined ? { budgetMs: deps.bugs.flushBudgetMs } : {}) });
   const decisionsOf = (ids: readonly string[]): Produced[] => ids.map((id) => ({ kind: "decision", id }));
   // Every exit reports what the run captured (anything left), then closes telemetry.
   const end = async (status: "done" | "failed", attributes?: Parameters<Telemetry["end"]>[1]): Promise<void> => {

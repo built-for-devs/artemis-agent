@@ -61,6 +61,8 @@ export interface BugOverrides {
   home?: string;
   /** Builds the redaction (tests). */
   makeRedaction?: (input: RedactionInput) => Redaction;
+  /** How long reporting may take before a run's final write (tests; default BUG_FLUSH_BUDGET_MS). */
+  flushBudgetMs?: number;
 }
 
 export interface BugReporterOptions extends BugOverrides {
