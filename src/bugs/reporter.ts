@@ -24,7 +24,7 @@ import { AGENT_VERSION, BugReportResultSchema, BugReportSchema, CATALOG_VERSION,
 import { newIssueUrl } from "./fallback.ts";
 import { fingerprintOf, normalizeError } from "./fingerprint.ts";
 import { createRedaction, domainsFrom, MAX_REDACT_INPUT, namesFrom, namesFromContext, type Redaction, type RedactionInput } from "./redact.ts";
-import { decisionFor, defaultBugStore, reserve, settle, type BugStore } from "./store.ts";
+import { decisionFor, defaultBugStore, release, reserve, settle, type BugStore } from "./store.ts";
 
 export const REPORT_QUESTION = "Report this bug to Built for Devs?";
 
@@ -209,7 +209,7 @@ export class BugReporter {
   }
 
   /** Reports every captured bug once. Never throws: a reporting failure must not fail the run. */
-  async flush(): Promise<BugOutcome[]> {
+  async flush(opts: { signal?: AbortSignal } = {}): Promise<BugOutcome[]> {
     const drafts = this.drafts.splice(0);
     if (drafts.length === 0 || this.mode === "off") return [];
     this.busy = true;
@@ -219,7 +219,12 @@ export class BugReporter {
       const served = !state.unusable && (await this.served());
       const done = new Set<string>();
       const outcomes: BugOutcome[] = [];
-      for (const draft of drafts) {
+      for (const [i, draft] of drafts.entries()) {
+        // Past the run's reporting budget: stop before the next draft (the one in flight finishes).
+        if (opts.signal?.aborted) {
+          this.log("bug.flush_stopped", { left: drafts.length - i }, "warn");
+          break;
+        }
         let report: BugReport;
         try {
           report = this.build(draft, state.redaction);
@@ -305,7 +310,19 @@ export class BugReporter {
       this.log("bug.skipped", { fingerprint, reason: gate });
       return { fingerprint, outcome: gate };
     }
-    const outcome: BugOutcome = { ...(await this.dispatch(report, served, namesStripped, withheld)), ...held };
+    let sent: BugOutcome;
+    try {
+      sent = await this.dispatch(report, served, namesStripped, withheld);
+    } catch (err) {
+      // Never leave a "sending" reservation behind: it would hold the fingerprint for 7 days.
+      try {
+        release(this.store, fingerprint);
+      } catch (e) {
+        this.log("bug.store_failed", { fingerprint, error: errorMessage(e) }, "warn");
+      }
+      throw err;
+    }
+    const outcome: BugOutcome = { ...sent, ...held };
     try {
       settle(this.store, fingerprint, outcome.outcome, outcome.decisionId);
     } catch (err) {

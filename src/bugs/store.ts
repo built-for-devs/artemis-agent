@@ -175,18 +175,32 @@ export function defaultBugStore(config: ArtemisConfig): BugStore {
   return hasDisk(config.host) ? new FileBugStore(join(resolve(config.logs.dir), "bug-reports.json")) : processStore;
 }
 
-/** Whether a fingerprint may be reported now. */
-export function admit(records: readonly BugRecord[], fingerprint: string, now: Date, maxPerDay: number): Admission {
-  const since = now.getTime() - DEDUPE_DAYS * DAY_MS;
-  if (records.some((r) => r.fingerprint === fingerprint && Date.parse(r.at) > since)) return "seen_recently";
-  const today = now.toISOString().slice(0, 10);
-  return records.filter((r) => r.at.slice(0, 10) === today).length >= maxPerDay ? "capped" : "ok";
+/** A "sending" reservation older than this was left by a process that ended mid-send. */
+export const SENDING_STALE_MS = 3_600_000;
+
+/** True for a record still in force: inside the dedupe window, and not a stale reservation. */
+function live(r: BugRecord, now: Date): boolean {
+  const at = Date.parse(r.at);
+  if (r.outcome === "sending" && now.getTime() - at > SENDING_STALE_MS) return false;
+  return at > now.getTime() - DEDUPE_DAYS * DAY_MS;
 }
 
-/** A new list with the report added and records older than the dedupe window dropped. */
+/** Whether a fingerprint may be reported now. */
+export function admit(records: readonly BugRecord[], fingerprint: string, now: Date, maxPerDay: number): Admission {
+  const current = records.filter((r) => live(r, now));
+  if (current.some((r) => r.fingerprint === fingerprint)) return "seen_recently";
+  const today = now.toISOString().slice(0, 10);
+  return current.filter((r) => r.at.slice(0, 10) === today).length >= maxPerDay ? "capped" : "ok";
+}
+
+/** A new list with the report added, and records out of the dedupe window or stale reservations dropped. */
 export function remember(records: readonly BugRecord[], entry: Omit<BugRecord, "at">, now: Date): BugRecord[] {
-  const since = now.getTime() - DEDUPE_DAYS * DAY_MS;
-  return [...records.filter((r) => Date.parse(r.at) > since), { ...entry, at: now.toISOString() }];
+  return [...records.filter((r) => live(r, now)), { ...entry, at: now.toISOString() }];
+}
+
+/** Drops a reservation whose send never finished. */
+export function release(store: BugStore, fingerprint: string): void {
+  store.update((records) => records.filter((r) => !(r.fingerprint === fingerprint && r.outcome === "sending")));
 }
 
 /**

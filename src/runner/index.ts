@@ -130,9 +130,11 @@ export async function runJob(req: RunRequest, deps: RunDeps): Promise<RunOutcome
   const unwatch = bugs.watch(quiver, { job: job.name, skill: job.skill });
   // Quiver calls may wait out a 429 while this says so; set to the run's deadline once it starts.
   let waitGuard: (ms: number) => boolean = () => true;
+  // The run's deadline once it starts; the pre-finish flush keeps clear of its last 30 s.
+  let deadlineAt: number | undefined;
   /** Reports what the run captured so far, before the run's final write (see flushBeforeFinish). */
   const flushBugs = (): Promise<FlushedBugs> =>
-    flushBeforeFinish({ bugs, quiver, waitGuard, log: tel.log, ...(deps.bugs?.flushBudgetMs !== undefined ? { budgetMs: deps.bugs.flushBudgetMs } : {}) });
+    flushBeforeFinish({ bugs, quiver, waitGuard, log: tel.log, ...(deadlineAt !== undefined ? { timeLeftMs: deadlineAt - now().getTime() } : {}), ...(deps.bugs?.flushBudgetMs !== undefined ? { budgetMs: deps.bugs.flushBudgetMs } : {}) });
   const decisionsOf = (ids: readonly string[]): Produced[] => ids.map((id) => ({ kind: "decision", id }));
   // Every exit reports what the run captured (anything left), then closes telemetry.
   const end = async (status: "done" | "failed", attributes?: Parameters<Telemetry["end"]>[1]): Promise<void> => {
@@ -165,6 +167,7 @@ export async function runJob(req: RunRequest, deps: RunDeps): Promise<RunOutcome
   bugs.setCatalogVersion(skill.catalogVersion);
   // Nothing waits out a 429 past the run's lock (its timeout plus five minutes).
   const runDeadline = now().getTime() + (job.timeoutSec + LOCK_GRACE_SEC) * 1000;
+  deadlineAt = runDeadline;
   waitGuard = (ms) => now().getTime() + ms < runDeadline;
   quiver.setWaitGuard(waitGuard);
   tel.log.event("run.started", { job: job.name, skill: job.skill, audience: audience ?? null, catalog_version: skill.catalogVersion, run_from: runFromOf(skill) });

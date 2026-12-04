@@ -140,12 +140,13 @@ export async function runCarryoutCycle(config: ArtemisConfig, deps: RuntimeDeps 
     await tel.end(status);
   };
   let waitGuard: (ms: number) => boolean = () => true;
+  let deadlineAt: number | undefined;
   /**
    * Sends the cycle's bug reports before its final write (no 429 wait, a fixed budget), and
    * returns the finding with the held-back line and any new bug decision added.
    */
   const withBugs = async (finding: Finding): Promise<{ finding: Finding; asked: number }> => {
-    const out = await flushBeforeFinish({ bugs, quiver, waitGuard, log: tel.log, ...(deps.bugs?.flushBudgetMs !== undefined ? { budgetMs: deps.bugs.flushBudgetMs } : {}) });
+    const out = await flushBeforeFinish({ bugs, quiver, waitGuard, log: tel.log, ...(deadlineAt !== undefined ? { timeLeftMs: deadlineAt - now().getTime() } : {}), ...(deps.bugs?.flushBudgetMs !== undefined ? { budgetMs: deps.bugs.flushBudgetMs } : {}) });
     const produced = [...finding.produced, ...out.asked.map((id) => ({ kind: "decision" as const, id }))];
     return { finding: withHeldBackNote({ ...finding, produced }, out.held), asked: out.asked.length };
   };
@@ -160,6 +161,7 @@ export async function runCarryoutCycle(config: ArtemisConfig, deps: RuntimeDeps 
     }
     tel.setRunId(started.runId);
     const deadline = startedAt + timeoutSec * 1000;
+    deadlineAt = deadline;
     waitGuard = (ms) => now().getTime() + ms < deadline;
     quiver.setWaitGuard(waitGuard);
     let daySpent: number;
