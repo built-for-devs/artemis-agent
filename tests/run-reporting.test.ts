@@ -207,7 +207,7 @@ describe("carry-out of a run-failure decision", () => {
     ({ id: "dec_f", type: "pick_one", question: "demo-post-job failed at the scoring step. What should the agent do?", status: "answered", options: FAILURE_OPTIONS.map((label) => ({ key: label.toLowerCase().replace(/ /g, "-"), label })), action: { skill: RUN_FAILURE_SKILL, params: { job: "demo-post-job", step: "score" } }, ...over }) as Decision;
 
   it("routes each option", () => {
-    expect(planFor(failure({ answer: { choice: "pick", text: "retry-now" } }))).toEqual({ kind: "retry_job", job: "demo-post-job" });
+    expect(planFor(failure({ answer: { choice: "pick", text: "retry-now" } }))).toEqual({ kind: "retry_job", job: "demo-post-job", replayable: true });
     expect(planFor(failure({ answer: { choice: "pick", text: "pause-this-job" } }))).toEqual({ kind: "pause_job", job: "demo-post-job", step: "score" });
     expect(planFor(failure({ answer: { choice: "pick", text: "dismiss" } }))).toEqual({ kind: "complete_no" });
     expect(planFor(failure({ answer: { choice: "yes_with_changes", note: "hmm" } }))).toEqual({ kind: "complete_no" });
@@ -258,12 +258,12 @@ describe("carry-out of a run-failure decision", () => {
     const ack = await client.createDecision({ type: "yes_no", question: "Noted?", idempotency_key: "ack", created_by: "artemis:x", action: { skill: "artemis:acknowledge", params: {} } });
     fake.answer(ack, { choice: "yes" });
     const res = await runCarryoutCycle(makeConfig({ host: "vercel" }), { quiver: client, jobs: big, sink: new MemorySink(), env: {}, now: fixedNow(), sleep: async () => undefined });
-    const message = "This job is too long to retry from carry-out on this plan. Run it by hand: npm run run -- demo-post-job --force (or call the job's cron URL with ?force=1).";
+    const message = (job: string) => `This job is too long to retry from carry-out on this plan. Run it by hand: npm run run -- ${job} --force (or call the job's cron URL with ?force=1).`;
     expect(res.summary!.left).toEqual([]);
     expect(res.summary!.declined).toEqual([id, ack]);
     const decision = fake.decisions.find((d) => d.id === id)!;
-    expect(decision).toMatchObject({ status: "done", note: message });
-    expect((decision["comments"] as { body: string }[]).at(-1)!.body).toBe(message);
+    expect(decision).toMatchObject({ status: "done", note: `${message("demo-post-job")} ${message("demo-post-other")}` });
+    expect((decision["comments"] as { body: string }[]).slice(-2).map((c) => c.body)).toEqual([message("demo-post-job"), message("demo-post-other")]);
     expect(fake.runs.filter((r) => r.status === "done" && r.job.startsWith("demo-post"))).toHaveLength(0);
   });
 
@@ -294,6 +294,103 @@ describe("carry-out of a run-failure decision", () => {
   });
 });
 
+describe("review fixes: retries", () => {
+  it("a five-minute interval still carries out an approved decision", async () => {
+    const { fake, client } = await fakeQuiver({ now: fixedNow() });
+    const ack = await client.createDecision({ type: "yes_no", question: "Noted?", idempotency_key: "ack5", created_by: "artemis:x", action: { skill: "artemis:acknowledge", params: {} } });
+    fake.answer(ack, { choice: "yes" });
+    const res = await runCarryoutCycle(makeConfig({ carryout: { everyMinutes: 5 } }), { quiver: client, jobs, sink: new MemorySink(), env: {}, now: fixedNow(), sleep: async () => undefined });
+    expect(res.summary!.declined).toEqual([ack]);
+    expect(res.summary!.left).toEqual([]);
+  });
+
+  it("a shared retry keeps the decision answered until every job has had its attempt", async () => {
+    const q = await fakeQuiver({ now: fixedNow() });
+    const fail = () => new ScriptedAdapter([finish({ output: "Relaywire delivered 99.99% of events." }), cutJudge("x")]);
+    const first = await runJob({ job: postJob }, deps(q.client, fail()));
+    await runJob({ job: otherJob }, deps(q.client, fail()));
+    const id = first.decisionIds[0]!;
+    q.fake.answer(id, { choice: "pick", text: "retry-now" });
+    const start = fixedNow()().getTime();
+    const ran: string[] = [];
+    // The cycle has 900 s; the first retry uses 700 s of it.
+    const cycle = (clock: () => Date) =>
+      runCarryout({ quiver: q.client, outbound: {} as never, rerunSkill: async () => ({}), runJob: async (job) => (ran.push(job), { status: "done" }), jobMs: () => 600_000, sleep: async () => undefined, now: clock, deadline: new Date(clock().getTime() + 900_000) });
+    const one = await cycle(() => new Date(start + (ran.length === 0 ? 0 : 700_000)));
+    expect(ran).toEqual(["demo-post-job"]);
+    expect(one.left).toEqual([id]);
+    expect(q.fake.decisions.find((d) => d.id === id)).toMatchObject({ status: "answered" });
+    // The next cycle runs only the job still waiting, then closes the decision.
+    const two = await cycle(() => new Date(start + 1_800_000));
+    expect(ran).toEqual(["demo-post-job", "demo-post-other"]);
+    expect(two.done).toEqual([id]);
+    expect(String(q.fake.decisions.find((d) => d.id === id)!["note"])).toBe("Retried: demo-post-other ran again and finished; demo-post-job retried in an earlier cycle.");
+  });
+
+  it("a deploy-triggered failure is retried with its original event and audience, as its own decision", async () => {
+    const { fake, client } = await fakeQuiver({ now: fixedNow() });
+    const hookJob = defineJob({ name: "change-pipeline", skill: "demo-post", webhook: "deploy", tools: ["quiver.read"], timeoutSec: 60, hosted: true, pre: async (ctx) => (ctx.inputs["event"] ? { changes: [ctx.inputs["event"]] } : { skip: "no GitHub token for polling" }) });
+    const event = { repo: "acme/app", sha: "abc123", kind: "merge" };
+    const failed = await runJob({ job: hookJob, inputs: { event }, audience: "platform-engineers" }, deps(client, new ScriptedAdapter([finish({ output: "Relaywire delivered 99.99% of events." }), cutJudge("x")])));
+    const id = failed.decisionIds[0]!;
+    const d = fake.decisions.find((x) => x.id === id)!;
+    expect(d["action"]).toMatchObject({ params: { job: "change-pipeline", inputs: { event }, audience: "platform-engineers" } });
+    expect(String(d.idempotency_key)).toMatch(new RegExp(`:run-${failed.runId}$`));
+    fake.answer(id, { choice: "pick", text: "retry-now" });
+    const adapter = new ScriptedAdapter([finish({ output: "Relaywire delivered 99.99% of events." }), judge([5, 4]), text("1. ok")]);
+    const res = await runCarryoutCycle(makeConfig(), { quiver: client, jobs: new Map([["change-pipeline", hookJob]]), adapterFactory: factoryFor(adapter), sink: new MemorySink(), env: {}, now: fixedNow(), sleep: async () => undefined });
+    expect(res.summary!.done).toEqual([id]);
+    const prompt = (adapter.requests[0]!.req.messages[0]!.content[0] as { text: string }).text;
+    expect(prompt).toContain("abc123");
+    expect(String(fake.decisions.find((x) => x.id === id)!["note"])).toBe("Retried: change-pipeline ran again and finished.");
+  });
+
+  it("a retry that finds nothing to do says so instead of claiming it finished", async () => {
+    const { fake, client, id } = await (async () => {
+      const q = await fakeQuiver({ now: fixedNow() });
+      const r = await runJob({ job: postJob }, deps(q.client, new ScriptedAdapter([finish({ output: "Relaywire delivered 99.99% of events." }), cutJudge("x")])));
+      return { ...q, id: r.decisionIds[0]! };
+    })();
+    fake.answer(id, { choice: "pick", text: "retry-now" });
+    const skipping = new Map([["demo-post-job", defineJob({ ...postJob, pre: async () => ({ skip: "no GitHub token for polling" }) })]]);
+    await runCarryoutCycle(makeConfig(), { quiver: client, jobs: skipping, sink: new MemorySink(), env: {}, now: fixedNow(), sleep: async () => undefined });
+    expect(String(fake.decisions.find((x) => x.id === id)!["note"])).toBe("Retried: demo-post-job ran again and found nothing to do (demo-post: nothing new (no GitHub token for polling)).");
+  });
+
+  it("a retried job counts the cycle's unrecorded spend toward the day cap, and the cycle counts the retry's", async () => {
+    // runJob side: spend Quiver hasn't recorded yet still counts.
+    const a = await fakeQuiver();
+    a.fake.daySpend = 19;
+    const none = new ScriptedAdapter([]);
+    const out = await runJob({ job: postJob }, { ...deps(a.client, none), extraDaySpendUsd: 1 });
+    expect(out.status).toBe("failed");
+    expect(none.requests).toHaveLength(0);
+    expect(String(a.fake.decisions[0]!["question"])).toContain("day spend cap");
+
+    // Carry-out side: a retry's cost counts for the decisions carried out after it in the same cycle.
+    const { fake, client } = await fakeQuiver({ now: fixedNow() });
+    const failed = await runJob({ job: postJob }, deps(client, new ScriptedAdapter([finish({ output: "Relaywire delivered 99.99% of events." }), cutJudge("x")])));
+    const retryId = failed.decisionIds[0]!;
+    fake.answer(retryId, { choice: "pick", text: "retry-now" }, "2026-11-27T09:00:00.000Z");
+    const rerun = await client.createDecision({ type: "answer", question: "Which week?", idempotency_key: "rr", created_by: "artemis:demo-post", action: { skill: "demo-post", params: {} } });
+    fake.answer(rerun, { choice: "text", text: "last week" }, "2026-11-27T09:30:00.000Z");
+    // The retry costs 0.0125 (draft 0.0045, judge 0.002, review 0.006); the rerun's first call costs 1.5.
+    fake.daySpend = 20 - 1.5 - 0.006;
+    const adapter = new ScriptedAdapter([
+      finish({ output: "Relaywire delivered 99.99% of events." }),
+      judge([5, 4]),
+      text("1. ok"),
+      { ...finish({ output: "P" }), usage: { inputTokens: 500_000, outputTokens: 0 } },
+      judge([5, 4]),
+      text("1. ok"),
+    ]);
+    const res = await runCarryoutCycle(makeConfig(), { quiver: client, jobs, adapterFactory: factoryFor(adapter), sink: new MemorySink(), env: {}, now: fixedNow(), sleep: async () => undefined });
+    expect(res.summary!.done).toEqual([retryId]);
+    expect(res.summary!.stopped).toMatch(/spend cap/);
+    expect(adapter.requests).toHaveLength(4);
+  });
+});
+
 describe("carry-out host and lock", () => {
   it("records carry-out as a runner run with a lock below the cycle", async () => {
     const { fake, client } = await fakeQuiver({ now: fixedNow() });
@@ -309,8 +406,11 @@ describe("carry-out host and lock", () => {
 
   it("keeps the timeout under the cycle for shorter cycles", () => {
     expect(carryoutTimeoutSec(makeConfig({ carryout: { everyMinutes: 30 } }))).toBe(900);
-    expect(carryoutTimeoutSec(makeConfig({ carryout: { everyMinutes: 10 } }))).toBe(240);
-    expect(carryoutTimeoutSec(makeConfig({ carryout: { everyMinutes: 1 } }))).toBe(60);
+    expect(carryoutTimeoutSec(makeConfig({ carryout: { everyMinutes: 15 } }))).toBe(540);
+    // A short interval never leaves a cycle too little time to carry out a decision.
+    expect(carryoutTimeoutSec(makeConfig({ carryout: { everyMinutes: 10 } }))).toBe(300);
+    expect(carryoutTimeoutSec(makeConfig({ carryout: { everyMinutes: 5 } }))).toBe(300);
+    expect(carryoutTimeoutSec(makeConfig({ carryout: { everyMinutes: 1 } }))).toBe(300);
     expect(carryoutTimeoutSec(makeConfig({ host: "vercel", carryout: { everyMinutes: 5 } }))).toBe(300);
   });
 });

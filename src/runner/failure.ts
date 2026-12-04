@@ -17,6 +17,17 @@ export const PAUSE_OPTION = "Pause this job";
 export const DISMISS_OPTION = "Dismiss";
 export const FAILURE_OPTIONS: readonly string[] = Object.freeze([RETRY_OPTION, PAUSE_OPTION, DISMISS_OPTION]);
 
+/** What a retry needs to run a job the way the failed run did. */
+export interface FailureReplay {
+  /** The trigger's inputs (a deploy event). */
+  inputs?: Record<string, unknown>;
+  /** An audience given for this run instead of the job's. */
+  audience?: string;
+}
+
+/** Inputs larger than this are not stored on the decision; a retry then can't replay the run. */
+const MAX_REPLAY_CHARS = 8_000;
+
 /** How many decisions one failure may raise in a day: a new one only after the last was answered. */
 const MAX_GENERATIONS = 5;
 const MAX_REASON_CHARS = 300;
@@ -98,8 +109,18 @@ export async function raiseFailureDecision(opts: {
   err: unknown;
   error: string;
   now: Date;
+  replay?: FailureReplay;
 }): Promise<string> {
   const { quiver, log, job, runId, stepName, err, error } = opts;
+  // A run with its own inputs or audience is retried as itself, so it gets its own decision.
+  const replay = opts.replay ?? {};
+  const own = Boolean(replay.inputs || replay.audience);
+  const inputsFit = !replay.inputs || JSON.stringify(replay.inputs).length <= MAX_REPLAY_CHARS;
+  const replayParams = {
+    ...(replay.inputs && inputsFit ? { inputs: replay.inputs } : {}),
+    ...(replay.inputs && !inputsFit ? { replay: "unavailable" } : {}),
+    ...(replay.audience ? { audience: replay.audience } : {}),
+  };
   const fingerprint = failureFingerprint(stepName, err, error);
   const day = opts.now.toISOString().slice(0, 10);
   const label = stepLabel(stepName);
@@ -111,9 +132,9 @@ export async function raiseFailureDecision(opts: {
       summary: failureSummary(stepName, err),
       reason: shortError(error),
       options: [...FAILURE_OPTIONS],
-      idempotency_key: failureKey(fingerprint, day, generation),
+      idempotency_key: own ? `${failureKey(fingerprint, day, generation)}:run-${runId}`.slice(0, 200) : failureKey(fingerprint, day, generation),
       created_by: `artemis:${job.skill}`,
-      action: { skill: RUN_FAILURE_SKILL, params: { job: job.name, step: stepName, fingerprint } },
+      action: { skill: RUN_FAILURE_SKILL, params: { job: job.name, step: stepName, fingerprint, ...replayParams } },
     });
     last = raised.id;
     if (raised.created) return raised.id;

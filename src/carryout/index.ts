@@ -44,8 +44,8 @@ export interface CarryoutDeps {
   rerunMs?: (skill: string) => number;
   /** Connector results already obtained, by decision id; shared across cycles in a long-lived process. */
   results?: Map<string, OutboundResult>;
-  /** Runs a job now, forced (a failed run's "Retry now"). */
-  runJob?: (job: string) => Promise<{ status: "done" | "failed" | "refused"; reason?: string }>;
+  /** Runs a job now, forced (a failed run's "Retry now"), with the failed run's inputs and audience. */
+  runJob?: (job: string, replay: { inputs?: Record<string, unknown>; audience?: string }) => Promise<{ status: "done" | "failed" | "refused"; reason?: string; nothingNew?: string }>;
   /** Worst-case time of running a job (its timeout). */
   jobMs?: (job: string) => number;
 }
@@ -70,6 +70,11 @@ const DEFAULT_RERUN_MS = 600_000;
 /** The job name a connector is paused under (Quiver job names are lowercase slugs, no colon). */
 export function connectorJob(connector: ConnectorName): string {
   return `carryout-${connector}`;
+}
+
+/** The run-state source recording which jobs a run-failure decision already retried. */
+export function retrySource(decisionId: string): string {
+  return `retry:decision-${decisionId.toLowerCase().replace(/[^a-z0-9_.-]/g, "-")}`.slice(0, 128);
 }
 
 /** The run-state source holding a decision's outbound marker (Quiver sources are lowercase slugs). */
@@ -140,13 +145,6 @@ class Cycle {
     for (const [i, d] of answered.entries()) {
       const plan = planFor(d);
       if (this.remainingMs() < worstCaseMs(plan, this.estimates())) {
-        if (plan.kind === "retry_job") {
-          // A retry longer than any cycle can never run here: say so and close it.
-          if (worstCaseMs(plan, this.estimates()) > this.budgetMs) await this.tooLongToRetry(d, plan.job);
-          // One that only doesn't fit now waits for a later cycle; it never holds up the decisions after it.
-          else this.leave([d], "deadline: the job's run does not fit in the lock time left");
-          continue;
-        }
         this.leave(answered.slice(i), "deadline: the next decision's worst case does not fit in the lock time left");
         return;
       }
@@ -226,7 +224,7 @@ class Cycle {
           return true;
         }
         case "retry_job":
-          await this.retryJobs(d, plan.job, span);
+          await this.retryJobs(d, plan, span);
           return true;
         case "pause_job": {
           const jobs = await this.sharedJobs(d, plan.job);
@@ -253,13 +251,10 @@ class Cycle {
     }
   }
 
-  private async tooLongToRetry(d: Decision, job: string): Promise<void> {
-    const message = `This job is too long to retry from carry-out on this plan. Run it by hand: npm run run -- ${job} --force (or call the job's cron URL with ?force=1).`;
-    this.deps.log?.event("carryout.retry_too_long", { decision_id: d.id, job }, "warn");
-    await this.deps.quiver.commentDecision(d.id, message).catch((err: unknown) => this.deps.log?.event("carryout.comment_failed", { decision_id: d.id, error: errorMessage(err) }, "warn"));
-    if (await this.complete(d, { note: message })) this.summary.declined.push(d.id);
+  /** What a person runs instead when carry-out can't retry a job. */
+  private static byHand(job: string, why: string): string {
+    return `${why} Run it by hand: npm run run -- ${job} --force (or call the job's cron URL with ?force=1).`;
   }
-
   /** The decision's own job, plus every other job whose failed run linked to the same decision. */
   private async sharedJobs(d: Decision, job: string): Promise<string[]> {
     const runs = await this.deps.quiver.listRuns({ status: "failed", limit: 100 }).catch((err: unknown) => {
@@ -276,30 +271,74 @@ class Cycle {
     return [...new Set([job, ...linked])];
   }
 
-  /** Retry now: run each job that failed this way, forced, while its run still fits. */
-  private async retryJobs(d: Decision, job: string, span: NonNullable<CarryoutDeps["span"]>): Promise<void> {
+  /**
+   * Retry now: run each job that failed this way, forced. A job already retried for this decision
+   * (recorded in Quiver's run state, so it holds across cycles and instances) is not run again. A
+   * job that doesn't fit the time left waits for the next cycle and the decision stays answered;
+   * one longer than any cycle on this plan gets a comment saying how to run it by hand. The
+   * decision closes once every job has had its attempt.
+   */
+  private async retryJobs(d: Decision, plan: Extract<CarryPlan, { kind: "retry_job" }>, span: NonNullable<CarryoutDeps["span"]>): Promise<void> {
+    const { quiver, log } = this.deps;
     if (!this.deps.runJob) {
       await this.fail(d, "retrying a job is not available in this carry-out");
       return;
     }
-    const lines: string[] = [];
-    for (const [i, name] of (await this.sharedJobs(d, job)).entries()) {
-      const need = (this.deps.jobMs?.(name) ?? DEFAULT_RERUN_MS) + completionMs(this.callMs);
-      if (i > 0 && this.remainingMs() < need) {
-        lines.push(`${name} not retried (no time left in this cycle; it runs at its next scheduled time)`);
-        continue;
-      }
-      try {
-        const res = await span("carryout.retry", { "artemis.decision_id": d.id, "artemis.job": name }, () => this.deps.runJob!(name));
-        lines.push(`${name} ${res.status === "done" ? "ran again and finished" : res.status === "refused" ? `was not retried (${res.reason ?? "refused"})` : `ran again and failed (${res.reason ?? "see its run"})`}`);
-      } catch (err) {
-        const cause = rootCause(err);
-        if (cause instanceof QuiverUnreachableError || (cause instanceof AuthError && cause.service === "quiver")) throw cause;
-        lines.push(`${name} could not be retried (${errorMessage(cause)})`);
-      }
+    const source = retrySource(d.id);
+    const jobs = await this.sharedJobs(d, plan.job);
+    let done: string[];
+    try {
+      done = (await quiver.lastSeen(source, jobs)).seen;
+    } catch (err) {
+      // Without the record a job could run twice; wait for the next cycle.
+      this.leave([d], `run state unreadable: ${errorMessage(err)}`);
+      return;
     }
-    this.deps.log?.event("carryout.retried", { decision_id: d.id, results: lines });
-    if (await this.complete(d, { note: `Retried: ${lines.join("; ")}.`.slice(0, 1000) })) this.summary.done.push(d.id);
+    const lines: string[] = [];
+    const byHand: string[] = [];
+    let waiting = false;
+    for (const name of jobs.filter((j) => !done.includes(j))) {
+      const need = (this.deps.jobMs?.(name) ?? DEFAULT_RERUN_MS) + completionMs(this.callMs);
+      const replay = name === plan.job ? { ...(plan.inputs ? { inputs: plan.inputs } : {}), ...(plan.audience ? { audience: plan.audience } : {}) } : {};
+      if (name === plan.job && !plan.replayable) {
+        byHand.push(Cycle.byHand(name, "This run was started by an event too large to keep on the decision, so carry-out can't replay it."));
+      } else if (need > this.budgetMs) {
+        byHand.push(Cycle.byHand(name, "This job is too long to retry from carry-out on this plan."));
+      } else if (this.remainingMs() < need) {
+        waiting = true;
+        continue;
+      } else {
+        lines.push(await this.retryOne(d, name, replay, span));
+      }
+      await quiver.markSeen(source, [name]);
+    }
+    for (const message of byHand) {
+      log?.event("carryout.retry_by_hand", { decision_id: d.id, message }, "warn");
+      await quiver.commentDecision(d.id, message).catch((err: unknown) => log?.event("carryout.comment_failed", { decision_id: d.id, error: errorMessage(err) }, "warn"));
+    }
+    log?.event("carryout.retried", { decision_id: d.id, results: lines, by_hand: byHand.length, waiting });
+    if (waiting) {
+      this.leave([d], "deadline: a job's retry does not fit in the lock time left; it runs next cycle");
+      return;
+    }
+    const earlier = done.length > 0 ? [`${done.join(", ")} retried in an earlier cycle`] : [];
+    const note = [...(lines.length + earlier.length > 0 ? [`Retried: ${[...lines, ...earlier].join("; ")}.`] : []), ...byHand].join(" ").slice(0, 2000);
+    const closed = await this.complete(d, { note });
+    if (closed) (lines.length > 0 || earlier.length > 0 ? this.summary.done : this.summary.declined).push(d.id);
+  }
+
+  private async retryOne(d: Decision, name: string, replay: { inputs?: Record<string, unknown>; audience?: string }, span: NonNullable<CarryoutDeps["span"]>): Promise<string> {
+    try {
+      const res = await span("carryout.retry", { "artemis.decision_id": d.id, "artemis.job": name }, () => this.deps.runJob!(name, replay));
+      if (res.status === "refused") return `${name} was not retried (${res.reason ?? "refused"})`;
+      if (res.status === "failed") return `${name} ran again and failed (${res.reason ?? "see its run"})`;
+      return res.nothingNew ? `${name} ran again and found nothing to do (${res.nothingNew.replace(/\.$/, "")})` : `${name} ran again and finished`;
+    } catch (err) {
+      const cause = rootCause(err);
+      if (cause instanceof QuiverUnreachableError || (cause instanceof AuthError && cause.service === "quiver")) throw cause;
+      if (cause instanceof SpendCapError) throw cause;
+      return `${name} could not be retried (${errorMessage(cause)})`;
+    }
   }
 
   private async outbound(d: Decision, plan: Extract<CarryPlan, { kind: "outbound" }>, span: NonNullable<CarryoutDeps["span"]>): Promise<void> {

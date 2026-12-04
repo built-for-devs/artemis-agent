@@ -12,7 +12,7 @@ export type CarryPlan =
   | { kind: "rerun"; skill: string; inputs: Record<string, unknown> }
   | { kind: "report_bug"; report: BugReport }
   /** A failed run's "Retry now": run the job again, forced, in this cycle. */
-  | { kind: "retry_job"; job: string }
+  | { kind: "retry_job"; job: string; inputs?: Record<string, unknown>; audience?: string; replayable: boolean }
   /** A failed run's "Pause this job". */
   | { kind: "pause_job"; job: string; step: string }
   | { kind: "invalid"; reason: string };
@@ -95,7 +95,17 @@ function planRunFailure(d: Decision, params: Record<string, unknown>): CarryPlan
   const job = params["job"];
   if (typeof job !== "string" || !job) return { kind: "invalid", reason: "run-failure action without a job" };
   const chosen = optionKey(chosenOption(d) ?? "");
-  if (chosen === optionKey(RETRY_OPTION) || chosen === "retry") return { kind: "retry_job", job };
+  if (chosen === optionKey(RETRY_OPTION) || chosen === "retry") {
+    const inputs = params["inputs"];
+    const audience = params["audience"];
+    return {
+      kind: "retry_job",
+      job,
+      ...(inputs && typeof inputs === "object" && !Array.isArray(inputs) ? { inputs: inputs as Record<string, unknown> } : {}),
+      ...(typeof audience === "string" && audience ? { audience } : {}),
+      replayable: params["replay"] !== "unavailable",
+    };
+  }
   if (chosen === optionKey(PAUSE_OPTION) || chosen === "pause") return { kind: "pause_job", job, step: typeof params["step"] === "string" ? params["step"] : "" };
   return { kind: "complete_no" };
 }

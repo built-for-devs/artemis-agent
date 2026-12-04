@@ -94,7 +94,8 @@ export function rerunSkillJobName(decisionId: string): string {
 const LOCK_GRACE_SEC = 300;
 /** Slack between one cycle's lock running out and the next cycle starting. */
 const CYCLE_SLACK_SEC = 60;
-const MIN_CARRYOUT_SEC = 60;
+/** The least a cycle can do useful work in (Vercel Hobby's limit); a short interval never goes below it. */
+const MIN_CARRYOUT_SEC = 300;
 
 /**
  * The cycle's time budget: what the host lets one invocation run (the lock covers it), and
@@ -107,7 +108,8 @@ export function carryoutTimeoutSec(config: ArtemisConfig): number {
   // Vercel Hobby runs carry-out once a day, whatever everyMinutes says.
   const daily = config.host === "vercel" && config.vercel.plan !== "pro";
   const cycle = daily ? host : config.carryout.everyMinutes * 60 - LOCK_GRACE_SEC - CYCLE_SLACK_SEC;
-  return Math.max(MIN_CARRYOUT_SEC, Math.min(host, cycle));
+  // An interval too short for that leaves overlapping cycles refused as "locked", which is harmless.
+  return Math.min(host, Math.max(MIN_CARRYOUT_SEC, cycle));
 }
 
 /** Connector results by decision id, kept for the life of the process (Railway, a local daemon). */
@@ -192,13 +194,20 @@ export async function runCarryoutCycle(config: ArtemisConfig, deps: RuntimeDeps 
         results: deps.results ?? carriedOut,
         rerunMs: (skill) => ([...jobs.values()].find((j) => j.skill === skill)?.timeoutSec ?? 600) * 1000,
         jobMs: (name) => (jobs.get(name)?.timeoutSec ?? 600) * 1000,
-        runJob: async (name) => {
-          // A failed run's "Retry now": the job's own run (its lock, its cost), forced past the once-a-day rule.
+        runJob: async (name, replay) => {
+          // A failed run's "Retry now": the job's own run (its lock, its cost), forced past the
+          // once-a-day rule, with the failed run's event and audience. It counts what this cycle
+          // has spent but not yet recorded toward the day cap, and this cycle counts what it spent.
           const job = jobs.get(name);
           if (!job) throw new ConfigError(`no job named ${name} in this agent's jobs folder`);
           try {
-            const out = await runJob({ job, force: true }, { config, quiver, ...passDeps(deps) });
-            return { status: out.status, ...(out.reason ? { reason: out.reason } : {}) };
+            const out = await runJob(
+              { job, force: true, ...(replay.inputs ? { inputs: replay.inputs } : {}), ...(replay.audience ? { audience: replay.audience } : {}) },
+              { config, quiver, ...passDeps(deps), extraDaySpendUsd: gateway.costUsd },
+            );
+            gateway.addDaySpend(out.costUsd);
+            const nothingNew = out.status === "done" && out.finding?.headline === "0 new" ? out.finding.line : undefined;
+            return { status: out.status, ...(out.reason ? { reason: out.reason } : {}), ...(nothingNew ? { nothingNew } : {}) };
           } finally {
             quiver.setWaitGuard(waitGuard);
           }

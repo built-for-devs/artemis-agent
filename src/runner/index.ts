@@ -14,7 +14,7 @@ import { loadSkill, skillSourceFor, type Skill, type SkillSource } from "../skil
 import { startTelemetry, type Telemetry } from "../telemetry/index.ts";
 import type { Sleep } from "../util/backoff.ts";
 import type { LogSink } from "../telemetry/logger.ts";
-import { raiseFailureDecision, shortError } from "./failure.ts";
+import { raiseFailureDecision, shortError, type FailureReplay } from "./failure.ts";
 import { buildFinding, type Finding } from "./finding.ts";
 import { RunLedger } from "./produced.ts";
 import { runSkill, step, StepError } from "./skill.ts";
@@ -33,6 +33,8 @@ export interface RunDeps {
   sleep?: Sleep;
   /** Bug report store, output and home folder (tests). */
   bugs?: BugOverrides;
+  /** Spend made today that Quiver has not recorded yet (a carry-out cycle running this job). */
+  extraDaySpendUsd?: number;
 }
 
 /** Quiver's lock runs five minutes past a run's timeout. */
@@ -69,6 +71,8 @@ export async function handleFailure(opts: {
   stepName: string;
   err: unknown;
   now?: Date;
+  /** What a retry needs to run this job the same way: its trigger's inputs, an audience override. */
+  replay?: FailureReplay;
 }): Promise<{ error: string; decisionId: string | null }> {
   const { quiver, tel, job, runId, stepName, err } = opts;
   const original = err instanceof StepError ? err.original : err;
@@ -95,7 +99,7 @@ export async function handleFailure(opts: {
             created_by: `artemis:${job.skill}`,
             action,
           })
-        : await raiseFailureDecision({ quiver, log: tel.log, job, runId, stepName, err: original, error, now: opts.now ?? new Date() });
+        : await raiseFailureDecision({ quiver, log: tel.log, job, runId, stepName, err: original, error, now: opts.now ?? new Date(), ...(opts.replay ? { replay: opts.replay } : {}) });
     } catch (e) {
       tel.log.event("failure.decision_failed", { error: errorMessage(e) }, "error");
     }
@@ -162,7 +166,7 @@ export async function runJob(req: RunRequest, deps: RunDeps): Promise<RunOutcome
   const ledger = new RunLedger();
   try {
     // Fail closed: without today's spend the day cap cannot be enforced.
-    daySpent = await quiver.spend("today");
+    daySpent = (await quiver.spend("today")) + (deps.extraDaySpendUsd ?? 0);
   } catch (err) {
     const cause = err instanceof AuthError || err instanceof QuiverUnreachableError ? err : new SpendUnavailableError(errorMessage(err));
     return finishFailed(new StepError("start", cause));
@@ -181,7 +185,8 @@ export async function runJob(req: RunRequest, deps: RunDeps): Promise<RunOutcome
   async function finishFailed(err: unknown): Promise<RunOutcome> {
     const stepName = err instanceof StepError ? err.step : "agent";
     bugs.capture({ source: "run_failed", step: stepName, error: err, job: job.name, skill: job.skill });
-    const { error, decisionId } = await handleFailure({ quiver, tel, job, runId, stepName, err, now: now() });
+    const replay: FailureReplay = { ...(req.inputs && Object.keys(req.inputs).length > 0 ? { inputs: req.inputs } : {}), ...(req.audience ? { audience: req.audience } : {}) };
+    const { error, decisionId } = await handleFailure({ quiver, tel, job, runId, stepName, err, now: now(), replay });
     const usage = gateway?.usage ?? [];
     const finding = failedFinding({ ledger, stepName, error, decisionId, costUsd: gateway?.costUsd ?? 0, usage });
     await deliver(finding, "failed");

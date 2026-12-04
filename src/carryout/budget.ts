@@ -5,7 +5,6 @@
 import type { CarryPlan } from "./route.ts";
 
 export const DEFAULT_CALL_TIMEOUT_MS = 30_000;
-const DEFAULT_JOB_MS = 600_000;
 
 /** complete_decision is tried three times (now, after 1 minute, after 5). */
 export const COMPLETE_ATTEMPTS = 3;
@@ -38,8 +37,9 @@ export function attemptMs(plan: CarryPlan, opts: Estimates): number {
     case "resume_job":
       return opts.callTimeoutMs;
     case "retry_job":
-      // The job's own run, plus the list_runs that finds other jobs sharing the decision.
-      return (opts.jobMs?.(plan.job) ?? DEFAULT_JOB_MS) + opts.callTimeoutMs;
+      // list_runs, last_seen and mark_seen. Each job's run is checked against the time left
+      // before it starts, so a long job never blocks the decisions after it.
+      return 3 * opts.callTimeoutMs;
     case "pause_job":
       return 2 * opts.callTimeoutMs;
     case "report_bug":
