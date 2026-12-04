@@ -1,14 +1,20 @@
-// Vercel host: `crons` entries in vercel.json (UTC), function files under api/ that call
-// the built handler. Hobby: once per day with hour-level precision, 300s functions.
-// Pro: per-minute cron, 800s. https://vercel.com/docs/cron-jobs/manage-cron-jobs
+// Vercel host: one static Vercel Schedule per hosted job plus carry-out in vercel.json
+// (`schedules`, each in the config timezone, so daylight saving needs no reinstall), and
+// function files under api/ that call the built handler. https://vercel.com/docs/schedules
+// Each schedule targets the job's route with GET (a `path` target): the route is shared by
+// every job, and Vercel sends CRON_SECRET as a Bearer token to path targets, which the handler
+// checks. A private `function` target would need one function per job and no secret, and would
+// rule out the manual `?force=1` test call. Legacy `crons` entries this install wrote earlier are
+// converted, so no job runs twice.
 // In the agent's checkout the function files import the built dist/; in a client repo they
 // import the installed package, and the config and jobs folder ship through includeFiles.
 import { join } from "node:path";
 import type { ArtemisConfig } from "../../config.ts";
 import { ConfigError } from "../../errors.ts";
 import type { JobDefinition } from "../../job.ts";
-import { isSubDaily, shiftSchedule, toCron } from "../../triggers/schedule.ts";
+import { toCron, type Schedule } from "../../triggers/schedule.ts";
 import { CHECKOUT_LAYOUT, emptyPlan, scheduledEntries, type InstallPlan, type PackageLayout } from "../plan.ts";
+import { PLAN_NAMES, vercelFunctionLimitSec, vercelMinIntervalMinutes } from "./limits.ts";
 
 export const CRON_PATH = "/api/cron/";
 
@@ -41,10 +47,36 @@ export function includeGlob(files: string[]): string {
   return glob;
 }
 
+/** A static schedule as vercel.json declares it. */
+export interface VercelSchedule {
+  schedule: string;
+  timezone?: string;
+  path?: string;
+  requestMethod?: string;
+  [key: string]: unknown;
+}
+
 interface VercelJson {
   crons?: { path: string; schedule: string }[];
+  schedules?: Record<string, VercelSchedule>;
   functions?: Record<string, unknown>;
   [key: string]: unknown;
+}
+
+/** The schedule name for a job: stable, since renaming a schedule resets its history. */
+export function scheduleName(job: string): string {
+  return `artemis-${job}`;
+}
+
+const ours = (path: unknown): boolean => typeof path === "string" && path.startsWith(CRON_PATH);
+
+/** The schedule to install, or a note saying why it is left out or changed. */
+function fitToPlan(config: ArtemisConfig, name: string, schedule: Schedule): { schedule?: Schedule; note?: string } {
+  const min = vercelMinIntervalMinutes(config.vercel.plan);
+  if (schedule.kind !== "interval" || schedule.minutes >= min) return { schedule };
+  const plan = PLAN_NAMES[config.vercel.plan];
+  if (name !== "carryout") return { note: `${name} runs every ${schedule.minutes} minutes; Vercel ${plan} runs a schedule at most every ${min} minutes, so it is left out` };
+  return { schedule: { kind: "interval", minutes: min, source: `every ${min}m` }, note: `carry-out runs every ${min} minutes on Vercel ${plan} (its shortest schedule); Pro and Enterprise run it on carryout.everyMinutes` };
 }
 
 export function vercelPlan(
@@ -57,36 +89,40 @@ export function vercelPlan(
   const plan = emptyPlan();
   let json: VercelJson = {};
   if (opts.current) json = JSON.parse(opts.current) as VercelJson;
-  const others = (json.crons ?? []).filter((c) => !c.path.startsWith(CRON_PATH));
-  const crons: { path: string; schedule: string }[] = [];
+  const oldCrons = json.crons ?? [];
+  const otherCrons = oldCrons.filter((c) => !ours(c.path));
+  const otherSchedules = Object.fromEntries(Object.entries(json.schedules ?? {}).filter(([, s]) => !ours(s.path)));
+  const schedules: Record<string, VercelSchedule> = {};
+  const limit = vercelFunctionLimitSec(config.vercel.plan);
+  const planName = PLAN_NAMES[config.vercel.plan];
   if (!opts.uninstall) {
     for (const entry of scheduledEntries(config, jobs, { hostedOnly: true })) {
-      let schedule = entry.schedule;
-      if (config.vercel.plan === "hobby" && isSubDaily(schedule)) {
-        if (entry.name !== "carryout") {
-          plan.notes.push(`${entry.name} runs more than once a day; Vercel Hobby allows daily crons only, so it is left out`);
-          continue;
-        }
-        schedule = { kind: "daily", hour: 8, minute: 0, source: "daily 08:00" };
-        plan.notes.push("carry-out runs daily at 08:00 on Vercel Hobby (once-per-day cron limit); Pro runs it on carryout.everyMinutes");
-      }
-      crons.push({ path: `${CRON_PATH}${entry.name}`, schedule: toCron(shiftSchedule(schedule, config.timezone, "UTC", opts.now)) });
+      const fitted = fitToPlan(config, entry.name, entry.schedule);
+      if (fitted.note) plan.notes.push(fitted.note);
+      if (!fitted.schedule) continue;
+      schedules[scheduleName(entry.name)] = { schedule: toCron(fitted.schedule), timezone: config.timezone, path: `${CRON_PATH}${entry.name}`, requestMethod: "GET" };
     }
-    for (const job of jobs) if (job.schedule && !job.hosted) plan.notes.push(`${job.name} has hosted: false and runs on local or Railway, not Vercel`);
-    if (config.timezone !== "UTC") plan.notes.push(`times converted from ${config.timezone} to UTC; re-run install when daylight saving changes the offset`);
-    plan.notes.push("set CRON_SECRET in the Vercel project; the handler rejects cron calls without it");
+    for (const job of jobs) {
+      if (job.schedule && !job.hosted) plan.notes.push(`${job.name} has hosted: false and runs on local or Railway, not Vercel`);
+      if (job.hosted && job.timeoutSec > limit) plan.notes.push(`${job.name} may run ${job.timeoutSec} s, but Vercel ${planName} stops functions at ${limit} s. Lower its timeoutSec to ${limit} or less, or set the plan to pro if the team is on Pro`);
+    }
+    if (oldCrons.some((c) => ours(c.path))) plan.notes.push("converted the crons an earlier install wrote to Vercel Schedules; each job is scheduled once");
+    plan.notes.push(`schedules run in ${config.timezone}, daylight saving included; re-run install only when jobs or the timezone change`);
+    plan.notes.push("set CRON_SECRET (32+ characters: openssl rand -hex 32) in the Vercel project; the handler rejects calls without it");
   }
-  const maxDuration = config.vercel.plan === "pro" ? 800 : 300;
+  const maxDuration = limit;
   // A client repo has nothing to build: Node strips the types of its config and jobs at runtime.
   const buildCommand = json["buildCommand"] ?? (layout.asDependency ? undefined : "npm run build");
+  const { crons: _crons, schedules: _schedules, ...rest } = json;
+  const allSchedules = { ...otherSchedules, ...schedules };
   const next: VercelJson = {
-    ...json,
+    ...rest,
     ...(buildCommand === undefined ? {} : { buildCommand }),
-    crons: [...others, ...crons],
+    ...(otherCrons.length > 0 ? { crons: otherCrons } : {}),
+    ...(Object.keys(allSchedules).length > 0 ? { schedules: allSchedules } : {}),
     functions: { ...(json.functions ?? {}), "api/**/*.js": { maxDuration, includeFiles: includeGlob(layout.bundleFiles) } },
   };
   if (opts.uninstall) {
-    next.crons = others;
     for (const path of Object.keys(files)) plan.removes.push(join(opts.cwd, path));
   } else {
     for (const [path, content] of Object.entries(files)) plan.writes.push({ path: join(opts.cwd, path), content });

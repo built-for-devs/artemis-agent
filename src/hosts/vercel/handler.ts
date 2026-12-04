@@ -1,12 +1,14 @@
 // Vercel function entry points (Web-standard Request/Response signature).
-// GET /api/cron/<job>: Vercel cron invocation, authorised by CRON_SECRET ("Bearer <secret>").
-// POST /api/hooks/deploy: GitHub webhook, authorised by X-Hub-Signature-256 (a missing or
-// malformed header is refused before the config loads); answers 202 and
-// runs change-pipeline after the response with waitUntil.
+// GET /api/cron/<job>: a Vercel Schedule (or legacy cron) invocation, authorised by CRON_SECRET
+// ("Bearer <secret>"). `?force=1` on an authorised call reruns a job that already ran today,
+// for manual tests; it never overrides a live lock.
+// POST /api/hooks/deploy: GitHub webhook. 503 while no deploy hook secret is configured; 401
+// for a missing, malformed or wrong X-Hub-Signature-256. Answers 202 and runs change-pipeline
+// after the response with waitUntil.
 import { createHash, timingSafeEqual } from "node:crypto";
 import { loadConfig } from "../../config.ts";
 import { deployWebhook, runCarryoutCycle, runNamedJob, type Defer } from "../../runtime.ts";
-import { BAD_SIGNATURE, signatureWellFormed } from "../../triggers/webhook.ts";
+import { BAD_SIGNATURE, HOOK_OFF, signatureWellFormed } from "../../triggers/webhook.ts";
 
 /** Constant-time: both sides are hashed to equal length before comparing. */
 export function cronAuthorized(header: string | null, secret: string | undefined): boolean {
@@ -38,17 +40,20 @@ export async function GET(request: Request): Promise<Response> {
   if (!cronAuthorized(request.headers.get("authorization"), process.env["CRON_SECRET"])) {
     return new Response("Unauthorized", { status: 401 });
   }
-  const job = new URL(request.url).pathname.split("/").filter(Boolean).pop() ?? "";
+  const url = new URL(request.url);
+  const job = url.pathname.split("/").filter(Boolean).pop() ?? "";
   const config = await loadConfig();
   if (job === "carryout") return Response.json(await runCarryoutCycle(config));
-  const outcome = await runNamedJob(config, job);
+  const force = url.searchParams.get("force") === "1";
+  const outcome = await runNamedJob(config, job, force ? { force } : {});
   return Response.json({ status: outcome.status, run_id: outcome.runId, reason: outcome.reason ?? null });
 }
 
 export async function POST(request: Request): Promise<Response> {
-  // Refuse a missing or malformed signature before loading the config, which holds the secret.
-  if (!signatureWellFormed(request.headers.get("x-hub-signature-256"))) return Response.json(BAD_SIGNATURE.body, { status: BAD_SIGNATURE.status });
   const config = await loadConfig();
+  // Off (no secret) is 503 whatever the request carries; only a bad signature is 401.
+  if (!config.watch.deployHookSecret) return Response.json(HOOK_OFF.body, { status: HOOK_OFF.status });
+  if (!signatureWellFormed(request.headers.get("x-hub-signature-256"))) return Response.json(BAD_SIGNATURE.body, { status: BAD_SIGNATURE.status });
   const rawBody = await request.text();
   const headers: Record<string, string> = {};
   request.headers.forEach((value, key) => {

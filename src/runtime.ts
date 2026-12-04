@@ -11,6 +11,7 @@ import { ConfigError, errorMessage, SkillLoadError } from "./errors.ts";
 import { Gateway, type AdapterFactory } from "./gateway/index.ts";
 import { createRedactor } from "./gateway/redact.ts";
 import type { JobDefinition } from "./job.ts";
+import { vercelFunctionLimitSec } from "./hosts/vercel/limits.ts";
 import { jobsDirFor, loadJobs } from "./jobs.ts";
 import { formatRunNotification, postWebhook } from "./notify/index.ts";
 import { QuiverClient } from "./quiver/client.ts";
@@ -92,7 +93,7 @@ export function rerunSkillJobName(decisionId: string): string {
 
 /** The cycle's time budget: what the host lets one invocation run (the lock covers it). */
 export function carryoutTimeoutSec(config: ArtemisConfig): number {
-  if (config.host === "vercel") return config.vercel.plan === "pro" ? 800 : 300;
+  if (config.host === "vercel") return vercelFunctionLimitSec(config.vercel.plan);
   return 900; // Netlify background functions stop at 15 minutes; local and Railway use the same budget.
 }
 
