@@ -14,7 +14,7 @@ import { loadSkill, skillSourceFor, type Skill, type SkillSource } from "../skil
 import { startTelemetry, type Telemetry } from "../telemetry/index.ts";
 import type { Sleep } from "../util/backoff.ts";
 import type { LogSink } from "../telemetry/logger.ts";
-import { raiseFailureDecision, shortError, type FailureReplay } from "./failure.ts";
+import { raiseFailureDecision, stepLabel, shortError, type FailureReplay } from "./failure.ts";
 import { buildFinding, type Finding } from "./finding.ts";
 import { RunLedger } from "./produced.ts";
 import { runSkill, step, StepError } from "./skill.ts";
@@ -56,6 +56,8 @@ export interface RunOutcome {
   costUsd: number;
   /** Model usage by (provider, model, tier). */
   usage: UsageEntry[];
+  /** The run stopped at a spend cap. */
+  spendCap?: boolean;
 }
 
 /**
@@ -194,7 +196,8 @@ export async function runJob(req: RunRequest, deps: RunDeps): Promise<RunOutcome
       .runFinished({ runId, status: "failed", costUsd: finding.cost_usd, summary: finding, failedStep: stepName, error, decisionsCreated: decisionId ? 1 : 0, usage })
       .catch((e: unknown) => tel.log.event("run_finished.failed", { error: errorMessage(e) }, "error"));
     await end("failed", { "artemis.failed_step": stepName });
-    return { status: "failed", runId, reason: error, finding, decisionIds: decisionId ? [decisionId] : [], costUsd: finding.cost_usd, usage };
+    const original = err instanceof StepError ? err.original : err;
+    return { status: "failed", runId, reason: error, finding, decisionIds: decisionId ? [decisionId] : [], costUsd: finding.cost_usd, usage, ...(original instanceof SpendCapError ? { spendCap: true } : {}) };
   }
 
   async function deliver(finding: Finding, status: "done" | "failed"): Promise<void> {
@@ -262,7 +265,7 @@ export async function runJob(req: RunRequest, deps: RunDeps): Promise<RunOutcome
  */
 export function failedFinding(p: { ledger: RunLedger; stepName: string; error: string; decisionId: string | null; costUsd: number; usage: UsageEntry[] }): Finding {
   const saved = p.ledger.list();
-  const label = p.stepName;
+  const label = `the ${stepLabel(p.stepName)} step`;
   for (const d of p.ledger.drafts()) {
     const name = d.title ? `"${d.title}"` : `${d.kind} ${d.id ?? d.url}`;
     p.ledger.note(`Saved ${name}, then the run failed at ${label}. Check it in Quiver before you use it.`);

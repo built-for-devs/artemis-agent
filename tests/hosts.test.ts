@@ -107,13 +107,13 @@ describe("vercel host", () => {
 
   it("on Hobby runs nothing more often than every 15 minutes", () => {
     const fast = [defineJob({ name: "fast", skill: "change-pipeline", schedule: "every 10m", tools: ["quiver.read"], timeoutSec: 300, hosted: true })];
-    const plan = vercelPlan(makeConfig({ carryout: { everyMinutes: 5 } }), fast, { cwd: "/p", now: summer, uninstall: false });
+    const plan = vercelPlan(makeConfig({ carryout: { everyMinutes: 11 } }), fast, { cwd: "/p", now: summer, uninstall: false });
     const json = JSON.parse(plan.writes.find((w) => w.path === "/p/vercel.json")!.content);
     expect(Object.keys(json.schedules)).toEqual(["artemis-carryout"]);
     expect(json.schedules["artemis-carryout"].schedule).toBe("*/15 * * * *");
     expect(json).not.toHaveProperty("crons");
     expect(plan.notes.join("\n")).toMatch(/fast runs every 10 minutes; Vercel Hobby runs a schedule at most every 15 minutes, so it is left out/);
-    const pro = vercelPlan(makeConfig({ carryout: { everyMinutes: 5 }, vercel: { plan: "pro" } }), fast, { cwd: "/p", now: summer, uninstall: false });
+    const pro = vercelPlan(makeConfig({ carryout: { everyMinutes: 11 }, vercel: { plan: "pro" } }), fast, { cwd: "/p", now: summer, uninstall: false });
     expect(Object.keys(JSON.parse(pro.writes.at(-1)!.content).schedules)).toEqual(["artemis-fast", "artemis-carryout"]);
   });
 
@@ -253,7 +253,7 @@ describe("vercel host review fixes", () => {
   const scheduleOf = (plan: ReturnType<typeof vercelPlan>, name: string) => JSON.parse(plan.writes.at(-1)!.content).schedules[name]?.schedule;
 
   it("writes only valid crons for carry-out intervals that don't divide an hour or a day", () => {
-    for (const [everyMinutes, plan, want] of [[90, "hobby", "0 */2 * * *"], [50, "hobby", "*/60 * * * *"], [50, "pro", "*/60 * * * *"], [7, "pro", "*/10 * * * *"], [5, "hobby", "*/15 * * * *"], [1000, "pro", "0 0 * * *"]] as const) {
+    for (const [everyMinutes, plan, want] of [[90, "hobby", "0 */2 * * *"], [50, "hobby", "*/60 * * * *"], [50, "pro", "*/60 * * * *"], [11, "pro", "*/12 * * * *"], [11, "hobby", "*/15 * * * *"], [1000, "pro", "0 0 * * *"]] as const) {
       const p = vercelPlan(makeConfig({ carryout: { everyMinutes }, vercel: { plan } }), [], { cwd: "/p", now: summer, uninstall: false });
       const cron = scheduleOf(p, "artemis-carryout");
       expect([want, want.replace("*/60 * * * *", "0 * * * *")]).toContain(cron);

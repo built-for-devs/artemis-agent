@@ -95,7 +95,18 @@ export const ConfigSchema = z.object({
     .object({ high: z.number().min(0).max(10).default(8), low: z.number().min(0).max(10).default(5) })
     .prefault({})
     .refine((s) => s.low < s.high, { message: "scoring.low must be below scoring.high" }),
-  carryout: z.object({ everyMinutes: z.number().int().min(1).max(1440).default(30) }).prefault({}),
+  carryout: z
+    .object({
+      // A cycle holds its lock for its timeout (at least 5 minutes) plus Quiver's 5-minute grace,
+      // so a shorter interval would start each cycle while the last one's lock is still held.
+      everyMinutes: z
+        .number()
+        .int()
+        .min(11, "carryout.everyMinutes must be at least 11: a carry-out cycle's lock lasts at least 10 minutes, and a shorter interval starts the next cycle while it is still held")
+        .max(1440)
+        .default(30),
+    })
+    .prefault({}),
   watch: z
     .object({
       repos: z.array(RepoSchema).default([]),
@@ -139,7 +150,13 @@ export const ConfigSchema = z.object({
     })
     .prefault({}),
   /** Enterprise gets Pro's limits here: Enterprise allows at least Pro's cron frequency and function length. */
-  vercel: z.object({ plan: z.enum(["hobby", "pro", "enterprise"]).default("hobby") }).prefault({}),
+  vercel: z
+    .object({
+      plan: z.enum(["hobby", "pro", "enterprise"]).default("hobby"),
+      /** The production URL carry-out dispatches retries to when VERCEL_PROJECT_PRODUCTION_URL isn't set. */
+      url: z.url().optional(),
+    })
+    .prefault({}),
   timezone: z.string().refine(isTimeZone, "timezone must be an IANA zone such as Europe/Dublin").default("UTC"),
 });
 

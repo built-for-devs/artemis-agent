@@ -31,7 +31,12 @@ export interface PeriodSpend {
   period: SpendPeriod;
   totalUsd: number;
   jobs: JobSpend[];
+  /** list_runs was cut off inside the period, so run counts and tokens miss older runs. */
+  partial: boolean;
 }
+
+/** list_runs' largest page; Quiver has no cursor past it. */
+export const RUNS_PAGE = 200;
 
 /** Quiver's windows (UTC): today from midnight, 7d from midnight six days back, month from the 1st. */
 export function periodStart(period: SpendPeriod, now: Date): Date {
@@ -142,12 +147,19 @@ export async function periodSpend(quiver: QuiverClient, period: SpendPeriod, run
     }
   }
   jobs.sort((a, b) => b.costUsd - a.costUsd || a.job.localeCompare(b.job));
-  return { period, totalUsd: detail.totalUsd, jobs };
+  return { period, totalUsd: detail.totalUsd, jobs, partial: runs !== null && cutOffInside(runs, since) };
+}
+
+/** A full page whose oldest run is still inside the period: older runs in it weren't listed. */
+function cutOffInside(runs: Record<string, unknown>[], since: Date): boolean {
+  if (runs.length < RUNS_PAGE) return false;
+  const oldest = Math.min(...runs.map((r) => Date.parse(String(r["started_at"] ?? ""))).filter((t) => !Number.isNaN(t)));
+  return oldest >= since.getTime();
 }
 
 export async function spendByJob(quiver: QuiverClient, opts: { logsDir?: string; now?: Date } = {}): Promise<PeriodSpend[]> {
   const now = opts.now ?? new Date();
-  const runs = await quiver.listRuns({ limit: 200 }).catch(() => null);
+  const runs = await quiver.listRuns({ limit: RUNS_PAGE }).catch(() => null);
   const out: PeriodSpend[] = [];
   for (const period of REPORT_PERIODS) out.push(await periodSpend(quiver, period, runs, { ...(opts.logsDir ? { logsDir: opts.logsDir } : {}), now }));
   return out;
@@ -165,7 +177,7 @@ export function formatTokens(t: TokenTotals | null): string {
 export function formatSpendByJob(periods: readonly PeriodSpend[]): string[] {
   const lines = ["Spend by job:"];
   for (const p of periods) {
-    lines.push(`  ${PERIOD_NAMES[p.period]}: $${p.totalUsd.toFixed(2)}`);
+    lines.push(`  ${PERIOD_NAMES[p.period]}: $${p.totalUsd.toFixed(2)}${p.partial ? ` (partial: only the latest ${RUNS_PAGE} runs were listed)` : ""}`);
     if (p.jobs.length === 0) lines.push("    no runs");
     for (const j of p.jobs) {
       const gap = j.tokens && j.runsWithoutUsage > 0 ? ` (${j.runsWithoutUsage} run${j.runsWithoutUsage === 1 ? "" : "s"} without token counts)` : "";

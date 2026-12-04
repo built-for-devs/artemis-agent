@@ -3,6 +3,7 @@
 import { existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, isAbsolute, join, relative, sep } from "node:path";
 import { execFileSync } from "node:child_process";
+import { evenIntervalAtLeast } from "../carryout/interval.ts";
 import type { ArtemisConfig } from "../config.ts";
 import type { JobDefinition } from "../job.ts";
 import { parseSchedule, type Schedule } from "../triggers/schedule.ts";
@@ -95,7 +96,9 @@ export function scheduledEntries(config: ArtemisConfig, jobs: Iterable<JobDefini
     if (opts.hostedOnly && !job.hosted) continue;
     out.push({ name: job.name, schedule: parseSchedule(job.schedule), args: ["run", job.name] });
   }
-  out.push({ name: "carryout", schedule: { kind: "interval", minutes: config.carryout.everyMinutes, source: `every ${config.carryout.everyMinutes}m` }, args: ["carryout"] });
+  // Rounded up to an even cron interval, so cycles are evenly spaced and each lock ends first.
+  const every = evenIntervalAtLeast(config.carryout.everyMinutes);
+  out.push({ name: "carryout", schedule: { kind: "interval", minutes: every, source: `every ${every}m` }, args: ["carryout"] });
   return out;
 }
 

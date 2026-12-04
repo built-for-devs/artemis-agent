@@ -13,6 +13,7 @@ import type { ArtemisConfig } from "../../config.ts";
 import { ConfigError } from "../../errors.ts";
 import type { JobDefinition } from "../../job.ts";
 import { toCron, type Schedule } from "../../triggers/schedule.ts";
+import { evenIntervalAtLeast } from "../../carryout/interval.ts";
 import { CHECKOUT_LAYOUT, emptyPlan, scheduledEntries, type InstallPlan, type PackageLayout } from "../plan.ts";
 import { PLAN_NAMES, vercelFunctionLimitSec, vercelMinIntervalMinutes } from "./limits.ts";
 
@@ -80,11 +81,6 @@ const ourCron = (path: unknown, known: ReadonlySet<string>): boolean =>
 /** A schedule this install owns: an artemis-<job> name whose target is exactly /api/cron/<job>. */
 const ourSchedule = (name: string, s: VercelSchedule): boolean => name.startsWith(SCHEDULE_PREFIX) && s.path === `${CRON_PATH}${name.slice(SCHEDULE_PREFIX.length)}`;
 
-/**
- * Intervals a five-field cron can run at even gaps: divisors of an hour, or whole hours that
- * divide a day. Anything else (50, 90 minutes) has an uneven gap or no valid cron.
- */
-const EVEN_INTERVALS: readonly number[] = Object.freeze([1, 2, 3, 4, 5, 6, 10, 12, 15, 20, 30, 60, 120, 180, 240, 360, 480, 720, 1440]);
 
 /** The schedule to install, or a note saying why it is left out or changed. */
 function fitToPlan(config: ArtemisConfig, name: string, schedule: Schedule): { schedule?: Schedule; note?: string } {
@@ -95,7 +91,7 @@ function fitToPlan(config: ArtemisConfig, name: string, schedule: Schedule): { s
     return { note: `${name} runs every ${schedule.minutes} minutes; Vercel ${plan} runs a schedule at most every ${min} minutes, so it is left out` };
   }
   // The next even interval at or above both the request and the plan's floor.
-  const minutes = EVEN_INTERVALS.find((m) => m >= Math.max(schedule.minutes, min)) ?? 1440;
+  const minutes = evenIntervalAtLeast(Math.max(schedule.minutes, min));
   if (minutes === schedule.minutes) return { schedule };
   const why = schedule.minutes < min ? `Vercel ${plan} runs a schedule at most every ${min} minutes` : `a cron schedule can't run every ${schedule.minutes} minutes at even gaps`;
   return { schedule: { kind: "interval", minutes, source: `every ${minutes}m` }, note: `${name === "carryout" ? "carry-out" : name} runs every ${minutes} minutes, not ${schedule.minutes}: ${why}` };

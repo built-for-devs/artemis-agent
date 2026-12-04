@@ -18,7 +18,7 @@ import { LocalSkillSource, skillSourceFor, type SkillSource } from "../skills/lo
 import { sendTestSpan, telemetryMode } from "../telemetry/index.ts";
 import { TREG_SCOPES } from "../runner/tools.ts";
 import { makeCheck, originOf, otlpHeaderValues, scrubSecrets, type Check, type CheckSink } from "./doctor-checks.ts";
-import { checkCronSecret, checkHostedTimeouts, checkHostTooling } from "./doctor-host.ts";
+import { checkCarryoutInterval, checkCronSecret, checkHostedTimeouts, checkHostTooling } from "./doctor-host.ts";
 import { checkModels } from "./doctor-models.ts";
 import { checkJobTools, checkKeyKind, checkWorkspace } from "./doctor-quiver.ts";
 
@@ -93,6 +93,7 @@ export async function doctor(config: ArtemisConfig, jobs: JobDefinition[], deps:
   checkHostTooling(add, config, deps.which ?? defaultWhich, deps.platform);
   checkCronSecret(add, config, env);
   checkHostedTimeouts(add, config, jobs);
+  checkCarryoutInterval(add, config);
 
   // Telemetry
   const mode = telemetryMode(deps.env);

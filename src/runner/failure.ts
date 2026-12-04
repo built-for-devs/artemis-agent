@@ -91,6 +91,11 @@ export function failureFingerprint(stepName: string, err: unknown, error: string
   return createHash("sha256").update([stepName, name, head].join("\n")).digest("hex").slice(0, 16);
 }
 
+/** A run id as a key segment: Quiver's reserved `#` and anything else odd become dashes. */
+function keySegment(value: string): string {
+  return value.replace(/[^A-Za-z0-9_.-]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 80) || "run";
+}
+
 /** A caller key Quiver accepts: no `auto:` or `score:` prefix, no `#`. */
 export function failureKey(fingerprint: string, day: string, generation = 1): string {
   return `run-failure:${fingerprint}:${day}${generation > 1 ? `:${generation}` : ""}`;
@@ -124,22 +129,24 @@ export async function raiseFailureDecision(opts: {
   const fingerprint = failureFingerprint(stepName, err, error);
   const day = opts.now.toISOString().slice(0, 10);
   const label = stepLabel(stepName);
-  let last = "";
-  for (let generation = 1; generation <= MAX_GENERATIONS; generation += 1) {
-    const raised = await quiver.raiseDecision({
+  const perRun = `:run-${keySegment(runId)}`;
+  const raise = (key: string) =>
+    quiver.raiseDecision({
       type: "pick_one",
       question: `${job.name} failed at the ${label} step. What should the agent do?`,
       summary: failureSummary(stepName, err),
       reason: shortError(error),
       options: [...FAILURE_OPTIONS],
-      idempotency_key: own ? `${failureKey(fingerprint, day, generation)}:run-${runId}`.slice(0, 200) : failureKey(fingerprint, day, generation),
+      idempotency_key: key.slice(0, 200),
       created_by: `artemis:${job.skill}`,
       action: { skill: RUN_FAILURE_SKILL, params: { job: job.name, step: stepName, fingerprint, ...replayParams } },
     });
-    last = raised.id;
+  for (let generation = 1; generation <= MAX_GENERATIONS; generation += 1) {
+    const raised = await raise(`${failureKey(fingerprint, day, generation)}${own ? perRun : ""}`);
     if (raised.created) return raised.id;
     // An earlier run raised it today. Still waiting for a person: add this run to it.
-    if (raised.status === null || raised.status === "pending") {
+    const status = raised.status ?? (await currentStatus(quiver, log, raised.id));
+    if (status === "pending") {
       await quiver
         .commentDecision(raised.id, `${job.name} failed the same way at the ${label} step (run ${runId}). Your answer covers it too.`)
         .catch((e: unknown) => log.event("failure.link_failed", { decision_id: raised.id, error: errorMessage(e) }, "warn"));
@@ -148,5 +155,18 @@ export async function raiseFailureDecision(opts: {
     }
     // Already answered or closed: this is a new occurrence, so ask again under the next key.
   }
-  return last;
+  // Every generation today was answered already: ask once more for this run alone.
+  log.event("failure.generations_exhausted", { fingerprint, generations: MAX_GENERATIONS }, "warn");
+  const overflow = await raise(`${failureKey(fingerprint, day)}:overflow${perRun}`);
+  return overflow.id;
+}
+
+/** The decision's status from get_decision; "pending" when it can't be read, so the run is still linked. */
+async function currentStatus(quiver: QuiverClient, log: RunLog, id: string): Promise<string> {
+  try {
+    return (await quiver.getDecision(id)).status;
+  } catch (err) {
+    log.event("failure.status_unknown", { decision_id: id, error: errorMessage(err) }, "warn");
+    return "pending";
+  }
 }

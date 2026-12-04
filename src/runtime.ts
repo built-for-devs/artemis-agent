@@ -3,6 +3,8 @@
 import { BugReporter, type BugOverrides } from "./bugs/reporter.ts";
 import { runCarryout, type CarryoutSummary } from "./carryout/index.ts";
 import { realSleep, type Sleep } from "./carryout/backoff.ts";
+import { carryoutTimeoutSec } from "./carryout/interval.ts";
+import type { DispatchJob, Replay } from "./carryout/retry.ts";
 import { ACK_SKILL } from "./carryout/route.ts";
 import { secretsOf, type ArtemisConfig } from "./config.ts";
 import { Outbound, type GovernanceCheck, type OutboundResult } from "./connectors/index.ts";
@@ -11,11 +13,13 @@ import { ConfigError, errorMessage, SkillLoadError } from "./errors.ts";
 import { Gateway, type AdapterFactory } from "./gateway/index.ts";
 import { createRedactor } from "./gateway/redact.ts";
 import type { JobDefinition } from "./job.ts";
-import { vercelFunctionLimitSec, vercelMinIntervalMinutes } from "./hosts/vercel/limits.ts";
+import { isPlaceholderSecret } from "./hosts/vercel/cron-secret.ts";
+import { CRON_PATH } from "./hosts/vercel/install.ts";
 import { jobsDirFor, loadJobs } from "./jobs.ts";
 import { formatRunNotification, postWebhook } from "./notify/index.ts";
 import { QuiverClient } from "./quiver/client.ts";
 import { buildFinding } from "./runner/finding.ts";
+import { RUN_FAILURE_SKILL } from "./runner/failure.ts";
 import { closeFailedLoad, raiseExpiredRuns, runJob, type RunOutcome } from "./runner/index.ts";
 import { runSkill } from "./runner/skill.ts";
 import { loadSkill, skillSourceFor, type Skill, type SkillSource } from "./skills/loader.ts";
@@ -91,27 +95,46 @@ export function rerunSkillJobName(decisionId: string): string {
   return `carryout-rerun-${slug || "decision"}`.slice(0, 64).replace(/-+$/, "");
 }
 
-/** Quiver holds a runner run's lock this long past its timeout. */
-const LOCK_GRACE_SEC = 300;
-/** Slack between one cycle's lock running out and the next cycle starting. */
-const CYCLE_SLACK_SEC = 60;
-/** The least a cycle can do useful work in (Vercel Hobby's limit); a short interval never goes below it. */
-const MIN_CARRYOUT_SEC = 300;
+/** The production origin a retry is dispatched to: Vercel's own variable, else config vercel.url. */
+function productionOrigin(config: ArtemisConfig, env: NodeJS.ProcessEnv): string | undefined {
+  const host = env["VERCEL_PROJECT_PRODUCTION_URL"]?.trim();
+  if (host) return `https://${host.replace(/^https?:\/\//, "").replace(/\/+$/, "")}`;
+  return config.vercel.url?.replace(/\/+$/, "");
+}
 
 /**
- * The cycle's time budget: what the host lets one invocation run (the lock covers it), and
- * short enough that the lock (timeout plus five minutes) is gone before the next cycle starts,
- * so a cycle that died never blocks the one after it.
+ * On Vercel, a retried job runs in its own invocation: carry-out calls the job's cron URL with
+ * force and the decision id (the handler reads the replay from the decision) and confirms only
+ * that the call was accepted. Undefined when the host isn't Vercel or the URL or secret is missing.
  */
-export function carryoutTimeoutSec(config: ArtemisConfig): number {
-  // Netlify background functions stop at 15 minutes; local and Railway use the same budget.
-  const host = config.host === "vercel" ? vercelFunctionLimitSec(config.vercel.plan) : 900;
-  // Vercel runs schedules no more often than the plan allows (Hobby: every 15 minutes).
-  const everyMinutes = config.host === "vercel" ? Math.max(config.carryout.everyMinutes, vercelMinIntervalMinutes(config.vercel.plan)) : config.carryout.everyMinutes;
-  const cycle = everyMinutes * 60 - LOCK_GRACE_SEC - CYCLE_SLACK_SEC;
-  // An interval too short for that leaves overlapping cycles refused as "locked", which is harmless.
-  return Math.min(host, Math.max(MIN_CARRYOUT_SEC, cycle));
+export function vercelDispatch(config: ArtemisConfig, env: NodeJS.ProcessEnv, fetchFn: FetchLike): DispatchJob | undefined {
+  if (config.host !== "vercel") return undefined;
+  const origin = productionOrigin(config, env);
+  const secret = env["CRON_SECRET"];
+  if (!origin || !secret || isPlaceholderSecret(secret)) return undefined;
+  return async (job, { decisionId }) => {
+    const url = `${origin}${CRON_PATH}${encodeURIComponent(job)}?force=1&retry=${encodeURIComponent(decisionId)}`;
+    const res = await fetchFn(url, { method: "GET", headers: { authorization: `Bearer ${secret}` }, signal: AbortSignal.timeout(config.http.timeoutMs) });
+    await res.body?.cancel().catch(() => undefined);
+    return res.ok ? { ok: true } : { ok: false, reason: `HTTP ${res.status}` };
+  };
 }
+
+/** A run-failure decision's replay for one job: its inputs and audience when it is the decision's own job. */
+export async function retryReplay(decisionId: string, job: string, deps: { quiver: QuiverClient }): Promise<Replay> {
+  const d = await deps.quiver.getDecision(decisionId);
+  if (d.action?.skill !== RUN_FAILURE_SKILL) throw new ConfigError(`decision ${decisionId} is not a run-failure decision`);
+  const params = d.action.params ?? {};
+  if (params["job"] !== job) return {};
+  const inputs = params["inputs"];
+  const audience = params["audience"];
+  return {
+    ...(inputs && typeof inputs === "object" && !Array.isArray(inputs) ? { inputs: inputs as Record<string, unknown> } : {}),
+    ...(typeof audience === "string" && audience ? { audience } : {}),
+  };
+}
+
+export { carryoutTimeoutSec } from "./carryout/interval.ts";
 
 /** Connector results by decision id, kept for the life of the process (Railway, a local daemon). */
 const carriedOut = new Map<string, OutboundResult>();
@@ -183,6 +206,8 @@ export async function runCarryoutCycle(config: ArtemisConfig, deps: RuntimeDeps 
       ...(deps.adapterFactory ? { adapterFactory: deps.adapterFactory } : {}),
     });
     const skills = deps.skills ?? skillSourceFor(quiver, deps.env);
+    const dispatchJob = vercelDispatch(config, deps.env ?? process.env, deps.fetch ?? ((input, init) => fetch(input, init)));
+    if (config.host === "vercel" && !dispatchJob) tel.log.event("carryout.no_dispatch", { reason: "VERCEL_PROJECT_PRODUCTION_URL (or vercel.url) or CRON_SECRET is missing; retries run inside carry-out" }, "warn");
     const outbound = new Outbound({ config, ...(deps.fetch ? { fetch: deps.fetch } : {}), ...(deps.governance ? { governance: deps.governance } : {}) });
     try {
       const summary = await runCarryout({
@@ -195,6 +220,7 @@ export async function runCarryoutCycle(config: ArtemisConfig, deps: RuntimeDeps 
         results: deps.results ?? carriedOut,
         rerunMs: (skill) => ([...jobs.values()].find((j) => j.skill === skill)?.timeoutSec ?? 600) * 1000,
         jobMs: (name) => (jobs.get(name)?.timeoutSec ?? 600) * 1000,
+        ...(dispatchJob ? { dispatchJob } : {}),
         runJob: async (name, replay) => {
           // A failed run's "Retry now": the job's own run (its lock, its cost), forced past the
           // once-a-day rule, with the failed run's event and audience. It counts what this cycle
@@ -208,7 +234,7 @@ export async function runCarryoutCycle(config: ArtemisConfig, deps: RuntimeDeps 
             );
             gateway.addDaySpend(out.costUsd);
             const nothingNew = out.status === "done" && out.finding?.headline === "0 new" ? out.finding.line : undefined;
-            return { status: out.status, ...(out.reason ? { reason: out.reason } : {}), ...(nothingNew ? { nothingNew } : {}) };
+            return { status: out.status, ...(out.reason ? { reason: out.reason } : {}), ...(nothingNew ? { nothingNew } : {}), ...(out.spendCap ? { spendCap: true } : {}) };
           } finally {
             quiver.setWaitGuard(waitGuard);
           }

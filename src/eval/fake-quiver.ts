@@ -79,6 +79,19 @@ export function summarizeDecision(d: Row, origin: string = DEFAULT_APP_ORIGIN): 
   };
 }
 
+/**
+ * As Quiver Hosted's callerKeyError: `auto:` and `#` are reserved for keys Quiver derives,
+ * `score:` (any case) for its score decisions; keys are at most 200 characters.
+ */
+export function callerKeyError(key: unknown): string | null {
+  if (key === undefined) return null;
+  if (typeof key !== "string" || key.trim() === "") return "idempotency_key must be a non-empty string";
+  if (key.length > 200) return `idempotency_key is ${key.length} characters; at most 200`;
+  if (key.startsWith("auto:") || key.includes("#")) return `idempotency_key '${key}' is reserved: a key you pass may not start with "auto:" or contain "#", which Quiver uses for the keys it derives. Use another key, or leave it out.`;
+  if (key.toLowerCase().startsWith("score:")) return `idempotency_key '${key}' is reserved: keys starting "score:" are built by Quiver for the score decisions it raises itself. Use another key, or leave it out.`;
+  return null;
+}
+
 function summarizeRun(r: FakeRun): Row {
   return {
     id: r.id, job: r.job, host: r.host ?? "runner", status: r.status, started_at: r.started_at, finished_at: r.finished_at ?? null, lock_until: r.lock_until, failed_step: r.failed_step ?? null,
@@ -178,6 +191,8 @@ export class FakeQuiver {
           action: z.object({ skill: z.string(), params: z.record(z.string(), z.unknown()).optional() }).optional(), idempotency_key: z.string().optional(),
         }).loose(),
         handler: write("create_decision", (a) => {
+          const keyError = callerKeyError(a["idempotency_key"]);
+          if (keyError) fail(keyError);
           const existing = a["idempotency_key"] ? this.decisions.find((d) => d.idempotency_key === a["idempotency_key"]) : undefined;
           if (existing) return { ...summarizeDecision(existing, this.appOrigin), created: false, duplicate: true };
           const type = String(a["type"] ?? "yes_no");

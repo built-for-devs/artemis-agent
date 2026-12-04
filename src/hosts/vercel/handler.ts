@@ -1,14 +1,17 @@
 // Vercel function entry points (Web-standard Request/Response signature).
 // GET /api/cron/<job>: a Vercel Schedule (or legacy cron) invocation, authorised by CRON_SECRET
 // ("Bearer <secret>"). `?force=1` on an authorised call reruns a job that already ran today,
-// for manual tests; it never overrides a live lock.
+// for manual tests; it never overrides a live lock. `?force=1&retry=<decision id>` is carry-out
+// starting a failed run's retry: it reads the replay (deploy event, audience) from that decision,
+// answers 202 and runs the job after the response, in this invocation.
 // POST /api/hooks/deploy: GitHub webhook. 503 while no deploy hook secret is configured; 401
 // for a missing, malformed or wrong X-Hub-Signature-256. Answers 202 and runs change-pipeline
 // after the response with waitUntil.
 import { createHash, timingSafeEqual } from "node:crypto";
 import { loadConfig } from "../../config.ts";
 import { isPlaceholderSecret } from "./cron-secret.ts";
-import { deployWebhook, runCarryoutCycle, runNamedJob, type Defer } from "../../runtime.ts";
+import { connectQuiver, deployWebhook, retryReplay, runCarryoutCycle, runNamedJob, type Defer } from "../../runtime.ts";
+import { errorMessage } from "../../errors.ts";
 import { BAD_SIGNATURE, HOOK_OFF, signatureWellFormed } from "../../triggers/webhook.ts";
 
 /** Constant-time: both sides are hashed to equal length before comparing. */
@@ -47,8 +50,33 @@ export async function GET(request: Request): Promise<Response> {
   const config = await loadConfig();
   if (job === "carryout") return Response.json(await runCarryoutCycle(config));
   const force = url.searchParams.get("force") === "1";
+  const retry = url.searchParams.get("retry");
+  if (force && retry) return startRetry(config, job, retry);
   const outcome = await runNamedJob(config, job, force ? { force } : {});
   return Response.json({ status: outcome.status, run_id: outcome.runId, reason: outcome.reason ?? null });
+}
+
+/** A dispatched retry: the replay is read before answering, so carry-out may close the decision after the 202. */
+async function startRetry(config: Awaited<ReturnType<typeof loadConfig>>, job: string, decisionId: string): Promise<Response> {
+  if (decisionId.length > 200) return Response.json({ error: "retry: decision id too long" }, { status: 400 });
+  let replay: Awaited<ReturnType<typeof retryReplay>>;
+  const quiver = await connectQuiver(config);
+  try {
+    replay = await retryReplay(decisionId, job, { quiver });
+  } catch (err) {
+    return Response.json({ error: `retry: ${errorMessage(err)}` }, { status: 422 });
+  } finally {
+    await quiver.close();
+  }
+  const run = runNamedJob(config, job, { force: true, ...replay }).then(
+    () => undefined,
+    (err: unknown) => process.stderr.write(`${JSON.stringify({ event: "retry.failed", job, decision_id: decisionId, error: errorMessage(err) })}\n`),
+  );
+  // After the response when waitUntil exists; otherwise before it, so it is not frozen mid-run.
+  const waitUntil = vercelWaitUntil();
+  if (waitUntil) waitUntil(run);
+  else await run;
+  return Response.json({ status: "accepted", job, decision_id: decisionId }, { status: 202 });
 }
 
 export async function POST(request: Request): Promise<Response> {
