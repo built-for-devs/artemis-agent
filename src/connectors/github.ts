@@ -1,6 +1,7 @@
-// GitHub REST connector: reads for the change pipeline and polling, and one outbound
-// action (open a pull request with a file change) used only by carry-out.
-import { HttpError, requestJson, type FetchLike } from "./http.ts";
+// GitHub REST connector: reads for the change pipeline, polling and the repo.read tools, and
+// one outbound action (open a pull request with a file change) used only by carry-out.
+import { AuthError, parseRetryAfter, RateLimitError } from "../errors.ts";
+import { DEFAULT_TIMEOUT_MS, HttpError, requestJson, timedFetch, type FetchLike } from "./http.ts";
 
 const API = "https://api.github.com";
 
@@ -174,6 +175,168 @@ export class GitHubConnector {
       throw err;
     }
   }
+
+  /**
+   * GET for the read tools. Errors come back in plain words: 404 and 403 as GitHubReadError
+   * (the run goes on), a rate limit as RateLimitError with the reset time, and 401 as
+   * AuthError (the token itself was refused, so the job pauses).
+   */
+  private async readJson<T>(path: string, what: string): Promise<T> {
+    const f = timedFetch(this.f ?? fetch, this.timeoutMs ?? DEFAULT_TIMEOUT_MS, "github");
+    const res = await f(`${API}${path}`, { method: "GET", headers: this.headers() });
+    const text = await res.text();
+    if (res.ok) {
+      try {
+        return JSON.parse(text) as T;
+      } catch {
+        throw new GitHubReadError(res.status, `GitHub sent something that is not JSON for ${what}.`);
+      }
+    }
+    throw readError(res.status, res.headers, text, what);
+  }
+
+  /** GET /repos/{o}/{r}/contents/{path}?ref=: a file, a directory listing, or another entry type. */
+  async contents(repo: string, path: string, ref?: string): Promise<RepoContents> {
+    const q = ref ? `?ref=${encodeURIComponent(ref)}` : "";
+    const raw = await this.readJson<unknown>(`/repos/${repo}/contents/${encodePath(path)}${q}`, `${path} in ${repo}${ref ? ` at ${ref}` : ""}`);
+    if (Array.isArray(raw)) {
+      return { type: "dir", entries: raw.map((e: Record<string, unknown>) => ({ path: String(e["path"] ?? ""), type: String(e["type"] ?? ""), size: Number(e["size"] ?? 0) })) };
+    }
+    const r = (raw ?? {}) as Record<string, unknown>;
+    const type = String(r["type"] ?? "");
+    if (type !== "file") return { type: "other", entryType: type || "unknown" };
+    return {
+      type: "file",
+      path: String(r["path"] ?? path),
+      sha: String(r["sha"] ?? ""),
+      size: Number(r["size"] ?? 0),
+      encoding: String(r["encoding"] ?? ""),
+      content: typeof r["content"] === "string" ? (r["content"] as string) : "",
+    };
+  }
+
+  /** GET /repos/{o}/{r}/git/trees/{ref}?recursive=1: https://docs.github.com/en/rest/git/trees#get-a-tree */
+  async tree(repo: string, ref: string): Promise<{ truncated: boolean; entries: { path: string; type: string; size?: number }[] }> {
+    const r = await this.readJson<{ truncated?: boolean; tree?: { path: string; type: string; size?: number }[] }>(
+      `/repos/${repo}/git/trees/${encodePath(ref)}?recursive=1`,
+      `the file tree of ${repo} at ${ref}`,
+    );
+    return { truncated: r.truncated === true, entries: (r.tree ?? []).map((e) => ({ path: e.path, type: e.type, ...(typeof e.size === "number" ? { size: e.size } : {}) })) };
+  }
+
+  /** GET /repos/{o}/{r}: the default branch, for reads that name no ref. */
+  async defaultBranchForRead(repo: string): Promise<string> {
+    const r = await this.readJson<{ default_branch?: string }>(`/repos/${repo}`, repo);
+    if (!r.default_branch) throw new GitHubReadError(200, `GitHub did not say which branch is the default for ${repo}.`);
+    return r.default_branch;
+  }
+
+  /** GET /repos/{o}/{r}/pulls/{n}: https://docs.github.com/en/rest/pulls/pulls#get-a-pull-request */
+  async pull(repo: string, number: number): Promise<PullInfo> {
+    const r = await this.readJson<Record<string, unknown>>(`/repos/${repo}/pulls/${number}`, `pull request #${number} in ${repo}`);
+    const side = (v: unknown): string => String((v as { ref?: unknown } | null)?.ref ?? "");
+    return {
+      number: Number(r["number"] ?? number),
+      title: String(r["title"] ?? ""),
+      body: typeof r["body"] === "string" ? (r["body"] as string) : "",
+      state: String(r["state"] ?? ""),
+      merged: r["merged"] === true,
+      mergedAt: typeof r["merged_at"] === "string" ? (r["merged_at"] as string) : null,
+      author: String((r["user"] as { login?: unknown } | null)?.login ?? ""),
+      base: side(r["base"]),
+      head: side(r["head"]),
+      url: String(r["html_url"] ?? ""),
+      labels: Array.isArray(r["labels"]) ? (r["labels"] as { name?: unknown }[]).map((l) => String(l?.name ?? "")).filter(Boolean) : [],
+    };
+  }
+
+  /** GET /repos/{o}/{r}/pulls/{n}/files, 100 a page, up to maxFiles: https://docs.github.com/en/rest/pulls/pulls#list-pull-requests-files */
+  async pullFiles(repo: string, number: number, maxFiles: number): Promise<{ files: { path: string; status: string; additions: number; deletions: number }[]; more: boolean }> {
+    const files: { path: string; status: string; additions: number; deletions: number }[] = [];
+    for (let page = 1; files.length < maxFiles; page++) {
+      const rows = await this.readJson<{ filename: string; status: string; additions: number; deletions: number }[]>(
+        `/repos/${repo}/pulls/${number}/files?per_page=100&page=${page}`,
+        `the files of pull request #${number} in ${repo}`,
+      );
+      files.push(...rows.map((f) => ({ path: f.filename, status: f.status, additions: f.additions, deletions: f.deletions })));
+      if (rows.length < 100) return { files: files.slice(0, maxFiles), more: files.length > maxFiles };
+    }
+    return { files: files.slice(0, maxFiles), more: true };
+  }
+
+  /** GET /repos/{o}/{r}/releases?per_page=: https://docs.github.com/en/rest/releases/releases#list-releases */
+  async releases(repo: string, perPage: number): Promise<ReleaseInfo[]> {
+    const rows = await this.readJson<Record<string, unknown>[]>(`/repos/${repo}/releases?per_page=${perPage}`, `the releases of ${repo}`);
+    return rows.map((r) => ({
+      tag: String(r["tag_name"] ?? ""),
+      name: String(r["name"] ?? ""),
+      date: String(r["published_at"] ?? r["created_at"] ?? ""),
+      draft: r["draft"] === true,
+      prerelease: r["prerelease"] === true,
+      url: String(r["html_url"] ?? ""),
+      body: typeof r["body"] === "string" ? (r["body"] as string) : "",
+    }));
+  }
+}
+
+export type RepoContents =
+  | { type: "file"; path: string; sha: string; size: number; encoding: string; content: string }
+  | { type: "dir"; entries: { path: string; type: string; size: number }[] }
+  | { type: "other"; entryType: string };
+
+export interface PullInfo {
+  number: number;
+  title: string;
+  body: string;
+  state: string;
+  merged: boolean;
+  mergedAt: string | null;
+  author: string;
+  base: string;
+  head: string;
+  url: string;
+  labels: string[];
+}
+
+export interface ReleaseInfo {
+  tag: string;
+  name: string;
+  date: string;
+  draft: boolean;
+  prerelease: boolean;
+  url: string;
+  body: string;
+}
+
+/** A GitHub read that failed in a way the model should hear about and work around (not found, no access). */
+export class GitHubReadError extends Error {
+  readonly status: number;
+  constructor(status: number, message: string) {
+    super(message);
+    this.name = "GitHubReadError";
+    this.status = status;
+  }
+}
+
+/** Maps a failed read to an error a person or the model can act on. */
+export function readError(status: number, headers: Headers, body: string, what: string): Error {
+  const remaining = headers.get("x-ratelimit-remaining");
+  const limited = status === 429 || (status === 403 && (remaining === "0" || /rate limit/i.test(body)));
+  if (limited) {
+    const retry = parseRetryAfter(headers.get("retry-after"));
+    const reset = Number(headers.get("x-ratelimit-reset"));
+    const when = retry ? `in ${retry} seconds` : Number.isFinite(reset) && reset > 0 ? `after ${new Date(reset * 1000).toISOString()}` : "later";
+    return new RateLimitError("github", retry, `GitHub rate limit reached while reading ${what}. Stop reading GitHub for this run; it resets ${when}.`);
+  }
+  if (status === 401) return new AuthError("github", 401, "auth github: 401 the GitHub token was refused. Renew GITHUB_TOKEN.");
+  if (status === 403) {
+    return new GitHubReadError(403, `GitHub refused access to ${what} (403). The token needs read-only Contents, Pull requests and Metadata access to this repo.`);
+  }
+  if (status === 404) {
+    return new GitHubReadError(404, `Not found: ${what}. The repo, path, ref or number does not exist, or the token cannot see this repo.`);
+  }
+  const detail = body.length > 200 ? `${body.slice(0, 200)}...` : body;
+  return new GitHubReadError(status, `GitHub answered ${status} for ${what}${detail ? `: ${detail}` : ""}.`);
 }
 
 function encodePath(path: string): string {

@@ -44,8 +44,8 @@ export function createRedactor(secrets: string[]): Redactor {
   return (value) => walk(value, 0);
 }
 
-/** Tools whose results are connector data (patches): never written to a log, whatever logs.content says. */
-export const UNLOGGED_TOOL_RESULTS: readonly string[] = Object.freeze(["github_commit", "github_compare"]);
+/** Tools whose results are connector data (patches, repo files): never written to a log, whatever logs.content says. */
+export const UNLOGGED_TOOL_RESULTS: readonly string[] = Object.freeze(["github_commit", "github_compare", "github_file", "github_tree", "github_pr", "github_releases"]);
 
 /** Messages as they may be logged: connector tool results replaced by their size. */
 export function loggableMessages(messages: Message[]): Message[] {
