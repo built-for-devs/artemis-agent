@@ -1,7 +1,7 @@
 // GitHub REST connector: reads for the change pipeline, polling and the repo.read tools, and
 // one outbound action (open a pull request with a file change) used only by carry-out.
-import { AuthError, parseRetryAfter, RateLimitError } from "../errors.ts";
-import { DEFAULT_TIMEOUT_MS, HttpError, requestJson, timedFetch, type FetchLike } from "./http.ts";
+import { AuthError, parseRetryAfter, RateLimitError, TimeoutError } from "../errors.ts";
+import { DEFAULT_TIMEOUT_MS, HttpError, requestJson, type FetchLike } from "./http.ts";
 
 const API = "https://api.github.com";
 
@@ -182,9 +182,17 @@ export class GitHubConnector {
    * AuthError (the token itself was refused, so the job pauses).
    */
   private async readJson<T>(path: string, what: string): Promise<T> {
-    const f = timedFetch(this.f ?? fetch, this.timeoutMs ?? DEFAULT_TIMEOUT_MS, "github");
-    const res = await f(`${API}${path}`, { method: "GET", headers: this.headers() });
-    const text = await res.text();
+    const timeoutMs = this.timeoutMs ?? DEFAULT_TIMEOUT_MS;
+    const timer = AbortSignal.timeout(timeoutMs);
+    let text: string;
+    let res: Response;
+    try {
+      res = await (this.f ?? fetch)(`${API}${path}`, { method: "GET", headers: this.headers(), signal: timer });
+      text = await readCappedText(res, READ_MAX_BYTES, what);
+    } catch (err) {
+      if (timer.aborted) throw new TimeoutError(`github timed out after ${timeoutMs} ms`);
+      throw err;
+    }
     if (res.ok) {
       try {
         return JSON.parse(text) as T;
@@ -216,13 +224,28 @@ export class GitHubConnector {
   }
 
   /**
-   * GET /repos/{o}/{r}/git/trees/{tree}: https://docs.github.com/en/rest/git/trees#get-a-tree
-   * tree is a ref or a tree SHA. recursive lists everything below it (GitHub may cut it short).
+   * The root tree SHA of a ref (branch, tag or commit, slashes allowed), from
+   * GET /repos/{o}/{r}/commits?sha=&per_page=1: https://docs.github.com/en/rest/commits/commits#list-commits
+   * The ref travels as a query parameter, so "release/1.0" needs no path tricks.
    */
-  async tree(repo: string, tree: string, recursive = true): Promise<{ truncated: boolean; entries: TreeEntry[] }> {
+  async treeShaOf(repo: string, ref: string): Promise<string> {
+    const rows = await this.readJson<{ commit?: { tree?: { sha?: string } } }[]>(
+      `/repos/${repo}/commits?${new URLSearchParams({ sha: ref, per_page: "1" }).toString()}`,
+      `${ref} in ${repo}`,
+    );
+    const sha = Array.isArray(rows) ? rows[0]?.commit?.tree?.sha : undefined;
+    if (!sha) throw new GitHubReadError(404, `Not found: ${ref} in ${repo}.`);
+    return sha;
+  }
+
+  /**
+   * GET /repos/{o}/{r}/git/trees/{tree_sha}: https://docs.github.com/en/rest/git/trees#get-a-tree
+   * recursive lists everything below the tree (GitHub may cut it short).
+   */
+  async tree(repo: string, treeSha: string, recursive = true): Promise<{ truncated: boolean; entries: TreeEntry[] }> {
     const r = await this.readJson<{ truncated?: boolean; tree?: { path: string; type: string; mode?: string; sha?: string; size?: number }[] }>(
-      `/repos/${repo}/git/trees/${encodePath(tree)}${recursive ? "?recursive=1" : ""}`,
-      `the file tree of ${repo} at ${tree}`,
+      `/repos/${repo}/git/trees/${encodeURIComponent(treeSha)}${recursive ? "?recursive=1" : ""}`,
+      `the file tree of ${repo}`,
     );
     return {
       truncated: r.truncated === true,
@@ -322,6 +345,34 @@ export interface ReleaseInfo {
   prerelease: boolean;
   url: string;
   body: string;
+}
+
+/** Largest GitHub response the read tools accept (a recursive tree of a very large repo can exceed it). */
+export const READ_MAX_BYTES = 16 * 1024 * 1024;
+
+/** The body as text, refusing more than max bytes (by Content-Length, then while reading). */
+async function readCappedText(res: Response, max: number, what: string): Promise<string> {
+  const tooBig = (): GitHubReadError => new GitHubReadError(res.status, `GitHub's answer for ${what} is larger than ${Math.round(max / 1024 / 1024)} MB; ask for less (a narrower path).`);
+  const declared = Number(res.headers.get("content-length"));
+  if (Number.isFinite(declared) && declared > max) {
+    await res.body?.cancel().catch(() => undefined);
+    throw tooBig();
+  }
+  if (!res.body) return "";
+  const reader = res.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    total += value.byteLength;
+    if (total > max) {
+      await reader.cancel().catch(() => undefined);
+      throw tooBig();
+    }
+    chunks.push(value);
+  }
+  return Buffer.concat(chunks).toString("utf8");
 }
 
 /** A GitHub read that failed in a way the model should hear about and work around (not found, no access). */

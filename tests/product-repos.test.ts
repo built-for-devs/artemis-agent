@@ -26,6 +26,10 @@ function github(routes: Route[]) {
       const res = r(url);
       if (res) return res;
     }
+    // A ref resolves to a root tree named like the ref (tests key their trees by it).
+    if (/^\/repos\/acme\/product\/commits$/.test(url.pathname) && url.searchParams.get("sha")) {
+      return Response.json([{ sha: "c0", commit: { tree: { sha: url.searchParams.get("sha") } } }]);
+    }
     return Response.json({ message: "Not Found" }, { status: 404 });
   };
   return { fetch, urls };
@@ -255,9 +259,10 @@ describe("repo.read tools", () => {
     expect(missing).toMatchObject({ isError: true });
     expect(missing.output).toMatch(/^Not found: missing\.md in acme\/product/);
     expect((await out("private.md")).output).toMatch(/GitHub refused access .*403.*Contents, Pull requests and Metadata/);
-    expect((await out("limited.md")).output).toMatch(/rate limit reached.*resets after 2026-12-04T12:00:00\.000Z/);
-    expect((await out("slow.md")).output).toMatch(/rate limit reached.*in 60 seconds/);
     expect((await out("boom.md")).output).toMatch(/GitHub answered 502/);
+    expect((await out("limited.md")).output).toMatch(/rate limit reached.*resets after 2026-12-04T12:00:00\.000Z/);
+    const again = await registry(fetch);
+    expect((await again.execute(call("github_file", { repo: "acme/product", path: "slow.md" }))).output).toMatch(/rate limit reached.*in 60 seconds/);
   });
 
   it("a refused token (401) still fails the run as an auth failure", async () => {

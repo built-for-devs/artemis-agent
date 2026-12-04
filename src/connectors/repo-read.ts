@@ -48,8 +48,11 @@ Only the repos in product.repos, watch.repos and watch.siteRepos can be read. Ev
 /** Git's file mode for a symbolic link. */
 const SYMLINK_MODE = "120000";
 
-const SECRET_NAME = /^(\.env.*|id_(rsa|dsa|ecdsa|ed25519).*|\.npmrc|\.pypirc|\.netrc)$/i;
-const SECRET_EXT = /\.(pem|key|p12|pfx)$/i;
+const SECRET_NAME =
+  /^(\.env.*|id_(rsa|dsa|ecdsa|ed25519).*|\.npmrc|\.pypirc|\.netrc|\.htpasswd|\.git-credentials|secrets\.ya?ml|.*service[-_]?account.*\.json|.*\.tfstate(\..*)?|.*\.tfvars(\.json)?)$/i;
+const SECRET_EXT = /\.(pem|key|p12|pfx|keystore|jks)$/i;
+/** Secrets files known by their folder too. */
+const SECRET_PATHS = /(^|\/)(\.aws\/(credentials|config)|\.docker\/config\.json)$/i;
 const BINARY_EXT =
   /\.(png|jpe?g|gif|webp|bmp|ico|icns|tiff?|psd|pdf|zip|gz|tgz|bz2|xz|7z|rar|tar|jar|war|woff2?|ttf|otf|eot|mp[34]|m4a|mov|avi|webm|wav|ogg|flac|exe|dll|so|dylib|bin|o|a|wasm|class|pyc|db|sqlite|lockb)$/i;
 
@@ -68,7 +71,7 @@ export function refusedPathReason(path: string): string | null {
   const parts = path.split("/");
   if (parts.some((p) => p.toLowerCase() === ".github")) return `${path} is under .github/, which the agent never reads`;
   const name = parts[parts.length - 1] ?? "";
-  if (SECRET_NAME.test(name) || SECRET_EXT.test(name)) return `${path} looks like a secrets file, which the agent never reads`;
+  if (SECRET_NAME.test(name) || SECRET_EXT.test(name) || SECRET_PATHS.test(path)) return `${path} looks like a secrets file, which the agent never reads`;
   return null;
 }
 
@@ -134,6 +137,21 @@ function redactFields<T extends object>(redact: RepoRedact, row: T, fields: (key
     out[f as string] = r.text;
   }
   return { row: out as T, count };
+}
+
+/** Longest name (path, branch, label, author, tag) the model sees. */
+export const NAME_CAP = 300;
+
+/** A repo-derived name, credentials stripped and cut at NAME_CAP. Counts into tally. */
+function cleanName(redact: RepoRedact, value: string, tally: { count: number }): string {
+  const r = redact(value);
+  tally.count += r.count;
+  return r.text.length > NAME_CAP ? `${r.text.slice(0, NAME_CAP)}[cut]` : r.text;
+}
+
+/** The source and untrusted marker every repo tool result carries. */
+export function repoLabel(repo: string): { source: string; untrusted: string } {
+  return label(repo);
 }
 
 const redactedNote = (count: number): Record<string, unknown> => (count > 0 ? { secrets_redacted: count } : {});
@@ -211,8 +229,8 @@ export async function readRepoFile(deps: RepoReadDeps, repo: string, rawPath: st
  * The tree SHA of a folder, walking one level at a time from the ref, so a recursive listing
  * GitHub cut short can't hide it. Throws a 404 only when a complete listing lacks the folder.
  */
-async function folderSha(gh: GitHubConnector, repo: string, ref: string, path: string): Promise<string> {
-  let tree = ref;
+async function folderSha(gh: GitHubConnector, repo: string, rootTree: string, ref: string, path: string): Promise<string> {
+  let tree = rootTree;
   let walked = "";
   for (const part of path.split("/")) {
     const level = await gh.tree(repo, tree, false);
@@ -237,27 +255,43 @@ export async function listRepoTree(deps: RepoReadDeps, repo: string, rawPath?: s
   const path = normalizeRepoPath(rawPath ?? "");
   if (path) assertReadablePath(path);
   const at = await refOrDefault(gh, repo, ref);
-  const tree = await gh.tree(repo, path ? await folderSha(gh, repo, at, path) : at, true);
+  const root = await gh.treeShaOf(repo, at);
+  const tree = await gh.tree(repo, path ? await folderSha(gh, repo, root, at, path) : root, true);
   const prefix = path ? `${path}/` : "";
-  const all = tree.entries.map((e) => ({ ...e, path: `${prefix}${e.path}` }));
-  const under = all.filter((e) => refusedPathReason(e.path) === null);
-  const hidden = all.length - under.length;
-  const entries = fitList(
-    under.map((e) => ({ path: e.path, type: entryType(e), ...(typeof e.size === "number" ? { size: e.size } : {}) })),
-    TREE_ENTRY_CAP,
-    LIST_JSON_BUDGET,
-  );
-  const truncated = entries.length < under.length || tree.truncated;
+  const tally = { count: 0 };
+  const entries: { path: string; type: string; size?: number }[] = [];
+  let total = 0;
+  let hidden = 0;
+  let used = 2;
+  let full = false;
+  for (const e of tree.entries) {
+    const fullPath = `${prefix}${e.path}`;
+    if (refusedPathReason(fullPath) !== null) {
+      hidden += 1;
+      continue;
+    }
+    total += 1;
+    if (full) continue;
+    const entry = { path: cleanName(deps.redact, fullPath, tally), type: entryType(e), ...(typeof e.size === "number" ? { size: e.size } : {}) };
+    used += jsonLength(entry) + 1;
+    if (entries.length >= TREE_ENTRY_CAP || used > LIST_JSON_BUDGET) {
+      full = true;
+      continue;
+    }
+    entries.push(entry);
+  }
+  const truncated = entries.length < total || tree.truncated;
   return fitResult({
     ...label(repo),
     repo,
     path: path || "/",
     ref: at,
-    total: under.length,
+    total,
     entries,
     truncated,
     ...(truncated ? { note: `Showing ${entries.length} entries${tree.truncated ? "; GitHub also cut the tree short" : ""}. Narrow it with path.` } : {}),
     ...(hidden > 0 ? { hidden: `${hidden} entries under .github/ or secrets files are not listed` } : {}),
+    ...redactedNote(tally.count),
   });
 }
 
@@ -266,24 +300,25 @@ export async function readPullRequest(deps: RepoReadDeps, repo: string, number: 
   const { gh, redact } = deps;
   if (!Number.isInteger(number) || number < 1) throw new Error("number must be a pull request number, 1 or more");
   const raw = await gh.pull(repo, number);
-  const { row: pr, count } = redactFields(redact, raw, ["title", "body"]);
+  const { row: pr, count: textCount } = redactFields(redact, raw, ["title", "body"]);
+  const tally = { count: textCount };
   const { files, more } = await gh.pullFiles(repo, number, PR_FILES_CAP);
   const body = fitText(pr.body, PR_BODY_CAP, PR_BODY_CAP * 2);
-  const readable = files.filter((f) => refusedPathReason(f.path) === null);
+  const readable = files.filter((f) => refusedPathReason(f.path) === null).map((f) => ({ ...f, path: cleanName(redact, f.path, tally) }));
   const shown = fitList(readable, PR_FILES_CAP, LIST_JSON_BUDGET);
   const omitted = readable.length - shown.length;
   return fitResult({
     ...label(repo),
     repo,
     number: pr.number,
-    title: pr.title,
+    title: cleanName(redact, pr.title, tally),
     state: pr.state,
     merged: pr.merged,
     merged_at: pr.mergedAt,
-    author: pr.author,
-    base: pr.base,
-    head: pr.head,
-    labels: pr.labels,
+    author: cleanName(redact, pr.author, tally),
+    base: cleanName(redact, pr.base, tally),
+    head: cleanName(redact, pr.head, tally),
+    labels: pr.labels.slice(0, 50).map((l) => cleanName(redact, l, tally)),
     url: pr.url,
     body: body.text,
     body_truncated: body.truncated,
@@ -291,7 +326,7 @@ export async function readPullRequest(deps: RepoReadDeps, repo: string, number: 
     files_truncated: more || omitted > 0,
     ...(omitted > 0 ? { files_omitted: omitted } : {}),
     ...(readable.length < files.length ? { hidden: `${files.length - readable.length} changed files under .github/ or secrets files are not listed` } : {}),
-    ...redactedNote(count),
+    ...redactedNote(tally.count),
   });
 }
 
@@ -310,22 +345,33 @@ export async function listReleases(deps: RepoReadDeps, repo: string, limit?: num
   let count = 0;
   const each = Math.floor(RELEASES_JSON_BUDGET / n);
   const releases = published.slice(0, n).map((raw) => {
-    const red = redactFields(redact, raw, ["name", "body"]);
-    count += red.count;
-    const body = fitText(red.row.body, RELEASE_BODY_CAP, Math.min(each - 200, RELEASE_BODY_CAP * 2));
-    return { tag: red.row.tag, name: red.row.name, date: red.row.date, prerelease: red.row.prerelease, url: red.row.url, body: body.text, body_truncated: body.truncated };
+    const red = redactFields(redact, raw, ["body"]);
+    const tally = { count: red.count };
+    const body = fitText(red.row.body, RELEASE_BODY_CAP, Math.min(each - 1_000, RELEASE_BODY_CAP * 2));
+    const tag = cleanName(redact, red.row.tag, tally);
+    const name = cleanName(redact, red.row.name, tally);
+    count += tally.count;
+    return { tag, name, date: red.row.date, prerelease: red.row.prerelease, url: red.row.url, body: body.text, body_truncated: body.truncated };
   });
   return fitResult({ ...label(repo), repo, releases, ...redactedNote(count) });
 }
 
-/** A commit or compare file as the model sees it: refused paths lose their patch, every patch is redacted. */
-export function guardPatchFile<T extends { filename: string; patch?: string; previous_filename?: string }>(redact: RepoRedact, file: T): T & { patch_refused?: string; secrets_redacted?: number } {
-  const reason = refusedPathReason(file.filename) ?? (file.previous_filename ? refusedPathReason(file.previous_filename) : null);
-  if (reason) {
+/** A commit or compare file as the model sees it: names cleaned, refused paths lose their patch, every patch is redacted. */
+export function guardPatchFile<T extends { filename: string; patch?: string; previous_filename?: string }>(
+  redact: RepoRedact,
+  file: T,
+): T & { patch_refused?: string; secrets_redacted?: number } {
+  const tally = { count: 0 };
+  const refused = refusedPathReason(file.filename) !== null || (file.previous_filename ? refusedPathReason(file.previous_filename) !== null : false);
+  const names = {
+    filename: cleanName(redact, file.filename, tally),
+    ...(file.previous_filename ? { previous_filename: cleanName(redact, file.previous_filename, tally) } : {}),
+  };
+  if (refused) {
     const { patch: _patch, ...rest } = file;
-    return { ...(rest as T), patch_refused: `${reason}; its patch is not shown` };
+    return { ...(rest as T), ...names, patch_refused: "under .github/ or a secrets file, which the agent never reads; its patch is not shown", ...(tally.count > 0 ? { secrets_redacted: tally.count } : {}) };
   }
-  if (!file.patch) return file;
-  const { text, count } = redact(file.patch);
-  return { ...file, patch: text, ...(count > 0 ? { secrets_redacted: count } : {}) };
+  const patch = file.patch ? redact(file.patch) : undefined;
+  const count = tally.count + (patch?.count ?? 0);
+  return { ...file, ...names, ...(patch ? { patch: patch.text } : {}), ...(count > 0 ? { secrets_redacted: count } : {}) };
 }

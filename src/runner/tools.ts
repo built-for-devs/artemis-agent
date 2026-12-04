@@ -6,8 +6,9 @@ import type { Gateway } from "../gateway/index.ts";
 import { TREG_DEFAULT_MAX_COST_USD, TregClient } from "../adapters/treg/index.ts";
 import type { ArtemisConfig } from "../config.ts";
 import { GitHubConnector } from "../connectors/github.ts";
-import { guardPatchFile, listReleases, listRepoTree, readPullRequest, readRepoFile, REPO_TOOLS_NOTE, type RepoReadDeps } from "../connectors/repo-read.ts";
+import { guardPatchFile, repoLabel, listReleases, listRepoTree, readPullRequest, readRepoFile, REPO_TOOLS_NOTE, type RepoReadDeps } from "../connectors/repo-read.ts";
 import { createRepoRedactor } from "../connectors/repo-redact.ts";
+import { RateLimitError } from "../errors.ts";
 import { assertReadableRepo, assertRef } from "../connectors/repos.ts";
 import type { FetchLike } from "../connectors/http.ts";
 import { errorMessage } from "../errors.ts";
@@ -16,6 +17,7 @@ import type { QuiverClient } from "../quiver/client.ts";
 import { QUIVER_SCOPES, quiverToolsForScopes, READ_TOOLS } from "../quiver/tools.ts";
 import type { Skill, SkillSource } from "../skills/loader.ts";
 import type { RunLog } from "../telemetry/logger.ts";
+import { REPO_RUN_MAX_USER_AGENT, repoRunUrlCheck } from "./page-policy.ts";
 import { safeFetch, type SafeFetchDeps } from "./safe-fetch.ts";
 
 export const FinishSchema = z.object({
@@ -278,17 +280,18 @@ export async function buildRegistry(opts: RegistryOptions): Promise<ToolRegistry
     const config = opts.config;
     // Repo text goes to the model provider: credentials in it are stripped first.
     const redact = createRepoRedactor(config);
+    const stop = repoReadStop();
     reg.add(
       {
         name: "github_commit",
         description: "Read one commit of a watched repo: message and changed files with patches (long patches are cut).",
         inputSchema: { type: "object", properties: { repo: { type: "string" }, sha: { type: "string" } }, required: ["repo", "sha"] },
       },
-      async (input) => {
+      stop(async (input) => {
         const repo = assertReadableRepo(config, String(input["repo"] ?? ""));
         const commit = await gh.getCommit(repo, assertRef(String(input["sha"] ?? "")));
-        return { ...commit, message: redact(commit.message).text, files: commit.files.map((f) => cutPatch(guardPatchFile(redact, f))) };
-      },
+        return { ...repoLabel(repo), ...commit, message: redact(commit.message).text, files: commit.files.map((f) => cutPatch(guardPatchFile(redact, f))) };
+      }),
     );
     reg.add(
       {
@@ -300,24 +303,30 @@ export async function buildRegistry(opts: RegistryOptions): Promise<ToolRegistry
           required: ["repo", "base", "head"],
         },
       },
-      async (input) => {
+      stop(async (input) => {
         const repo = assertReadableRepo(config, String(input["repo"] ?? ""));
         const cmp = await gh.compare(repo, assertRef(String(input["base"] ?? "")), assertRef(String(input["head"] ?? "")));
-        return { ...cmp, files: cmp.files.map((f) => cutPatch(guardPatchFile(redact, f))) };
-      },
+        return { ...repoLabel(repo), ...cmp, files: cmp.files.map((f) => cutPatch(guardPatchFile(redact, f))) };
+      }),
     );
-    addRepoReadTools(reg, { gh, redact }, config);
+    addRepoReadTools(reg, { gh, redact }, config, stop);
   }
 
   if (opts.scopes.includes("browser.read")) {
-    const pageDeps = opts.page ?? {};
+    // A run that can read repos fetches only the client's own sites (see page-policy.ts).
+    const repoRun = opts.scopes.includes("repo.read");
+    const pageDeps: SafeFetchDeps = repoRun ? { ...(opts.page ?? {}), allowUrl: repoRunUrlCheck(opts.config.product.sites) } : (opts.page ?? {});
     reg.add(
       {
         name: "fetch_page",
         description: "GET a public URL the way an AI crawler does (no JavaScript). Returns status, headers and up to 60,000 characters of body.",
         inputSchema: { type: "object", properties: { url: { type: "string" }, user_agent: { type: "string" } }, required: ["url"] },
       },
-      async (input) => fetchPage(String(input["url"]), input["user_agent"] ? String(input["user_agent"]) : undefined, pageDeps),
+      async (input) => {
+        const agent = input["user_agent"] ? String(input["user_agent"]) : undefined;
+        if (repoRun && agent && agent.length > REPO_RUN_MAX_USER_AGENT) throw new Error(`user_agent is longer than ${REPO_RUN_MAX_USER_AGENT} characters.`);
+        return fetchPage(String(input["url"]), agent, pageDeps);
+      },
     );
   }
   return reg;
@@ -329,7 +338,27 @@ const REF_PROP = { type: "string", description: "branch, tag or commit SHA; the 
 const REPO_TOOL_MAX_CHARS = 64_000;
 
 /** github_file, github_tree, github_pr and github_releases: read-only, product and watched repos only. */
-function addRepoReadTools(reg: ToolRegistry, deps: RepoReadDeps, config: ArtemisConfig): void {
+/**
+ * Wraps repo tool handlers so the first GitHub rate limit stops repo reading for the run:
+ * later calls fail at once without calling GitHub, so the model can't keep retrying.
+ */
+function repoReadStop(): (h: Handler) => Handler {
+  let stopped: string | undefined;
+  return (h) => async (input) => {
+    if (stopped) throw new Error(stopped);
+    try {
+      return await h(input);
+    } catch (err) {
+      if (err instanceof RateLimitError && err.service === "github") {
+        stopped = `Repo reading is stopped for this run: ${err.message} Finish with what you have.`;
+        throw new Error(stopped);
+      }
+      throw err;
+    }
+  };
+}
+
+function addRepoReadTools(reg: ToolRegistry, deps: RepoReadDeps, config: ArtemisConfig, stop: (h: Handler) => Handler): void {
   const repoOf = (input: Record<string, unknown>): string => assertReadableRepo(config, String(input["repo"] ?? ""));
   const opt = (v: unknown): string | undefined => (v === undefined || v === null || v === "" ? undefined : String(v));
   const cap = { maxChars: REPO_TOOL_MAX_CHARS };
@@ -344,7 +373,7 @@ function addRepoReadTools(reg: ToolRegistry, deps: RepoReadDeps, config: Artemis
         required: ["repo", "path"],
       },
     },
-    async (input) => readRepoFile(deps, repoOf(input), String(input["path"] ?? ""), opt(input["ref"]), input["offset"] === undefined ? 0 : Number(input["offset"])),
+    stop(async (input) => readRepoFile(deps, repoOf(input), String(input["path"] ?? ""), opt(input["ref"]), input["offset"] === undefined ? 0 : Number(input["offset"]))),
     cap,
   );
   reg.add(
@@ -353,7 +382,7 @@ function addRepoReadTools(reg: ToolRegistry, deps: RepoReadDeps, config: Artemis
       description: "List files and folders in a product or watched repo, under path or the whole repo (the repo adapter's read operation for a directory). Returns path, type and size, up to 500 entries.",
       inputSchema: { type: "object", properties: { repo: REPO_PROP, path: { type: "string" }, ref: REF_PROP }, required: ["repo"] },
     },
-    async (input) => listRepoTree(deps, repoOf(input), opt(input["path"]), opt(input["ref"])),
+    stop(async (input) => listRepoTree(deps, repoOf(input), opt(input["path"]), opt(input["ref"]))),
     cap,
   );
   reg.add(
@@ -362,7 +391,7 @@ function addRepoReadTools(reg: ToolRegistry, deps: RepoReadDeps, config: Artemis
       description: "Read one pull request of a product or watched repo (the repo adapter's pr operation): title, body, labels, state, merged, base and head, and changed file names without patches.",
       inputSchema: { type: "object", properties: { repo: REPO_PROP, number: { type: "integer" } }, required: ["repo", "number"] },
     },
-    async (input) => readPullRequest(deps, repoOf(input), Number(input["number"])),
+    stop(async (input) => readPullRequest(deps, repoOf(input), Number(input["number"]))),
     cap,
   );
   reg.add(
@@ -371,7 +400,7 @@ function addRepoReadTools(reg: ToolRegistry, deps: RepoReadDeps, config: Artemis
       description: "List recent published releases of a product or watched repo, newest first: tag, name, date and release notes (cut at 2,000 characters each).",
       inputSchema: { type: "object", properties: { repo: REPO_PROP, limit: { type: "integer", description: "1 to 20, default 5" } }, required: ["repo"] },
     },
-    async (input) => listReleases(deps, repoOf(input), input["limit"] === undefined ? undefined : Number(input["limit"])),
+    stop(async (input) => listReleases(deps, repoOf(input), input["limit"] === undefined ? undefined : Number(input["limit"]))),
     cap,
   );
   reg.notes.push(REPO_TOOLS_NOTE);

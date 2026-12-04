@@ -175,6 +175,8 @@ export interface SafeFetchDeps {
   timeoutMs?: number;
   maxBytes?: number;
   maxRedirects?: number;
+  /** Extra check on every URL before it is requested, redirects included; throws to refuse. */
+  allowUrl?: (url: URL) => void;
 }
 
 export interface SafeFetchResult {
@@ -249,6 +251,7 @@ export async function safeFetch(raw: string, init: { headers: Record<string, str
   const run = async (): Promise<SafeFetchResult> => {
     let url = checkUrl(raw);
     for (let hop = 0; ; hop += 1) {
+      deps.allowUrl?.(url);
       const { address, family } = await pin(url, resolve);
       const res = await transport({ url, address, family, headers: init.headers, signal: controller.signal });
       const headers = flatHeaders(res.headers);
