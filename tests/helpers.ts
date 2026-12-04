@@ -113,3 +113,28 @@ export async function fakeQuiver(opts: FakeQuiverOptions = {}, ws: Workspace = w
 export function fixedNow(iso = "2026-11-27T10:00:00.000Z"): () => Date {
   return () => new Date(iso);
 }
+
+/** Model providers' models-list endpoints, which doctor calls to test each key. */
+const MODEL_LIST_URLS = ["https://api.anthropic.com/v1/models", "https://api.openai.com/v1/models", "https://generativelanguage.googleapis.com/v1beta/models", "https://openrouter.ai/api/v1/key"];
+
+/**
+ * A fetch for doctor tests: models-list calls answer `modelStatus` (200 by default), anything
+ * else goes to `rest` (which defaults to a 404). No test reaches a live service.
+ */
+export function doctorFetch(rest: (url: string, init?: RequestInit) => Promise<Response> = async () => new Response("not found", { status: 404 }), modelStatus = 200) {
+  const calls: string[] = [];
+  const fn = async (url: string, init?: RequestInit): Promise<Response> => {
+    calls.push(url);
+    if (MODEL_LIST_URLS.some((u) => url.startsWith(u))) return modelStatus === 200 ? Response.json({ data: [] }) : new Response("invalid x-api-key", { status: modelStatus });
+    return rest(url, init);
+  };
+  return Object.assign(fn, { calls });
+}
+
+/** Tools Quiver hides from an Agent MCP key (besides settings, delete and archive tools). */
+export const AGENT_HIDDEN_TOOLS = ["apply_context_update", "action_proposal", "restore_context_version", "answer_decision", "remember"];
+
+/** The fake Quiver as an Agent MCP key sees it: the person-only tools are not listed. */
+export async function agentQuiver(opts: FakeQuiverOptions = {}, ws: Workspace = workspace()) {
+  return fakeQuiver(opts, { ...ws, settings: { ...ws.settings, agentKey: true, removeTools: [...(ws.settings.removeTools ?? []), ...AGENT_HIDDEN_TOOLS] } });
+}

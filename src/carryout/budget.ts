@@ -21,7 +21,14 @@ export function completionMs(callTimeoutMs: number): number {
 }
 
 /** One attempt of the item's own work, without its completion. */
-export function attemptMs(plan: CarryPlan, opts: { callTimeoutMs: number; rerunMs: (skill: string) => number }): number {
+export interface Estimates {
+  callTimeoutMs: number;
+  rerunMs: (skill: string) => number;
+  /** A job's timeout, for a retried job (defaults to rerunMs's default). */
+  jobMs?: (job: string) => number;
+}
+
+export function attemptMs(plan: CarryPlan, opts: Estimates): number {
   switch (plan.kind) {
     case "outbound":
       return (3 + connectorCalls(plan)) * opts.callTimeoutMs;
@@ -29,6 +36,12 @@ export function attemptMs(plan: CarryPlan, opts: { callTimeoutMs: number; rerunM
       return opts.rerunMs(plan.skill);
     case "resume_job":
       return opts.callTimeoutMs;
+    case "retry_job":
+      // list_runs, last_seen and mark_seen. Each job's run is checked against the time left
+      // before it starts, so a long job never blocks the decisions after it.
+      return 3 * opts.callTimeoutMs;
+    case "pause_job":
+      return 2 * opts.callTimeoutMs;
     case "report_bug":
       // get_context, the tool list and report_bug itself.
       return 3 * opts.callTimeoutMs;
@@ -38,6 +51,6 @@ export function attemptMs(plan: CarryPlan, opts: { callTimeoutMs: number; rerunM
   }
 }
 
-export function worstCaseMs(plan: CarryPlan, opts: { callTimeoutMs: number; rerunMs: (skill: string) => number }): number {
+export function worstCaseMs(plan: CarryPlan, opts: Estimates): number {
   return attemptMs(plan, opts) + completionMs(opts.callTimeoutMs);
 }

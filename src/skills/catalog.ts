@@ -123,12 +123,15 @@ export class Catalog {
       for (const name of this.names(k)) {
         const f = this.read(k, name);
         if (filter && !`${name} ${f.description}`.toLowerCase().includes(filter)) continue;
-        const adapters = k === "skill" ? parseContract(f.metadata).adapters.map((a) => a.name) : [];
+        const contract = k === "skill" ? parseContract(f.metadata) : null;
+        const adapters = contract ? contract.adapters.map((a) => a.name) : [];
         skills.push({
           name,
           kind: k,
           description: f.description,
-          output_type: k === "skill" ? parseContract(f.metadata).outputType : null,
+          output_type: contract ? contract.outputType : null,
+          // The context sections the skill reads (artemis-reads), so doctor can warn on empty ones.
+          ...(contract ? { reads: contract.reads } : {}),
           adapters,
           needs_connector: adapters.filter((a) => !configured.has(normCategory(a))),
           installed: false,

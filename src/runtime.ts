@@ -12,6 +12,7 @@ import { ConfigError, errorMessage, SkillLoadError } from "./errors.ts";
 import { Gateway, type AdapterFactory } from "./gateway/index.ts";
 import { createRedactor } from "./gateway/redact.ts";
 import type { JobDefinition } from "./job.ts";
+import { vercelFunctionLimitSec, vercelMinIntervalMinutes } from "./hosts/vercel/limits.ts";
 import { jobsDirFor, loadJobs } from "./jobs.ts";
 import { formatRunNotification, postWebhook } from "./notify/index.ts";
 import { QuiverClient } from "./quiver/client.ts";
@@ -91,10 +92,26 @@ export function rerunSkillJobName(decisionId: string): string {
   return `carryout-rerun-${slug || "decision"}`.slice(0, 64).replace(/-+$/, "");
 }
 
-/** The cycle's time budget: what the host lets one invocation run (the lock covers it). */
+/** Quiver holds a runner run's lock this long past its timeout. */
+const LOCK_GRACE_SEC = 300;
+/** Slack between one cycle's lock running out and the next cycle starting. */
+const CYCLE_SLACK_SEC = 60;
+/** The least a cycle can do useful work in (Vercel Hobby's limit); a short interval never goes below it. */
+const MIN_CARRYOUT_SEC = 300;
+
+/**
+ * The cycle's time budget: what the host lets one invocation run (the lock covers it), and
+ * short enough that the lock (timeout plus five minutes) is gone before the next cycle starts,
+ * so a cycle that died never blocks the one after it.
+ */
 export function carryoutTimeoutSec(config: ArtemisConfig): number {
-  if (config.host === "vercel") return config.vercel.plan === "pro" ? 800 : 300;
-  return 900; // Netlify background functions stop at 15 minutes; local and Railway use the same budget.
+  // Netlify background functions stop at 15 minutes; local and Railway use the same budget.
+  const host = config.host === "vercel" ? vercelFunctionLimitSec(config.vercel.plan) : 900;
+  // Vercel runs schedules no more often than the plan allows (Hobby: every 15 minutes).
+  const everyMinutes = config.host === "vercel" ? Math.max(config.carryout.everyMinutes, vercelMinIntervalMinutes(config.vercel.plan)) : config.carryout.everyMinutes;
+  const cycle = everyMinutes * 60 - LOCK_GRACE_SEC - CYCLE_SLACK_SEC;
+  // An interval too short for that leaves overlapping cycles refused as "locked", which is harmless.
+  return Math.min(host, Math.max(MIN_CARRYOUT_SEC, cycle));
 }
 
 /** Connector results by decision id, kept for the life of the process (Railway, a local daemon). */
@@ -188,6 +205,25 @@ export async function runCarryoutCycle(config: ArtemisConfig, deps: RuntimeDeps 
         deadline: new Date(deadline),
         results: deps.results ?? carriedOut,
         rerunMs: (skill) => ([...jobs.values()].find((j) => j.skill === skill)?.timeoutSec ?? 600) * 1000,
+        jobMs: (name) => (jobs.get(name)?.timeoutSec ?? 600) * 1000,
+        runJob: async (name, replay) => {
+          // A failed run's "Retry now": the job's own run (its lock, its cost), forced past the
+          // once-a-day rule, with the failed run's event and audience. It counts what this cycle
+          // has spent but not yet recorded toward the day cap, and this cycle counts what it spent.
+          const job = jobs.get(name);
+          if (!job) throw new ConfigError(`no job named ${name} in this agent's jobs folder`);
+          try {
+            const out = await runJob(
+              { job, force: true, ...(replay.inputs ? { inputs: replay.inputs } : {}), ...(replay.audience ? { audience: replay.audience } : {}) },
+              { config, quiver, ...passDeps(deps), extraDaySpendUsd: gateway.costUsd },
+            );
+            gateway.addDaySpend(out.costUsd);
+            const nothingNew = out.status === "done" && out.finding?.headline === "0 new" ? out.finding.line : undefined;
+            return { status: out.status, ...(out.reason ? { reason: out.reason } : {}), ...(nothingNew ? { nothingNew } : {}) };
+          } finally {
+            quiver.setWaitGuard(waitGuard);
+          }
+        },
         span: (name, attrs, fn) => tel.span(name, attrs, () => fn()),
         reportBug: async (report) => {
           const res = await bugs.send(report);
@@ -248,20 +284,21 @@ export async function runCarryoutCycle(config: ArtemisConfig, deps: RuntimeDeps 
         line: `${summary.declined.length} declined, ${summary.deferred.length + summary.left.length} left answered for the next cycle, ${summary.failed.length} failed${summary.stopped ? `; stopped: ${summary.stopped}` : ""}.`,
         produced: summary.newDecisions.map((id) => ({ kind: "decision" as const, id })),
         costUsd: gateway.costUsd,
+        usage: gateway.usage,
       }));
       if (summary.failed.length > 0) {
         const ok = await postWebhook(config.notify.webhook, formatRunNotification(CARRYOUT_JOB, "done", finding), deps.fetch, config.http.timeoutMs);
         if (ok) finding.delivered.push("webhook");
       }
-      await quiver.runFinished({ runId: started.runId, status: "done", costUsd: gateway.costUsd, summary: finding, decisionsCreated: summary.newDecisions.length + asked });
+      await quiver.runFinished({ runId: started.runId, status: "done", costUsd: gateway.costUsd, summary: finding, decisionsCreated: summary.newDecisions.length + asked, usage: gateway.usage });
       await end("done");
       return { status: "done", summary };
     } catch (err) {
       bugs.capture({ source: "run_failed", step: "carryout", error: err, job: CARRYOUT_JOB });
       const error = errorMessage(err);
-      const { finding, asked } = await withBugs(buildFinding({ headline: "0 carried out", line: `Carry-out failed: ${error}.`, costUsd: gateway.costUsd, failedStep: "carryout" }));
+      const { finding, asked } = await withBugs(buildFinding({ headline: "0 carried out", line: `Carry-out failed: ${error}.`, costUsd: gateway.costUsd, failedStep: "carryout", usage: gateway.usage }));
       await quiver
-        .runFinished({ runId: started.runId, status: "failed", costUsd: gateway.costUsd, summary: finding, failedStep: "carryout", error, decisionsCreated: asked })
+        .runFinished({ runId: started.runId, status: "failed", costUsd: gateway.costUsd, summary: finding, failedStep: "carryout", error, decisionsCreated: asked, usage: gateway.usage })
         .catch(() => undefined);
       await end("failed");
       return { status: "failed", reason: error };
