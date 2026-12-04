@@ -180,8 +180,10 @@ class Cycle {
           continue;
         }
         if (!(await this.item(d, plan))) {
-          this.leave(answered.slice(i), this.summary.stopped ?? "stopped");
-          return;
+          // The spend cap stops what needs a model, not the short items: leave the reruns still
+          // to come and carry on. Anything else that needs a model meets the cap itself.
+          this.leave(answered.slice(i).filter(isRerun), this.summary.stopped ?? "stopped");
+          answered.splice(i + 1, answered.length, ...answered.slice(i + 1).filter((x) => !isRerun(x)));
         }
         continue;
       }
@@ -251,7 +253,7 @@ class Cycle {
   }
 
   /**
-   * A rerun skipped for lack of time is counted (a seen marker per skip). The third skip says,
+   * A rerun skipped for lack of time is counted (a seen marker per skip). The third skip (not necessarily in a row) says,
    * once, that it is waiting for a quieter cycle and how to run it by hand.
    */
   private async skipped(d: Decision, job: string): Promise<void> {
@@ -267,7 +269,7 @@ class Cycle {
     const next = keys.find((k) => !seen.includes(k));
     if (!next) return;
     await this.deps.quiver.markSeen(source, [next]).catch((err: unknown) => this.deps.log?.event("carryout.mark_failed", { decision_id: d.id, error: errorMessage(err) }, "warn"));
-    if (next === "skip3") await this.sayOnce(d, "waiting", `${job} is waiting for a quieter cycle: it was skipped for lack of time 3 cycles in a row. Run it by hand with npm run run -- ${job} --force.`);
+    if (next === "skip3") await this.sayOnce(d, "waiting", `${job} is waiting for a quieter cycle: it was skipped for lack of time in 3 cycles. Run it by hand with npm run run -- ${job} --force.`);
   }
 
   /** A rerun of a skill no job here runs: its timeout is unknown, so it is left answered with one comment, never closed. */

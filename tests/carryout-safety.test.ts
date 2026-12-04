@@ -174,6 +174,34 @@ describe("carry-out spend cap", () => {
   });
 });
 
+describe("a rerun that hits the spend cap", () => {
+  it("leaves the other reruns but does not block the short items: an approved post is still delivered", async () => {
+    const { fake, client } = await fakeQuiver({ now: fixedNow() });
+    const post = await client.createDecision({ type: "yes_no", question: "Post?", idempotency_key: "p", created_by: "artemis:social", action: { skill: "social", params: sealPayload({ connector: "x", op: "post", text: "hello" }) } });
+    fake.answer(post, { choice: "yes" }, "2026-11-27T08:00:00Z");
+    const ack = await client.createDecision({ type: "yes_no", question: "Noted?", idempotency_key: "a", created_by: "artemis:x", action: { skill: "artemis:acknowledge", params: {} } });
+    fake.answer(ack, { choice: "yes" }, "2026-11-27T08:30:00Z");
+    const reruns: string[] = [];
+    for (const i of [0, 1]) {
+      const id = await client.createDecision({ type: "answer", question: `Q${i}?`, idempotency_key: `r${i}`, created_by: "artemis:content-draft", action: { skill: "content-draft", params: {} } });
+      fake.answer(id, { text: "go" }, `2026-11-27T09:0${i}:00Z`);
+      reruns.push(id);
+    }
+    const rerunSkill = vi.fn(async () => {
+      throw Object.assign(new Error("step failed"), { original: new SpendCapError("day", 20, 20.5) });
+    });
+    const summary = await runCarryout({ quiver: client, outbound: outboundWith(xOk), rerunSkill, sleep: async () => undefined, now: fixedNow() });
+    expect(rerunSkill).toHaveBeenCalledTimes(1);
+    expect(summary.stopped).toMatch(/spend cap/);
+    expect(summary.left).toEqual(reruns);
+    expect(summary.done).toContain(post);
+    expect(summary.declined).toContain(ack);
+    expect(fake.decisions.find((d) => d.id === post)!.status).toBe("done");
+    expect(reruns.every((id) => fake.decisions.find((d) => d.id === id)!.status === "answered")).toBe(true);
+    expect(fake.decisions.filter((d) => String(d.idempotency_key).startsWith("carryout:spend-cap:"))).toHaveLength(1);
+  });
+});
+
 describe("carry-out connector auth failures", () => {
   it("raises one decision naming the service, pauses carryout-<connector>, and skips it until resumed", async () => {
     const { fake, client, ids } = await answeredPosts(2);

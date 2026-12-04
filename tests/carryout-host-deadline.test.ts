@@ -156,8 +156,8 @@ describe("a rerun is not starved by the short items before it", () => {
     expect(res.summary!.declined).toEqual([ack]);
   });
 
-  it("after 3 cycles in a row skipped for lack of time, says once that it is waiting for a quieter cycle", async () => {
-    const waiting = "demo-post-job is waiting for a quieter cycle: it was skipped for lack of time 3 cycles in a row. Run it by hand with npm run run -- demo-post-job --force.";
+  it("after 3 cycles skipped for lack of time, says once that it is waiting for a quieter cycle", async () => {
+    const waiting = "demo-post-job is waiting for a quieter cycle: it was skipped for lack of time in 3 cycles. Run it by hand with npm run run -- demo-post-job --force.";
     const two = await cycle("vercel", 160, { listSec: 120, cycles: 2 });
     expect(commentsOn(two.fake, two.id)).toEqual([]);
     const three = await cycle("vercel", 160, { listSec: 120, cycles: 3 });
