@@ -295,14 +295,14 @@ describe("carry-out of a run-failure decision", () => {
     fake.answer(ack, { choice: "yes" });
     const cycle = () => runCarryoutCycle(makeConfig({ host: "vercel" }), { quiver: client, jobs: big, sink: new MemorySink(), env: {}, now: fixedNow(), sleep: async () => undefined });
     const res = await cycle();
-    const message = (job: string) => `${job} can't finish within Vercel Hobby's 300 s limit, so carry-out won't rerun it, and the decision stays answered. Raise the plan, or run it by hand with npm run run -- ${job} --force.`;
+    const message = (job: string) => `${job} can't finish before the agent's 260 s cutoff on Vercel Hobby, so carry-out won't rerun it, and the decision stays answered. Raise the plan, or run it by hand with npm run run -- ${job} --force.`;
     expect(res.summary!.left).toEqual([id]);
     expect(res.summary!.done).toEqual([]);
     expect(res.summary!.declined).toEqual([ack]);
     const decision = fake.decisions.find((d) => d.id === id)!;
     expect(decision).toMatchObject({ status: "answered" });
     expect(decision["error"]).toBeFalsy();
-    const said = () => (decision["comments"] as { body: string }[]).map((c) => c.body).filter((b) => /can't finish within/.test(b));
+    const said = () => (decision["comments"] as { body: string }[]).map((c) => c.body).filter((b) => /can't finish before/.test(b));
     expect(said()).toEqual([message("demo-post-job"), message("demo-post-other")]);
     await cycle();
     expect(said()).toHaveLength(2);
@@ -424,27 +424,18 @@ describe("review fixes: retries", () => {
     expect(none.requests).toHaveLength(0);
     expect(String(a.fake.decisions[0]!["question"])).toContain("day spend cap");
 
-    // Carry-out side: a retry's cost counts for the decisions carried out after it in the same cycle.
+    // Carry-out side: the cost of one decision counts for the decisions carried out after it in the same cycle.
     const { fake, client } = await fakeQuiver({ now: fixedNow() });
-    const failed = await runJob({ job: postJob }, deps(client, new ScriptedAdapter([finish({ output: "Relaywire delivered 99.99% of events." }), cutJudge("x")])));
-    const retryId = failed.decisionIds[0]!;
-    fake.answer(retryId, { choice: "pick", text: "retry-now" }, "2026-11-27T09:00:00.000Z");
-    const rerun = await client.createDecision({ type: "answer", question: "Which week?", idempotency_key: "rr", created_by: "artemis:demo-post", action: { skill: "demo-post", params: {} } });
-    fake.answer(rerun, { choice: "text", text: "last week" }, "2026-11-27T09:30:00.000Z");
-    // The retry costs 0.0125 (draft 0.0045, judge 0.002, review 0.006); the rerun's first call costs 1.5.
-    fake.daySpend = 20 - 1.5 - 0.006;
-    const adapter = new ScriptedAdapter([
-      finish({ output: "Relaywire delivered 99.99% of events." }),
-      judge([5, 4]),
-      text("1. ok"),
-      { ...finish({ output: "P" }), usage: { inputTokens: 500_000, outputTokens: 0 } },
-      judge([5, 4]),
-      text("1. ok"),
-    ]);
+    const first = await client.createDecision({ type: "answer", question: "Which week?", idempotency_key: "rr1", created_by: "artemis:demo-post", action: { skill: "demo-post", params: {} } });
+    fake.answer(first, { choice: "text", text: "last week" }, "2026-11-27T09:00:00.000Z");
+    const second = await client.createDecision({ type: "answer", question: "Which month?", idempotency_key: "rr2", created_by: "artemis:demo-post", action: { skill: "demo-post", params: {} } });
+    fake.answer(second, { choice: "text", text: "last month" }, "2026-11-27T09:30:00.000Z");
+    // The first rerun's first call costs 1.5, which crosses the cap: the second never starts.
+    fake.daySpend = 19.9;
+    const adapter = new ScriptedAdapter([{ ...finish({ output: "P" }), usage: { inputTokens: 500_000, outputTokens: 0 } }, judge([5, 4]), text("1. ok")]);
     const res = await runCarryoutCycle(makeConfig(), { quiver: client, jobs, adapterFactory: factoryFor(adapter), sink: new MemorySink(), env: {}, now: fixedNow(), sleep: async () => undefined });
-    expect(res.summary!.done).toEqual([retryId]);
     expect(res.summary!.stopped).toMatch(/spend cap/);
-    expect(adapter.requests).toHaveLength(4);
+    expect(res.summary!.left).toContain(second);
   });
 });
 

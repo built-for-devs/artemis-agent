@@ -3,7 +3,7 @@
 import { carryoutEveryMinutes, carryoutTimeoutSec, LOCK_GRACE_SEC } from "../carryout/interval.ts";
 import type { ArtemisConfig } from "../config.ts";
 import { isPlaceholderSecret } from "../hosts/vercel/cron-secret.ts";
-import { HOST_RESERVE_SEC, hostFunctionLimit, inRerunBand, inReserveBand, overLimitMessage, reserveWarning, rerunsNote } from "../hosts/function-limit.ts";
+import { HOST_RESERVE_SEC, hostFunctionLimit, inReserveBand, overLimitMessage, reserveWarning, rerunsCaveat } from "../hosts/function-limit.ts";
 import { PLAN_NAMES } from "../hosts/vercel/limits.ts";
 import type { JobDefinition } from "../job.ts";
 import type { CheckSink } from "./doctor-checks.ts";
@@ -73,13 +73,8 @@ export function checkHostedTimeouts(add: CheckSink, config: ArtemisConfig, jobs:
     }
   }
   if (flagged === 0) add(section, "job timeouts", "ok", `every hosted job finishes inside ${host.label}'s ${host.sec} s limit, with ${HOST_RESERVE_SEC} s to spare for finishing`);
-  // Carry-out reruns are their own line: the sink has no info level, so a job it can't be sure to rerun is a WARN.
-  let rerunFlagged = 0;
-  for (const job of jobs.filter((j) => j.hosted && inRerunBand(j.timeoutSec, host))) {
-    rerunFlagged += 1;
-    add(section, "carry-out reruns", "warn", rerunsNote(job, host));
-  }
-  if (rerunFlagged === 0) add(section, "carry-out reruns", "ok", "carry-out has time to rerun every hosted job and record it");
+  // One line per host about carry-out reruns. Its sink has no info level, and nothing here is a problem.
+  add(section, "carry-out reruns", "ok", rerunsCaveat(jobs, host) ?? "carry-out has time to rerun every hosted job and record it");
 }
 
 /** Carry-out's interval against its lock: the lock must be gone before the next cycle starts. */

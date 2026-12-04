@@ -10,8 +10,6 @@ export interface CompleteInput {
   id: string;
   resultUrl?: string;
   note?: string;
-  /** Closes the decision as failed, with this as the reason (a decision carry-out will never run). */
-  error?: string;
 }
 
 export interface CompleteDeps {

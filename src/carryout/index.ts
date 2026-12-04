@@ -76,7 +76,6 @@ export interface CarryoutSummary {
   deferred: { id: string; connector: ConnectorName; reason: string }[];
   /** Not picked up this cycle (deadline or spend cap); still answered. */
   left: string[];
-  /** Closed unrun: a rerun that can never finish within the host's limit. */
   /** Carried out, but complete_decision kept failing; the result is in the run log. */
   unrecorded: string[];
   newDecisions: string[];
@@ -157,7 +156,10 @@ class Cycle {
     }
   }
 
-  async run(answered: Decision[]): Promise<void> {
+  async run(answeredInOrder: Decision[]): Promise<void> {
+    // Reruns are long work: they go first, so a short item never takes the start of the cycle from one.
+    const isRerun = (d: Decision) => planFor(d).kind === "rerun";
+    const answered = [...answeredInOrder.filter(isRerun), ...answeredInOrder.filter((d) => !isRerun(d))];
     for (const [i, d] of answered.entries()) {
       const plan = planFor(d);
       if (plan.kind === "rerun") {
@@ -171,7 +173,10 @@ class Cycle {
         }
         if (this.workRemainingMs() < attempt) {
           if (this.deps.hostLimit && job === undefined && attempt > (this.deps.hostLimit.sec - HOST_RESERVE_SEC) * 1000) await this.doubt(d, plan.skill);
-          else this.leave([d], "deadline: the rerun's timeout does not fit in the time left before the host's limit");
+          else {
+            if (job !== undefined) await this.skipped(d, job);
+            this.leave([d], "deadline: the rerun's timeout does not fit in the time left before the host's limit");
+          }
           continue;
         }
         if (!(await this.item(d, plan))) {
@@ -243,6 +248,26 @@ class Cycle {
     await this.sayOnce(d, "never", message);
     this.deps.log?.event("carryout.never_fits", { decision_id: d.id, job, reason: message }, "warn");
     this.leave([d], "deadline: the rerun's timeout is longer than any cycle");
+  }
+
+  /**
+   * A rerun skipped for lack of time is counted (a seen marker per skip). The third skip says,
+   * once, that it is waiting for a quieter cycle and how to run it by hand.
+   */
+  private async skipped(d: Decision, job: string): Promise<void> {
+    const source = this.refuseSource(d.id);
+    const keys = ["skip1", "skip2", "skip3"];
+    let seen: string[];
+    try {
+      seen = (await this.deps.quiver.lastSeen(source, keys)).seen;
+    } catch (err) {
+      this.deps.log?.event("carryout.skip_count_failed", { decision_id: d.id, error: errorMessage(err) }, "warn");
+      return;
+    }
+    const next = keys.find((k) => !seen.includes(k));
+    if (!next) return;
+    await this.deps.quiver.markSeen(source, [next]).catch((err: unknown) => this.deps.log?.event("carryout.mark_failed", { decision_id: d.id, error: errorMessage(err) }, "warn"));
+    if (next === "skip3") await this.sayOnce(d, "waiting", `${job} is waiting for a quieter cycle: it was skipped for lack of time 3 cycles in a row. Run it by hand with npm run run -- ${job} --force.`);
   }
 
   /** A rerun of a skill no job here runs: its timeout is unknown, so it is left answered with one comment, never closed. */

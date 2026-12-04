@@ -15,7 +15,7 @@ import type { JobDefinition } from "../../job.ts";
 import { toCron, type Schedule } from "../../triggers/schedule.ts";
 import { evenIntervalAtLeast } from "../../carryout/interval.ts";
 import { CHECKOUT_LAYOUT, emptyPlan, scheduledEntries, type InstallPlan, type PackageLayout } from "../plan.ts";
-import { inRerunBand, inReserveBand, overLimitMessage, reserveWarning, rerunsNote } from "../function-limit.ts";
+import { inReserveBand, overLimitMessage, reserveWarning, rerunsCaveat } from "../function-limit.ts";
 import { PLAN_NAMES, vercelFunctionLimitSec, vercelMinIntervalMinutes } from "./limits.ts";
 
 export const CRON_PATH = "/api/cron/";
@@ -133,8 +133,9 @@ export function vercelPlan(
       const host = { sec: limit, label: `Vercel ${planName}`, canRaise: true };
       if (job.hosted && job.timeoutSec > host.sec) plan.notes.push(overLimitMessage(config, job, host));
       else if (job.hosted && inReserveBand(job.timeoutSec, host)) plan.notes.push(reserveWarning(config, job, host));
-      if (job.hosted && inRerunBand(job.timeoutSec, host)) plan.notes.push(rerunsNote(job, host));
     }
+    const reruns = rerunsCaveat(jobList, { sec: limit, label: `Vercel ${planName}`, canRaise: true });
+    if (reruns) plan.notes.push(reruns);
     if (convertedCrons.length > 0) {
       const n = convertedCrons.length;
       plan.notes.push(`converted ${n} cron${n === 1 ? "" : "s"} an earlier install wrote (${convertedCrons.map((c) => c.path).join(", ")}) to Vercel Schedules; each job is scheduled once, and your other crons are kept`);

@@ -11,6 +11,7 @@
 // run of it that started after the decision was answered counts as its attempt, a scheduled run
 // included, except a run the spend cap stopped. A "locked" refusal records nothing, so the job
 // runs next cycle. The decision closes only when every job is done; otherwise it stays answered.
+import { HOST_RESERVE_SEC } from "../hosts/function-limit.ts";
 import { AuthError, errorMessage, QuiverUnreachableError, SpendCapError } from "../errors.ts";
 import type { Decision, QuiverClient } from "../quiver/client.ts";
 import type { RunLog } from "../telemetry/logger.ts";
@@ -101,7 +102,7 @@ export function byHand(job: string, why: string): string {
 
 /** Said once about a job (or a skill's job) that can never finish inside the host's limit, so carry-out won't run it. */
 export function neverFitsMessage(job: string, host: { sec: number; label: string; canRaise: boolean }): string {
-  return `${job} can't finish within ${host.label}'s ${host.sec} s limit, so carry-out won't rerun it, and the decision stays answered. ${host.canRaise ? "Raise the plan" : "Lower the work"}, or run it by hand with npm run run -- ${job} --force.`;
+  return `${job} can't finish before the agent's ${host.sec - HOST_RESERVE_SEC} s cutoff on ${host.label}, so carry-out won't rerun it, and the decision stays answered. ${host.canRaise ? "Raise the plan" : "Lower the work"}, or run it by hand with npm run run -- ${job} --force.`;
 }
 
 export function spendCapComment(job: string): string {

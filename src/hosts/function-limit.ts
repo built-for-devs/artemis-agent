@@ -75,26 +75,28 @@ export function inReserveBand(timeoutSec: number, host: HostLimit): boolean {
   return timeoutSec > recommendedTimeoutSec(host) && timeoutSec <= host.sec;
 }
 
-/** True when a carry-out rerun of the job is not sure to have time to record itself. */
-export function inRerunBand(timeoutSec: number, host: HostLimit): boolean {
-  return timeoutSec > rerunTimeoutSec(host);
-}
-
 /** What to tell a client about a hosted job whose timeoutSec is inside the host's limit but in the reserve band. */
 export function reserveWarning(config: ArtemisConfig, job: { name: string; timeoutSec: number }, host: HostLimit): string {
   const stop = recommendedTimeoutSec(host);
-  return `${job.name} may run ${job.timeoutSec} s, but ${host.label} stops functions at ${host.sec} s. The agent stops a run ${HOST_RESERVE_SEC} s before that to finish cleanly, so a run still going at ${stop} s ends early with a note instead of finishing its work. Set the job's timeoutSec to ${stop} or less${planHint(config)}.`;
+  return `${job.name} may run ${job.timeoutSec} s, but ${host.label} stops functions at ${host.sec} s. The agent stops a run ${HOST_RESERVE_SEC} s before that to finish cleanly, so a run still going at ${stop} s ends early with a note instead of finishing its work. Set the job's timeoutSec to ${stop} or less${planHint(config)}. ${NO_RERUN(stop)}`;
 }
 
 /** What to tell a client about a hosted job whose timeoutSec is above the host's limit. */
 export function overLimitMessage(config: ArtemisConfig, job: { name: string; timeoutSec: number }, host: HostLimit): string {
-  return `${job.name} may run ${job.timeoutSec} s, but ${host.label} stops functions at ${host.sec} s, so a long run is cut off. Set the job's timeoutSec to ${recommendedTimeoutSec(host)} or less${planHint(config)}.`;
+  return `${job.name} may run ${job.timeoutSec} s, but ${host.label} stops functions at ${host.sec} s, so a long run is cut off. Set the job's timeoutSec to ${recommendedTimeoutSec(host)} or less${planHint(config)}. ${NO_RERUN(recommendedTimeoutSec(host))}`;
 }
 
-/** What to tell a client about a hosted job whose carry-out reruns are not sure to fit. Its own line, apart from scheduled runs. */
-export function rerunsNote(job: { name: string; timeoutSec: number }, host: HostLimit): string {
-  const max = rerunTimeoutSec(host);
-  const room = recommendedTimeoutSec(host);
-  const tail = job.timeoutSec > room ? `no cycle has ${job.timeoutSec} s free, so its reruns will stay answered with a note` : `a rerun runs only when the cycle has ${job.timeoutSec} s free, otherwise its decision stays answered with a note`;
-  return `Reruns from carry-out need timeoutSec \u2264 ${max} to be sure of time to record them. ${job.name} (${job.timeoutSec} s): ${tail}.`;
+/** Carry-out reruns need the job's own timeoutSec to fit before the agent's cutoff. */
+const NO_RERUN = (stop: number): string => `Carry-out won't rerun it while timeoutSec is above ${stop}.`;
+
+/**
+ * One line about carry-out reruns for the whole host: the hosted jobs that rerun when a cycle has
+ * their timeoutSec free but are not sure of time to record it (above limit - 130 s, up to
+ * limit - 40 s). Jobs above limit - 40 s carry their caveat in their own warning. Undefined when
+ * no job is in that band.
+ */
+export function rerunsCaveat(jobs: readonly { name: string; timeoutSec: number; hosted: boolean }[], host: HostLimit): string | undefined {
+  const names = jobs.filter((j) => j.hosted && j.timeoutSec > rerunTimeoutSec(host) && j.timeoutSec <= recommendedTimeoutSec(host)).map((j) => j.name);
+  if (names.length === 0) return undefined;
+  return `reruns of ${names.join(", ")} run when the cycle has their timeoutSec free; carry-out is sure of time to record them at \u2264 ${rerunTimeoutSec(host)} s`;
 }

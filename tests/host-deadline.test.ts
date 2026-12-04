@@ -335,29 +335,46 @@ describe("doctor: hosted job timeouts against the host's limit", () => {
     expect(recommendedTimeoutSec({ sec: 300, label: "Vercel Hobby", canRaise: true })).toBe(260);
     const [warn] = await timeouts(makeConfig({ host: "vercel" }), [stock("social-pipeline", 300)]);
     expect(warn!.detail).toBe(
-      `social-pipeline may run 300 s, but Vercel Hobby stops functions at 300 s. The agent stops a run ${HOST_RESERVE_SEC} s before that to finish cleanly, so a run still going at 260 s ends early with a note instead of finishing its work. Set the job's timeoutSec to 260 or less, or set ARTEMIS_VERCEL_PLAN=pro if the team is on Pro or Enterprise.`,
+      `social-pipeline may run 300 s, but Vercel Hobby stops functions at 300 s. The agent stops a run ${HOST_RESERVE_SEC} s before that to finish cleanly, so a run still going at 260 s ends early with a note instead of finishing its work. Set the job's timeoutSec to 260 or less, or set ARTEMIS_VERCEL_PLAN=pro if the team is on Pro or Enterprise. Carry-out won't rerun it while timeoutSec is above 260.`,
     );
     const [fail] = await timeouts(makeConfig({ host: "vercel" }), [stock("social-pipeline", 600)]);
-    expect(fail!.detail).toBe("social-pipeline may run 600 s, but Vercel Hobby stops functions at 300 s, so a long run is cut off. Set the job's timeoutSec to 260 or less, or set ARTEMIS_VERCEL_PLAN=pro if the team is on Pro or Enterprise.");
-    for (const x of [warn!, fail!]) expect(x.detail).not.toMatch(/170|carry-out/);
+    expect(fail!.detail).toBe("social-pipeline may run 600 s, but Vercel Hobby stops functions at 300 s, so a long run is cut off. Set the job's timeoutSec to 260 or less, or set ARTEMIS_VERCEL_PLAN=pro if the team is on Pro or Enterprise. Carry-out won't rerun it while timeoutSec is above 260.");
+    for (const x of [warn!, fail!]) expect(x.detail).not.toMatch(/170/);
   });
 
-  it("checks carry-out reruns on their own line: ok up to the limit less 130 s, a warning above", async () => {
-    const reruns = async (config: ReturnType<typeof makeConfig>, timeoutSec: number) => {
-      const { client } = await agentQuiver();
-      const checks = await doctor(config, [stock("social-pipeline", timeoutSec)], { connectQuiver: async () => client, fetch: doctorFetch(), env: { CRON_SECRET: SECRET }, which: () => true });
-      return checks.filter((x) => x.name === "carry-out reruns");
-    };
-    const hobby = makeConfig({ host: "vercel" });
-    expect((await reruns(hobby, 170)).map((x) => x.level)).toEqual(["ok"]);
-    const [warn] = await reruns(hobby, 240);
-    expect(warn!.level).toBe("warn");
-    expect(warn!.detail).toMatch(/^Reruns from carry-out need timeoutSec \u2264 170 /);
-    expect(warn!.detail).toMatch(/social-pipeline/);
-    expect(warn!.detail).toMatch(/answered with a note/);
-    expect((await reruns(makeConfig({ host: "netlify" }), 770)).map((x) => x.level)).toEqual(["ok"]);
-    expect((await reruns(makeConfig({ host: "netlify" }), 771)).map((x) => x.level)).toEqual(["warn"]);
-    expect(await reruns(makeConfig({ host: "local" }), 3600)).toEqual([]);
+  const reruns = async (config: ReturnType<typeof makeConfig>, jobs: JobDefinition[]) => {
+    const { client } = await agentQuiver();
+    const checks = await doctor(config, jobs, { connectQuiver: async () => client, fetch: doctorFetch(), env: { CRON_SECRET: SECRET }, which: () => true });
+    return checks.filter((x) => x.name === "carry-out reruns");
+  };
+  const hobby = makeConfig({ host: "vercel" });
+
+  it("reports carry-out reruns as one ok line per host, never one per job, naming the jobs that run when the cycle has room", async () => {
+    const lines = await reruns(hobby, [stock("daily-review", 240), stock("social-pipeline", 240), stock("quick", 100)]);
+    expect(lines).toHaveLength(1);
+    expect(lines[0]!.level).toBe("ok");
+    expect(lines[0]!.detail).toBe("reruns of daily-review, social-pipeline run when the cycle has their timeoutSec free; carry-out is sure of time to record them at \u2264 170 s");
+    const plain = await reruns(hobby, [stock("quick", 100)]);
+    expect(plain.map((x) => x.level)).toEqual(["ok"]);
+    expect(plain[0]!.detail).not.toMatch(/quick/);
+    expect((await reruns(makeConfig({ host: "netlify" }), [stock("a", 800)]))[0]!.detail).toMatch(/^reruns of a run when .* \u2264 770 s$/);
+    expect(await reruns(makeConfig({ host: "local" }), [stock("a", 3600)])).toEqual([]);
+  });
+
+  it("leaves jobs above the limit less the reserve out of the reruns line: their own WARN or FAIL carries the caveat", async () => {
+    const jobs = [stock("tight", 280), stock("over", 400), stock("mid", 200)];
+    const lines = await reruns(hobby, jobs);
+    expect(lines).toHaveLength(1);
+    expect(lines[0]!.detail).toMatch(/^reruns of mid run/);
+    for (const name of ["tight", "over"]) expect(lines[0]!.detail).not.toContain(name);
+    const checks = await timeouts(hobby, jobs);
+    for (const c of checks) expect(c.detail).toContain("Carry-out won't rerun it while timeoutSec is above 260.");
+  });
+
+  it("a fresh Hobby template with stock jobs at 240 s shows no WARN or FAIL from these checks", async () => {
+    const { client } = await agentQuiver();
+    const checks = await doctor(hobby, [stock("daily-review", 240), stock("social-pipeline", 240)], { connectQuiver: async () => client, fetch: doctorFetch(), env: { CRON_SECRET: SECRET }, which: () => true });
+    expect(checks.filter((x) => (x.name === "job timeouts" || x.name === "carry-out reruns") && x.level !== "ok")).toEqual([]);
   });
 
   it("reports each job on its own level", async () => {
@@ -374,26 +391,28 @@ describe("schedule install notes the same warning as doctor", () => {
   const plan = (config: ReturnType<typeof makeConfig>, timeoutSec: number) =>
     vercelPlan(config, [defineJob({ name: "social-pipeline", skill: "demo-post", schedule: "daily 07:00", tools: ["quiver.read"], timeoutSec, hosted: true })], { cwd: "/p", now: summer, uninstall: false }).notes;
 
-  it("notes a scheduled-run warning in doctor's words, and carry-out's note separately", async () => {
+  it("notes what doctor says, in doctor's words: the scheduled-run warning, and the reruns line as one note", async () => {
     const config = makeConfig({ host: "vercel" });
     const { client } = await agentQuiver();
-    const doctorSays = async (timeoutSec: number, name: string) => {
+    const doctorSays = async (timeoutSec: number) => {
       const jobs = [defineJob({ name: "social-pipeline", skill: "demo-post", schedule: "daily 07:00", tools: ["quiver.read"], timeoutSec, hosted: true })];
       const checks = await doctor(config, jobs, { connectQuiver: async () => client, fetch: doctorFetch(), env: { CRON_SECRET: "c".repeat(64) }, which: () => true });
-      return checks.filter((c) => c.name === name && c.level !== "ok").map((c) => c.detail);
+      return checks.filter((c) => (c.name === "job timeouts" || c.name === "carry-out reruns") && (c.level !== "ok" || /^reruns of/.test(c.detail))).map((c) => c.detail);
     };
     for (const timeoutSec of [171, 240, 261, 300, 301, 600]) {
-      for (const name of ["job timeouts", "carry-out reruns"]) {
-        const said = await doctorSays(timeoutSec, name);
-        expect(plan(config, timeoutSec).filter((n) => said.includes(n))).toEqual(said);
-      }
+      const said = await doctorSays(timeoutSec);
+      expect(said.length).toBeGreaterThan(0);
+      for (const d of said) expect(plan(config, timeoutSec)).toContain(d);
     }
+    // Above the limit less the reserve the caveat rides on the WARN or FAIL, with no reruns line.
+    expect(plan(config, 300).filter((n) => /^reruns of/.test(n))).toEqual([]);
+    expect(plan(config, 240).filter((n) => /^reruns of/.test(n))).toHaveLength(1);
   });
 
   it("says nothing about scheduled runs at or below the limit less the reserve, and recommends no 170", () => {
     expect(plan(makeConfig({ host: "vercel" }), 260).filter((n) => /may run/.test(n))).toEqual([]);
     expect(plan(makeConfig({ host: "vercel", vercel: { plan: "pro" } }), 760).filter((n) => /may run/.test(n))).toEqual([]);
-    expect(plan(makeConfig({ host: "vercel" }), 240).filter((n) => /may run|170/.test(n) && !/Reruns from carry-out/.test(n))).toEqual([]);
+    expect(plan(makeConfig({ host: "vercel" }), 240).filter((n) => /may run/.test(n))).toEqual([]);
     expect(plan(makeConfig({ host: "vercel" }), 600).join(" ")).not.toMatch(/timeoutSec to 170/);
   });
 });

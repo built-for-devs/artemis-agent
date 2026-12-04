@@ -24,7 +24,7 @@ const slowCall = () => toolCall("save_artifact", { type: "social_content", title
 async function cycle(
   host: "vercel" | "local" | "netlify",
   timeoutSec: number,
-  opts: { callSec?: number; setupSec?: number; personalKey?: boolean; listSec?: number; ack?: boolean; noJob?: boolean; invocationAgoSec?: number; completeFails?: number; cycles?: number } = {},
+  opts: { callSec?: number; setupSec?: number; personalKey?: boolean; listSec?: number; ack?: boolean; noJob?: boolean; invocationAgoSec?: number; completeFails?: number; cycles?: number; ackFirst?: boolean; completeSec?: number } = {},
 ) {
   let t = START;
   const clock = () => new Date(t);
@@ -35,7 +35,7 @@ async function cycle(
   let ack: string | undefined;
   if (opts.ack) {
     ack = await client.createDecision({ type: "yes_no", question: "Noted?", idempotency_key: "ack", created_by: "artemis:x", action: { skill: "artemis:acknowledge", params: {} } });
-    fake.answer(ack, { choice: "yes" }, new Date(START + 1000).toISOString());
+    fake.answer(ack, { choice: "yes" }, new Date(START + (opts.ackFirst ? -1000 : 1000)).toISOString());
   }
   if (opts.listSec) {
     const call = client.call.bind(client);
@@ -44,6 +44,10 @@ async function cycle(
   if (opts.setupSec) {
     const call = client.call.bind(client);
     client.call = (async (tool: string, args?: Record<string, unknown>) => (tool === "get_skill" && (t += opts.setupSec! * 1000), call(tool, args))) as typeof client.call;
+  }
+  if (opts.completeSec) {
+    const call = client.call.bind(client);
+    client.call = (async (tool: string, args?: Record<string, unknown>) => (tool === "complete_decision" && (t += opts.completeSec! * 1000), call(tool, args))) as typeof client.call;
   }
   if (opts.completeFails) fake.transient.set("complete_decision", { message: "boom", times: opts.completeFails });
   const adapter = new ScriptedAdapter([], () => ((t += (opts.callSec ?? 1) * 1000), slowCall()));
@@ -68,7 +72,7 @@ async function cycle(
 }
 
 describe("a carry-out rerun on a host with a function limit", () => {
-  const message = "demo-post-job can't finish within Vercel Hobby's 300 s limit, so carry-out won't rerun it, and the decision stays answered. Raise the plan, or run it by hand with npm run run -- demo-post-job --force.";
+  const message = "demo-post-job can't finish before the agent's 260 s cutoff on Vercel Hobby, so carry-out won't rerun it, and the decision stays answered. Raise the plan, or run it by hand with npm run run -- demo-post-job --force.";
   const commentsOn = (fake: Awaited<ReturnType<typeof cycle>>["fake"], id: string) => ((fake.decisions.find((d) => d.id === id)!["comments"] as { body: string }[] | undefined) ?? []).map((c) => c.body);
   const statusOf = (fake: Awaited<ReturnType<typeof cycle>>["fake"], id: string) => fake.decisions.find((d) => d.id === id)!["status"];
 
@@ -141,17 +145,49 @@ describe("a carry-out rerun on a host with a function limit", () => {
   });
 });
 
+describe("a rerun is not starved by the short items before it", () => {
+  const commentsOn = (fake: Awaited<ReturnType<typeof cycle>>["fake"], id: string) => ((fake.decisions.find((d) => d.id === id)!["comments"] as { body: string }[] | undefined) ?? []).map((c) => c.body);
+
+  it("runs the rerun first even when a short item was answered before it", async () => {
+    // Recording the short item takes 30 s: run first, it would leave 230 s, and a 240 s rerun would not fit.
+    const { adapter, res, id, ack } = await cycle("vercel", 240, { ack: true, ackFirst: true, completeSec: 30 });
+    expect(adapter.requests.length).toBeGreaterThan(0);
+    expect(res.summary!.left).not.toContain(id);
+    expect(res.summary!.declined).toEqual([ack]);
+  });
+
+  it("after 3 cycles in a row skipped for lack of time, says once that it is waiting for a quieter cycle", async () => {
+    const waiting = "demo-post-job is waiting for a quieter cycle: it was skipped for lack of time 3 cycles in a row. Run it by hand with npm run run -- demo-post-job --force.";
+    const two = await cycle("vercel", 160, { listSec: 120, cycles: 2 });
+    expect(commentsOn(two.fake, two.id)).toEqual([]);
+    const three = await cycle("vercel", 160, { listSec: 120, cycles: 3 });
+    expect(commentsOn(three.fake, three.id)).toEqual([waiting]);
+    const five = await cycle("vercel", 160, { listSec: 120, cycles: 5 });
+    expect(commentsOn(five.fake, five.id)).toEqual([waiting]);
+    expect(five.fake.decisions.find((d) => d.id === five.id)!["status"]).toBe("answered");
+    expect(five.res.summary!.left).toEqual([five.id]);
+  });
+
+  it("says nothing from a person's key", async () => {
+    const { fake, id } = await cycle("vercel", 160, { listSec: 120, cycles: 3, personalKey: true });
+    expect(commentsOn(fake, id)).toEqual([]);
+  });
+});
+
 describe("an estimate never closes a decision a person answered", () => {
-  it.each([60, 100, 170, 171, 200, 240, 260, 261, 300, 301, 600, 3600])("a %s s job on Hobby: the rerun's decision is never completed by carry-out unless the rerun ran", async (timeoutSec) => {
+  it.each([60, 100, 170, 171, 200, 240, 260, 261, 300, 301, 600, 3600])("a %s s job on Hobby: the rerun starts at or below limit - 40 s and is never closed by the estimate", async (timeoutSec) => {
     const { fake, adapter, res, id } = await cycle("vercel", timeoutSec, { callSec: 1 });
     const d = fake.decisions.find((x) => x.id === id)!;
-    if (adapter.requests.length === 0) {
+    if (timeoutSec <= 260) {
+      expect(adapter.requests.length).toBeGreaterThan(0);
+    } else {
+      expect(adapter.requests).toHaveLength(0);
       expect(d["status"]).toBe("answered");
       expect(d["error"]).toBeFalsy();
       expect(res.summary!.left).toEqual([id]);
     }
     expect(res.summary!.unrecorded).not.toContain(id);
-    expect(fake.decisions.some((x) => x["status"] === "failed" && x["error"] !== undefined && /can't finish within/.test(String(x["error"])))).toBe(false);
+    expect(fake.decisions.some((x) => x["status"] === "failed" && /can't finish/.test(String(x["error"])))).toBe(false);
   });
 
   it("never closes a rerun of a skill no job runs: it is left answered with one comment, however many cycles pass", async () => {
@@ -167,7 +203,7 @@ describe("an estimate never closes a decision a person answered", () => {
     expect(res.summary!.left).toEqual([id]);
     expect(fake.decisions.find((d) => d.id === id)!["status"]).toBe("answered");
     const comments = ((fake.decisions.find((d) => d.id === id)!["comments"] as { body: string }[] | undefined) ?? []).map((c) => c.body);
-    expect(comments).toEqual(["demo-post-job can't finish within Netlify's 900 s limit, so carry-out won't rerun it, and the decision stays answered. Lower the work, or run it by hand with npm run run -- demo-post-job --force."]);
+    expect(comments).toEqual(["demo-post-job can't finish before the agent's 860 s cutoff on Netlify, so carry-out won't rerun it, and the decision stays answered. Lower the work, or run it by hand with npm run run -- demo-post-job --force."]);
   });
 });
 
